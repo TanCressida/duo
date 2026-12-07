@@ -1,7 +1,8 @@
 // Cahier de liaison : mots à signer, sorties, argent, rendez-vous.
 import { api } from "../api.js";
 import * as S from "../store.js";
-import { el, html, ic, fmt, openSheet, toast, swipeable, confirmSheet } from "../ui.js";
+import { el, html, ic, raw, fmt, openSheet, toast, swipeable, confirmSheet } from "../ui.js";
+import { artNotes } from "../art.js";
 import { avatarOf } from "../avatar.js";
 import { pillHtml } from "../pill.js";
 
@@ -70,7 +71,7 @@ export function renderCarnet() {
     <header class="head"><div><h1 class="t-large">Carnet</h1><p class="sub c2 t-sub" style="margin:2px 0 0">Ce que l'école attend de vous</p></div>
       <button class="icon-btn" data-add aria-label="Ajouter au carnet">${ic("plus")}</button></header>
     <div data-groups></div>
-    ${!open.length ? html`<section class="card" style="text-align:center;padding:28px 20px"><p class="t-head" style="margin:0 0 6px">Le carnet est vide</p><p class="c2 t-sub" style="margin:0 0 16px">Ajoute ici les mots à signer, les sorties, l'argent à donner et les rendez-vous.</p><button class="btn primary" data-add2>Ajouter</button></section>` : ""}
+    ${!open.length ? html`<section class="card" style="text-align:center;padding:20px"><div class="art-wrap">${raw(artNotes())}</div><p class="t-head" style="margin:12px 0 6px">Le carnet est vide</p><p class="c2 t-sub" style="margin:0 0 16px">Ajoute ici les mots à signer, les sorties, l'argent à donner et les rendez-vous.</p><button class="btn primary" data-add2>Ajouter</button></section>` : ""}
     ${done.length ? html`<button class="section-title t-sub c2" data-toggle style="width:100%">Fait (${done.length})${ic(showDone ? "down" : "right", "sm")}</button>` : ""}
     <div data-done></div>
   </main>`);

@@ -8,7 +8,7 @@ export const VAPID_PUBLIC = "BE_bSPsz-QnQcdwkESVuXKHpNAVo4yDiIQbfeSqrAReT42eeN20
 
 export const DEMO = new URLSearchParams(location.search).has("demo");
 
-const TABLES = ["members", "helpers", "slots", "day_overrides", "swaps", "liaison", "meals", "shopping", "date_nights", "pantry"];
+const TABLES = ["members", "helpers", "slots", "day_overrides", "swaps", "liaison", "meals", "shopping", "date_nights", "pantry", "wishes"];
 
 /* ---------------- Supabase ---------------- */
 function realBackend() {
@@ -55,7 +55,7 @@ function realBackend() {
     recipes: (wish) => fn("recipes", { wish }, true),
     async loadAll() {
       const from = iso(addDays(new Date(), -190));
-      const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry] = await Promise.all([
+      const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry, wishes] = await Promise.all([
         sb.from("households").select("*").single().then(must),
         sb.from("members").select("*").order("created_at").then(must),
         sb.from("helpers").select("*").order("created_at").then(must),
@@ -67,8 +67,9 @@ function realBackend() {
         sb.from("shopping").select("*").order("created_at", { ascending: false }).limit(300).then(must),
         sb.from("date_nights").select("*").order("day").then(must),
         sb.from("pantry").select("*").order("created_at", { ascending: false }).limit(300).then(must),
+        sb.from("wishes").select("*").order("created_at", { ascending: false }).limit(200).then(must),
       ]);
-      return { household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry };
+      return { household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry, wishes };
     },
     subscribe(onChange) {
       const ch = sb.channel("tandem-db");
@@ -140,6 +141,11 @@ function demoBackend() {
       ["Œufs", "6", "frigo", 5], ["Lait demi-écrémé", "1 L", "frigo", 3], ["Courgettes", "2", "frigo", 2], ["Poulet (blancs)", "400 g", "frigo", 1],
       ["Fromage râpé", null, "frigo", null], ["Pâtes", "1 kg", "placard", null], ["Riz", null, "placard", null], ["Tomates concassées", "2 boîtes", "placard", null], ["Petits pois", null, "congelo", null],
     ].map(([name, qty, zone, d]) => ({ id: uid(), household_id: HH, name, qty, zone, expires_on: d == null ? null : iso(addDays(today, d)), added_by: ME, created_at: new Date().toISOString() })),
+    wishes: [
+      { id: uid(), title: "Le bistrot du coin de la rue Oberkampf", kind: "resto", done_on: null, added_by: ME, created_at: new Date().toISOString() },
+      { id: uid(), title: "Week-end à Lisbonne", kind: "escapade", done_on: null, added_by: ME, created_at: new Date().toISOString() },
+      { id: uid(), title: "Séance de cinéma en VO", kind: "film", done_on: null, added_by: ME, created_at: new Date().toISOString() },
+    ],
     dateNights: [{ id: uid(), day: iso(addDays(today, 9)), time: "20:00", title: "Dîner au restaurant", helper_id: "h-soeur", note: null }],
   };
   // Semaine passée répartie, semaine en cours à moitié, semaine suivante vide.

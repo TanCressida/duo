@@ -2,7 +2,8 @@
 import { avatarOf } from "../avatar.js";
 import { pillHtml } from "../pill.js";
 import * as S from "../store.js";
-import { el, html, ic, fmt, relTime, openSheet } from "../ui.js";
+import { el, html, ic, raw, fmt, relTime, openSheet } from "../ui.js";
+import { artDawn } from "../art.js";
 import { openSlot, answerSwap, slotTitle } from "./slot.js";
 import { openPaint, segGradient } from "./paint.js";
 import { openSettings } from "./settings.js";
@@ -107,6 +108,7 @@ export function renderToday() {
         ${eveningHtml(focusIso)}
       </section>` : html`<section class="card"><p class="c2" style="margin:0">Aucun jour d'école à venir dans le calendrier.</p></section>`}
       ${tasks.slice(0, 3)}
+      ${!tasks.length ? html`<section class="card art-card">${raw(artDawn())}<p class="t-head" style="margin:10px 0 2px;text-align:center">Tout est calé</p><p class="c2 t-sub" style="margin:0;text-align:center">Rien à traiter pour l'instant.</p></section>` : ""}
       ${tasks.length > 3 ? html`<button class="btn ghost" data-more>${tasks.length - 3 === 1 ? "Voir la suivante" : `Voir les ${tasks.length - 3} suivantes`}</button>` : ""}
     </div>
   </main>`);
@@ -196,6 +198,15 @@ function buildTasks(now) {
   for (const n of D.dateNights.filter((x) => x.day >= S.iso(now) && soon(x.day, 7))) {
     const h = n.helper_id && S.helperById(n.helper_id);
     out.push(task({ icon: "heart", title: `Soirée à deux ${fmt.dateLong(S.parseISO(n.day))}${n.time ? " à " + fmt.heure(n.time) : ""}`, text: h ? `${S.kidName()} avec ${h.name}.` : `Qui garde ${S.kidName()} ? À décider.`, actions: [{ label: "Ouvrir", run: () => openDateNight(n) }] }));
+  }
+  // 6b. Aucune soirée à deux d'ici 14 jours : deux dates proposées.
+  if (!D.dateNights.some((x) => x.day >= S.iso(now) && x.day <= S.iso(S.addDays(now, 14)))) {
+    const cands = [];
+    for (let i = 1; i <= 14 && cands.length < 2; i++) {
+      const d = S.addDays(now, i);
+      if (d.getDay() === 5 || d.getDay() === 6) cands.push(d);
+    }
+    if (cands.length) out.push(task({ icon: "heart", key: "datenight-suggest", title: "Pas de soirée à deux dans les 2 semaines", text: `${cands.map((d) => fmt.dateLong(d)).join(" ou ")} : à vous de choisir.`, actions: cands.map((d) => ({ label: fmt.jourCap(d), run: () => openDateNight(null, S.iso(d)) })) }));
   }
   // 7. Box HelloFresh.
   if (boxCardVisible(now)) out.push(task({ icon: "box", title: "La box du mois est arrivée ?", text: "Ajoute les 2 plats, en deux mots.", actions: [{ label: "Ajouter", run: () => openBoxSheet() }] }));

@@ -7,6 +7,7 @@ import { openSlot } from "./slot.js";
 import { openPaint, segGradient } from "./paint.js";
 import { KINDS, openEntry, openNewEntry } from "./carnet.js";
 import { openDateNight } from "./datenight.js";
+import { openWishes } from "./envies.js";
 import { openMealSheet } from "./cuisine.js";
 
 let monday = null;
@@ -85,6 +86,7 @@ export function renderWeek({ fresh } = {}) {
         ${weNights.map((n) => html`<button class="day-extra" data-night="${n.id}" style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Soirée à deux</span><span class="c3">${fmt.jourC(S.parseISO(n.day))}</span></button>`)}
         <button class="day-extra" data-newnight style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Prévoir une soirée à deux</span>${ic("plus", "sm")}</button>
       </section>
+      <button class="card li pressable" data-wishes style="padding:14px 16px">${ic("heart")}<span class="grow">Nos envies</span><span class="c3 t-sub">${(D.wishes || []).filter((w) => !w.done_on).length || ""}</span>${ic("right", "sm chev")}</button>
       <button class="card li pressable" data-balance style="padding:14px 16px">${ic("target")}<span class="grow">Équilibre de ${fmt.mois(month)}</span>${ic("right", "sm chev")}</button>
     </div>
   </main>`);
@@ -99,6 +101,7 @@ export function renderWeek({ fresh } = {}) {
   view.querySelectorAll("[data-entry]").forEach((b) => b.onclick = () => openEntry(D.liaison.find((e) => e.id === b.dataset.entry)));
   view.querySelector("[data-newnight]").onclick = () => openDateNight(null, S.iso(sat));
   view.querySelector("[data-balance]").onclick = openBalance;
+  view.querySelector("[data-wishes]").onclick = () => openWishes();
   view.querySelectorAll("[data-wed]").forEach((b) => b.onclick = () => setDay(b.dataset.wed, { wednesday_on: true }));
   view.querySelector("[data-add]").onclick = () => addMenu(mon);
 

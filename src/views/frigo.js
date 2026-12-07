@@ -1,7 +1,8 @@
 // Frigo et placard : ce qu'il y a en stock, et des idées de recettes en un geste.
 import { api } from "../api.js";
 import * as S from "../store.js";
-import { el, html, ic, openSheet, toast, swipeable, esc, fmt } from "../ui.js";
+import { el, html, ic, raw, openSheet, toast, swipeable, esc, fmt } from "../ui.js";
+import { artFridge } from "../art.js";
 
 const ZONES = [
   { id: "frigo", label: "Frigo", icon: "fridge" },
@@ -141,7 +142,7 @@ export function renderFrigo() {
     <div class="suggest" data-sug></div>
     ${all.length >= 3 ? html`<button class="btn primary block ai-btn" data-ai>${ic("sparkle", "sm")} Idées de recettes avec mon stock</button>` : ""}
     ${soon.length ? html`<div class="banner" style="margin-top:14px">${ic("clock", "sm")}<span>À consommer vite : ${soon.slice(0, 3).map((x) => x.name.toLowerCase()).join(", ")}${soon.length > 3 ? ", etc." : ""}.</span></div>` : ""}
-    ${all.length ? "" : html`<section class="card" style="text-align:center;margin-top:16px;padding:24px"><p class="t-head" style="margin:0 0 4px">Le stock est vide</p><p class="c2 t-sub" style="margin:0">Notez ce qu'il y a dans le frigo et le placard : l'assistant s'en sert pour proposer des recettes.</p></section>`}
+    ${all.length ? "" : html`<section class="card" style="text-align:center;margin-top:16px;padding:20px"><div class="art-wrap">${raw(artFridge())}</div><p class="t-head" style="margin:12px 0 4px">Le stock est vide</p><p class="c2 t-sub" style="margin:0">Notez ce qu'il y a dans le frigo et le placard : l'assistant s'en sert pour proposer des recettes.</p></section>`}
     <div data-zones></div>
   </div>`);
   const zonesEl = block.querySelector("[data-zones]");

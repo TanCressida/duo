@@ -664,3 +664,8 @@ html.intro.go .tabbar { animation: rise 640ms var(--ease-spring) 300ms both; }
 .skeleton i:first-child { width: 70%; height: 18px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton i { animation: none; } .rise-in { animation: none; } }
+
+/* ---------- Illustrations ---------- */
+.art { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto; }
+.art-wrap { padding: 0; }
+.art-card { padding: 16px; }

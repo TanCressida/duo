@@ -1,8 +1,10 @@
 // Soirée à deux : date, heure, qui garde Guddu.
 import { api } from "../api.js";
 import * as S from "../store.js";
-import { el, html, ic, fmt, openSheet, toast } from "../ui.js";
+import { el, html, ic, raw, fmt, openSheet, toast } from "../ui.js";
 import { openHelperSheet } from "./helpers.js";
+import { openWishes, wishes } from "./envies.js";
+import { artEvening } from "../art.js";
 
 function upcoming(dow) {
   const d = new Date();
@@ -22,6 +24,7 @@ export function openDateNight(night, defaultDay) {
     const canPickup = sd.school && n.helper_id && !(pickup && (pickup.member_id || pickup.helper_id));
     const h = n.helper_id && S.helperById(n.helper_id);
     const body = el(html`<form novalidate>
+      ${isNew ? html`<div class="art-wrap" style="margin-bottom:14px">${raw(artEvening())}</div>` : ""}
       <p class="t-cap c2 upper" style="margin:0 0 8px">Quand</p>
       <div class="chips">
         <button type="button" class="chip" data-d="${fri}" aria-pressed="${n.day === fri}">Vendredi ${S.parseISO(fri).getDate()}</button>
@@ -33,7 +36,7 @@ export function openDateNight(night, defaultDay) {
       <div class="chips">${S.helpers().map((x) => html`<button type="button" class="chip p-t" data-h="${x.id}" aria-pressed="${x.id === n.helper_id}">${x.name}</button>`)}
         <button type="button" class="chip" data-addh>${ic("plus", "xs")} Ajouter</button></div>
       ${canPickup ? html`<label class="row" style="margin-top:16px;gap:12px"><span class="switch"><input type="checkbox" data-pickup ${alsoPickup ? "checked" : ""}><span></span></span><span class="t-sub">Confier aussi la récupération de l'école à ${h.name}</span></label>` : ""}
-      <div class="field" style="margin-top:16px"><label for="dn">Note</label><input class="input" id="dn" maxlength="120" value="${n.note || ""}" placeholder="Restaurant, cinéma" autocomplete="off"></div>
+      <div class="field" style="margin-top:16px"><label for="dn">Note</label><input class="input" id="dn" maxlength="120" value="${n.note || ""}" placeholder="Restaurant, cinéma" autocomplete="off">${wishes().length ? html`<button type="button" class="btn ghost small" data-wish style="margin-top:6px">${ic("heart", "xs")} Piocher dans nos envies</button>` : ""}</div>
     </form>`);
     s.body.replaceChildren(body);
     body.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { n.day = b.dataset.d; draw(); });
@@ -41,6 +44,7 @@ export function openDateNight(night, defaultDay) {
     body.querySelectorAll("[data-h]").forEach((b) => b.onclick = () => { n.helper_id = n.helper_id === b.dataset.h ? null : b.dataset.h; draw(); });
     body.querySelector("[data-addh]").onclick = () => openHelperSheet((x) => { n.helper_id = x.id; draw(); });
     body.querySelector("[data-pickup]")?.addEventListener("change", (e) => { alsoPickup = e.target.checked; });
+    body.querySelector("[data-wish]")?.addEventListener("click", () => openWishes({ onPick: (w) => { n.note = w.title; draw(); } }));
     body.querySelector("#dt").onchange = (e) => (n.time = e.target.value || null);
     body.querySelector("#dn").oninput = (e) => (n.note = e.target.value);
     body.onsubmit = (e) => { e.preventDefault(); save(); };
