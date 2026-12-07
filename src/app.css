@@ -617,7 +617,7 @@ body.has-tabs::after { content: ""; position: fixed; left: 0; right: 0; bottom: 
 
 
 /* ---------- Ouverture : relais des deux capsules, puis arrivée de l'écran ---------- */
-#launch { position: fixed; inset: 0; z-index: 9999; background: #0E0F12; display: grid; place-items: center; pointer-events: none; animation: veil 420ms var(--ease-in-out) 3.2s forwards; }
+#launch { position: fixed; inset: 0; z-index: 9999; background: #0E0F12; display: grid; place-items: center; pointer-events: none; animation: veil 420ms var(--ease-in-out) 2.2s forwards; }
 #launch .mark { width: 24vw; aspect-ratio: 1; border-radius: 22.5%; overflow: hidden; animation: tile-in 720ms var(--ease-out) 60ms both; box-shadow: 0 0 0 rgb(79 123 255 / 0); }
 #launch .c1 { animation: c1 760ms var(--ease-spring) 80ms both; }
 #launch .c2 { animation: c2 760ms var(--ease-spring) 80ms both; }
@@ -629,7 +629,7 @@ body.has-tabs::after { content: ""; position: fixed; left: 0; right: 0; bottom: 
 @keyframes lift { to { transform: scale(1.22); opacity: 0; filter: blur(6px); } }
 @keyframes veil { to { opacity: 0; visibility: hidden; } }
 @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
-html.intro:not(.go) #app .screen > * { opacity: 0; animation: rise 600ms var(--ease-out) 3.4s both; }
+html.intro:not(.go) #app .screen > * { opacity: 0; animation: rise 600ms var(--ease-out) 2.4s both; }
 html.intro.go #app .screen > * { animation: rise 640ms var(--ease-out) both; }
 html.intro.go #app .screen > *:nth-child(1) { animation-delay: 140ms; }
 html.intro.go #app .screen > *:nth-child(2) { animation-delay: 210ms; }

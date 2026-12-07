@@ -134,7 +134,7 @@ function reveal() {
   const root = document.documentElement;
   if (!L) { root.classList.remove("intro"); return; }
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const wait = calm ? 0 : Math.max(0, 700 - performance.now());
+  const wait = calm ? 0 : Math.max(0, 500 - performance.now());
   setTimeout(() => {
     root.classList.add("go");
     L.classList.add("go");
@@ -147,7 +147,7 @@ setTimeout(() => {
   document.getElementById("launch")?.remove();
   document.documentElement.classList.remove("intro", "go");
   if (!state.syncing) document.querySelector(".progress-line")?.remove();
-}, 6000);
+}, 3000);
 
 async function start() {
   try { await boot(); } catch (e) {
