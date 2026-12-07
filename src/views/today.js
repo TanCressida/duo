@@ -7,6 +7,7 @@ import { artDawn } from "../art.js";
 import { openSlot, answerSwap, slotTitle } from "./slot.js";
 import { openPaint, segGradient } from "./paint.js";
 import { openSettings } from "./settings.js";
+import { openSearch } from "./search.js";
 import { KINDS, openEntry } from "./carnet.js";
 import { openBoxSheet, boxCardVisible } from "./cuisine.js";
 import { openDateNight } from "./datenight.js";
@@ -131,7 +132,8 @@ export function renderToday() {
     <div class="aura" style="--next:${auraVar}" aria-hidden="true"></div>
     <header class="head">
       <div><h1 class="t-large">Aujourd'hui</h1><p class="sub c2 t-sub" style="margin:2px 0 0">${fmt.dateLong(now)}</p></div>
-      <button class="avatar av-${S.colorOf(S.meId())}" style="${avatarOf(S.meId()).style}" data-settings aria-label="Réglages">${avatarOf(S.meId()).img ? html`<img src="${avatarOf(S.meId()).img}" alt="">` : (me?.display_name || "?").charAt(0)}</button>
+      <div class="head-actions"><button class="icon-btn head-search" data-search aria-label="Rechercher">${ic("search")}</button>
+      <button class="avatar av-${S.colorOf(S.meId())}" style="${avatarOf(S.meId()).style}" data-settings aria-label="Réglages">${avatarOf(S.meId()).img ? html`<img src="${avatarOf(S.meId()).img}" alt="">` : (me?.display_name || "?").charAt(0)}</button></div>
     </header>
     ${!S.state.online ? html`<div class="banner">${ic("cloudoff", "sm")}<span>Hors ligne : tes modifications ne seront pas enregistrées avant le retour du réseau.</span></div>` : ""}
     ${!isSchool ? html`<div class="banner">${ic(sdToday.type === "vacances" ? "suitcase" : sdToday.wednesday ? "ball" : "flag", "sm")}<span>Pas d'école aujourd'hui${sdToday.label && sdToday.type !== "weekend" ? ` : ${sdToday.label.toLowerCase()}` : ""}.</span></div>` : ""}
@@ -150,6 +152,7 @@ export function renderToday() {
     </div>
   </main>`);
   view.querySelector("[data-settings]").onclick = openSettings;
+  view.querySelector("[data-search]").onclick = openSearch;
   view.querySelector("[data-kid]")?.addEventListener("click", () => kidView(focusIso));
   view.querySelectorAll(".today-line").forEach((b) => b.onclick = () => openSlot(b.dataset.day, b.dataset.kind));
   view.querySelectorAll("[data-night]").forEach((b) => b.onclick = () => openDateNight((S.D().dateNights || []).find((n) => n.id === b.dataset.night)));

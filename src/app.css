@@ -935,3 +935,15 @@ input[type="range"] { min-height: 44px; }
 .rc b { font-size: 1.5rem; color: var(--u, var(--text)); } .rc span { font-size: .8125rem; line-height: 1.25; } .rc small { display: block; color: var(--text2); }
 .head h1.t-1 { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .head h1.t-1.long { font-size: 1.3rem; }
+/* recherche */
+.head-actions { display: flex; align-items: center; gap: 6px; }
+.head-search { background: var(--surface); box-shadow: var(--shadow1); }
+.search-field { display: flex; align-items: center; gap: 10px; background: var(--inset); border-radius: 16px; padding: 0 14px; margin-bottom: 14px; color: var(--text2); }
+.search-field .input { border: 0; background: transparent; min-height: 48px; padding: 0; flex: 1; box-shadow: none; font-size: 1.0625rem; }
+.search-res .grp { margin-top: 12px; }
+.search-hint { text-align: center; padding: 28px 12px; }
+.search-empty { text-align: center; padding: 32px 12px; color: var(--text2); display: grid; justify-items: center; gap: 4px; }
+.search-empty svg { width: 32px; height: 32px; opacity: .6; }
+.grp-n { margin-left: auto; font-size: .75rem; font-weight: 600; color: var(--text2); background: var(--surface); border-radius: 999px; padding: 2px 9px; }
+.search-field .input:focus-visible { outline: none; }
+.search-field:focus-within { box-shadow: 0 0 0 2px var(--accent); }
