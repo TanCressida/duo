@@ -54,6 +54,7 @@ function realBackend() {
     notify: (body) => fn("notify", body, true).catch(() => null),
     recipes: (wish) => fn("recipes", { wish }, true),
     dateIdeas: (when, wish) => fn("recipes", { mode: "date", when, wish }, true),
+    scanPantry: (image) => fn("recipes", { mode: "scan", image }, true),
     async loadAll() {
       const from = iso(addDays(new Date(), -190));
       const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry, wishes] = await Promise.all([
@@ -198,6 +199,11 @@ function demoBackend() {
         { title: "Poulet à la tomate et riz", minutes: 35, uses: ["Poulet (blancs)", "Tomates concassées", "Riz"], missing: ["Oignon"], steps: ["Dorer le poulet en dés.", "Ajouter les tomates et laisser mijoter 15 minutes.", "Servir avec le riz."], tip: "" },
         { title: "Omelette garnie", minutes: 15, uses: ["Œufs", "Fromage râpé", "Petits pois"], missing: [], steps: ["Battre 6 œufs.", "Cuire à feu moyen avec les petits pois.", "Parsemer de fromage et plier."], tip: "" },
       ] };
+    },
+    async scanPantry() {
+      await wait(1300);
+      const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+      return { items: [{ name: "Yaourts nature", qty: "8", expires_on: day(9) }, { name: "Jambon blanc", qty: "4 tranches", expires_on: day(4) }, { name: "Houmous", qty: null, expires_on: null }] };
     },
     async dateIdeas() {
       await wait(1300);

@@ -189,14 +189,21 @@ export function renderCuisine() {
   view.querySelector("[data-addmeal]")?.addEventListener("click", () => openMealSheet(null));
   const bodyEl = view.querySelector("[data-body]");
   const ready = pantry().length >= 3;
-  const fab = el(html`<button class="ai-fab ${ready ? "ready" : ""}" type="button" aria-label="Idées de recettes avec l'IA"><span class="ai-fab-glow" aria-hidden="true"></span>${ic("sparkle", "sm")}<span>Recettes IA</span>${ready ? "" : html`<small>${pantry().length}/3</small>`}</button>`);
+  // Le bouton IA reste en place d'une section à l'autre : on le met à jour au lieu de le recréer.
+  let fab = document.querySelector(".ai-fab");
+  if (!fab) {
+    fab = el(html`<button class="ai-fab" type="button" aria-label="Idées de recettes avec l'IA">${ic("sparkle", "sm")}<span>Recettes IA</span><small hidden></small></button>`);
+    document.body.append(fab);
+  }
+  fab.classList.toggle("ready", ready);
+  const cnt = fab.querySelector("small");
+  cnt.hidden = ready;
+  cnt.textContent = `${pantry().length}/3`;
   fab.onclick = () => {
     if (ready) return openRecipes();
     if (segment !== "frigo") { segment = "frigo"; localStorage.setItem("tandem-cuisine", segment); document.getElementById("app").replaceChildren(renderCuisine()); }
     toast("Ajoute au moins 3 produits à ton stock pour lancer les recettes");
   };
-  document.querySelector(".ai-fab")?.remove();
-  document.body.append(fab);
 
   if (segment === "courses") {
     const live = D.shopping.filter((x) => !x.archived_at);

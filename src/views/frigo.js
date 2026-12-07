@@ -31,11 +31,114 @@ function dlc(it) {
   return { label, soon: d <= 2 };
 }
 
+/* ---------- Date limite : demandée pour chaque produit, saisie rapide ou lue sur photo ---------- */
+const isoOf = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return S.iso(d); };
+const PRESETS = {
+  frigo: [["Demain", 1], ["3 jours", 3], ["1 semaine", 7], ["2 semaines", 14], ["1 mois", 30]],
+  congelo: [["1 mois", 30], ["3 mois", 90], ["6 mois", 180], ["1 an", 365]],
+  placard: [["1 mois", 30], ["3 mois", 90], ["6 mois", 180], ["1 an", 365]],
+};
+async function toJpeg(file) {
+  const src = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const k = Math.min(1, 1280 / Math.max(src.width, src.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.8);
+}
+const SCAN_ERRORS = { no_key: "L'assistant n'est pas branché.", limit: "Limite de 40 photos par jour atteinte.", image: "Cette photo ne peut pas être lue.", upstream: "Le service de lecture ne répond pas.", format: "La lecture n'a rien donné de net. Réessaie avec une photo plus proche." };
+async function scanFile(file) {
+  try { return (await api.scanPantry(await toJpeg(file))).items || []; }
+  catch (e) { toast(SCAN_ERRORS[e.code] || "Lecture impossible pour cette photo"); return []; }
+}
+const photoBtn = (label, cls = "btn secondary small") => `<label class="${cls}" style="position:relative;overflow:hidden">${label}<input type="file" accept="image/*" data-scan style="position:absolute;inset:0;opacity:0;font-size:0;width:100%;height:100%"></label>`;
+
+function askDate(name, zone, preset = null) {
+  return new Promise((resolve) => {
+    let value = preset || null;
+    const body = el(html`<div>
+      <p class="c2 t-sub" style="margin:0 0 14px">${name}</p>
+      <div class="chips" data-presets>${(PRESETS[zone] || PRESETS.frigo).map(([l, n]) => html`<button type="button" class="chip" data-n="${n}">${l}</button>`)}</div>
+      <div class="field" style="margin-top:16px"><label for="dd">Ou une date précise</label><input class="input" id="dd" type="date" value="${value || ""}"></div>
+      <div style="margin-top:14px">${raw(photoBtn(`${ic("camera", "sm").s} Lire la date sur la photo`))}</div>
+    </div>`);
+    const foot = el(html`<div class="stack"><button class="btn primary block" data-ok>Valider</button><button class="btn ghost block" data-none>Sans date</button></div>`);
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; resolve(v); };
+    const s = openSheet({ title: "Date limite", body, foot, onClose: () => finish(value) });
+    const dd = body.querySelector("#dd");
+    const mark = () => body.querySelectorAll("[data-n]").forEach((b) => b.setAttribute("aria-pressed", isoOf(Number(b.dataset.n)) === value));
+    mark();
+    body.querySelectorAll("[data-n]").forEach((b) => b.onclick = () => { value = isoOf(Number(b.dataset.n)); dd.value = value; mark(); });
+    dd.onchange = () => { value = dd.value || null; mark(); };
+    body.querySelector("[data-scan]").onchange = async (ev) => {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const lab = ev.target.closest("label");
+      lab.style.opacity = ".6";
+      const items = await scanFile(f);
+      lab.style.opacity = "";
+      const hit = items.find((x) => x.expires_on);
+      if (hit) { value = hit.expires_on; dd.value = value; mark(); toast(`Date lue : ${fmt.date(S.parseISO(value))}`); }
+      else toast("Aucune date lisible sur cette photo");
+    };
+    foot.querySelector("[data-ok]").onclick = () => { finish(value); s.close(); };
+    foot.querySelector("[data-none]").onclick = () => { value = null; finish(null); s.close(); };
+  });
+}
+
+async function insertPantry(rows) {
+  await S.write(() => api.insert("pantry", rows), (D) => { (D.pantry ||= []).unshift(...rows.map((r, i) => ({ id: "tmp" + i + Date.now(), added_by: S.meId(), created_at: new Date().toISOString(), expires_on: null, ...r }))); });
+}
 async function addPantry(text, zone) {
   const { qty, name } = parseItem(text);
   if (!name) return;
-  const row = { name: cap(name).slice(0, 80), qty, zone };
-  await S.write(() => api.insert("pantry", row), (D) => { (D.pantry ||= []).unshift({ id: "tmp" + Date.now(), added_by: S.meId(), created_at: new Date().toISOString(), expires_on: null, ...row }); });
+  const label = cap(name).slice(0, 80);
+  const expires_on = await askDate(label, zone);
+  await insertPantry([{ name: label, qty, zone, expires_on }]);
+}
+
+// Photo(s) → liste de produits avec leur date, à vérifier avant d'ajouter.
+async function openScan(files, zone, done) {
+  const body = el(html`<div><div data-out><div class="card skeleton" style="margin-bottom:12px"><i></i><i></i><i style="width:60%"></i></div><p class="c2 t-sub" style="text-align:center">Lecture de ${files.length > 1 ? "tes photos" : "ta photo"}…</p></div></div>`);
+  const foot = el(html`<div hidden><button class="btn primary block" data-add>Ajouter</button></div>`);
+  const s = openSheet({ title: "Produits lus", body, foot, full: true });
+  const found = [];
+  for (const f of files) found.push(...(await scanFile(f)));
+  const out = body.querySelector("[data-out]");
+  if (!found.length) { out.innerHTML = `<div class="card" style="text-align:center;padding:24px"><p class="t-head" style="margin:0 0 6px">Rien de lisible</p><p class="c2 t-sub" style="margin:0">Rapproche-toi de l'étiquette, bien à plat et bien éclairée.</p></div>`; return; }
+  const rows = found.map((x) => ({ ...x, on: true, zone }));
+  const draw = () => {
+    out.replaceChildren(el(html`<div>
+      <p class="c2 t-sub" style="margin:0 0 12px">Vérifie les noms et les dates. Les dates absentes se complètent ici ou plus tard.</p>
+      ${rows.map((r, i) => html`<div class="card" style="margin-bottom:10px;padding:14px;${r.on ? "" : "opacity:.5"}" data-i="${i}">
+        <div class="row" style="gap:10px;align-items:center"><button type="button" class="tick ${r.on ? "on" : ""}" data-on aria-pressed="${r.on}" aria-label="Inclure"><i>${ic("check", "xs")}</i></button>
+          <input class="input" data-name value="${r.name}" maxlength="60" style="flex:1;min-height:40px" aria-label="Produit"><input class="input" data-qty value="${r.qty || ""}" maxlength="20" placeholder="Qté" style="width:72px;min-height:40px" aria-label="Quantité"></div>
+        <div class="row" style="gap:10px;margin-top:10px;align-items:center"><label class="t-note c2" style="flex:none">À consommer avant</label><input class="input" data-date type="date" value="${r.expires_on || ""}" style="flex:1;min-height:40px"></div>
+        <div class="seg flat" style="margin-top:8px">${ZONES.map((z) => html`<button type="button" data-z="${z.id}" aria-pressed="${z.id === r.zone}">${z.label}</button>`)}</div>
+      </div>`)}
+    </div>`));
+    out.querySelectorAll("[data-i]").forEach((c) => {
+      const r = rows[Number(c.dataset.i)];
+      c.querySelector("[data-on]").onclick = () => { r.on = !r.on; draw(); };
+      c.querySelector("[data-name]").oninput = (e) => { r.name = e.target.value; };
+      c.querySelector("[data-qty]").oninput = (e) => { r.qty = e.target.value; };
+      c.querySelector("[data-date]").onchange = (e) => { r.expires_on = e.target.value || null; };
+      c.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { r.zone = b.dataset.z; draw(); });
+    });
+    const n = rows.filter((r) => r.on && r.name.trim()).length;
+    foot.hidden = false;
+    foot.querySelector("[data-add]").textContent = n ? `Ajouter ${n} produit${n > 1 ? "s" : ""}` : "Rien à ajouter";
+    foot.querySelector("[data-add]").disabled = !n;
+  };
+  draw();
+  foot.querySelector("[data-add]").onclick = async () => {
+    const add = rows.filter((r) => r.on && r.name.trim()).map((r) => ({ name: cap(r.name.trim()).slice(0, 80), qty: (r.qty || "").trim() || null, zone: r.zone, expires_on: r.expires_on || null }));
+    s.close();
+    await insertPantry(add);
+    toast(`${add.length} produit${add.length > 1 ? "s" : ""} ajouté${add.length > 1 ? "s" : ""} au stock`);
+    done?.();
+  };
 }
 
 function openItem(it) {
@@ -71,7 +174,7 @@ function openItem(it) {
 
 function row(it) {
   const d = dlc(it);
-  const r = el(html`<button class="li plain stock-row" style="text-align:left"><span class="grow"><span class="title">${it.name}</span>${it.qty ? html` <span class="c2 t-sub">${it.qty}</span>` : ""}</span>${d ? html`<span class="dlc ${d.soon ? "soon" : ""}">${d.label}</span>` : ""}</button>`);
+  const r = el(html`<button class="li plain stock-row" style="text-align:left"><span class="grow"><span class="title">${it.name}</span>${it.qty ? html` <span class="c2 t-sub">${it.qty}</span>` : ""}</span>${d ? html`<span class="dlc ${d.soon ? "soon" : ""}">${d.label}</span>` : html`<span class="dlc none">Ajouter la date</span>`}</button>`);
   r.onclick = () => openItem(it);
   return swipeable(r, { label: "Retirer", onAction: () => S.write(() => api.remove("pantry", { id: it.id }), (D) => { D.pantry = D.pantry.filter((x) => x.id !== it.id); }) });
 }
@@ -138,6 +241,7 @@ export function renderFrigo() {
   const soon = all.filter((x) => { const d = daysLeft(x.expires_on); return d != null && d <= 2; });
   const block = el(html`<div>
     <form class="add-row" novalidate><input class="input" name="item" placeholder="Ajouter au stock, ex. 6 œufs" autocomplete="off" enterkeyhint="enter" aria-label="Ajouter au stock"><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button></form>
+    <div class="scan-row">${raw(photoBtn(`${ic("camera", "sm").s} Scanner des produits ou une date`, "btn secondary block scan-btn"))}</div>
     <div class="seg flat" data-zone role="group" aria-label="Rangé dans" style="margin-top:6px">${ZONES.map((z) => html`<button type="button" data-z="${z.id}" aria-pressed="${z.id === addZone}">${z.label}</button>`)}</div>
     <div class="suggest" data-sug></div>
     ${all.length >= 3 ? html`<button class="btn secondary block ai-btn" data-ai>${ic("sparkle", "sm")} Idées de recettes avec mon stock</button>` : ""}
@@ -166,11 +270,14 @@ export function renderFrigo() {
     const p = input.value.trim().toLowerCase();
     const sug = QUICK.filter((n) => !have.has(n.toLowerCase()) && (!p || n.toLowerCase().startsWith(p))).slice(0, 7);
     block.querySelector("[data-sug]").innerHTML = sug.map((n) => `<button type="button" class="chip" data-s="${esc(n)}">${esc(n)}</button>`).join("");
-    block.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { addPantry(b.dataset.s, addZone); input.value = ""; input.focus(); drawZones(); drawSug(); });
+    block.querySelectorAll("[data-s]").forEach((b) => b.onclick = async () => { input.value = ""; await addPantry(b.dataset.s, addZone); drawZones(); drawSug(); });
   };
   input.addEventListener("input", drawSug);
   drawSug();
-  form.onsubmit = (e) => { e.preventDefault(); const v = input.value.trim(); if (!v) return; input.value = ""; addPantry(v, addZone); input.focus(); drawZones(); drawSug(); };
+  form.onsubmit = async (e) => { e.preventDefault(); const v = input.value.trim(); if (!v) return; input.value = ""; await addPantry(v, addZone); drawZones(); drawSug(); };
+  const scanIn = block.querySelector(".scan-row [data-scan]");
+  scanIn.multiple = true;
+  scanIn.onchange = (ev) => { const fs = [...ev.target.files].slice(0, 6); ev.target.value = ""; if (fs.length) openScan(fs, addZone, () => { drawZones(); drawSug(); }); };
   block.querySelector("[data-ai]")?.addEventListener("click", () => openRecipes());
   return block;
 }

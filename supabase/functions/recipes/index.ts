@@ -51,6 +51,48 @@ async function dateIdeas(household: string, apiKey: string, body: Record<string,
   return json({ ideas });
 }
 
+const SCAN_LIMIT = 40;
+const SCAN_SYSTEM = "Tu lis des photos de produits alimentaires (emballage, étiquette, rayon du frigo, ticket de caisse) pour remplir un stock de cuisine. " +
+  "Pour chaque produit visible et identifiable, donne son nom court en français (ex. Yaourts nature, Jambon blanc), la quantité si elle est lisible, et la date limite si elle est imprimée " +
+  "(mentions « À consommer jusqu'au », « DLC », « À consommer de préférence avant », « DDM », « Use by », « Best before »). " +
+  "Convertis la date en AAAA-MM-JJ. Si l'année n'a que 2 chiffres, ajoute 2000. Si seul mois et année sont imprimés, prends le dernier jour du mois. " +
+  "Ne devine jamais une date : si elle n'est pas lisible ou absente, mets null. N'invente aucun produit. Sur un ticket de caisse, liste les denrées alimentaires seulement, avec expires_on à null. " +
+  "Au plus 12 produits. Réponds uniquement par un objet JSON valide : " +
+  '{"items":[{"name":"","qty":null,"expires_on":null}]}';
+
+async function scan(household: string, apiKey: string, body: Record<string, unknown>) {
+  const image = String(body.image ?? "");
+  const m0 = image.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+  if (!m0 || m0[1].length > 1_800_000) return json({ error: "image" }, 422);
+  const day = new Date().toISOString().slice(0, 10);
+  const { count } = await admin.from("notif_log").select("key", { count: "exact", head: true }).like("key", `scan:${household}:${day}:%`);
+  if ((count ?? 0) >= SCAN_LIMIT) return json({ error: "limit" }, 429);
+  await admin.from("notif_log").insert({ key: `scan:${household}:${day}:${crypto.randomUUID()}` });
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: MODEL, max_tokens: 1200, system: SCAN_SYSTEM,
+      messages: [{ role: "user", content: [
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: m0[1] } },
+        { type: "text", text: `Nous sommes le ${day}. Lis cette photo.` },
+      ] }],
+    }),
+  });
+  if (!r.ok) { console.error("anthropic", r.status, (await r.text()).slice(0, 300)); return json({ error: "upstream" }, 502); }
+  const out = await r.json();
+  const text: string = (out.content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
+  const m = text.match(/\{[\s\S]*\}/);
+  let parsed: { items?: unknown[] } = {};
+  try { parsed = JSON.parse(m ? m[0] : "{}"); } catch { return json({ error: "format" }, 502); }
+  const items = (Array.isArray(parsed.items) ? parsed.items : []).slice(0, 12).map((x) => {
+    const o = x as Record<string, unknown>;
+    const d = str(o.expires_on, 10);
+    return { name: str(o.name, 60), qty: str(o.qty, 20) || null, expires_on: /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d) ? d : null };
+  }).filter((x) => x.name);
+  return json({ items });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -66,6 +108,7 @@ Deno.serve(async (req) => {
     const apiKey = await secret("anthropic_key");
     if (!apiKey) return json({ error: "no_key" }, 503);
 
+    if (body.mode === "scan") return await scan(me.household_id as string, apiKey, body);
     const mode = body.mode === "date" ? "date" : "recipes";
     if (mode === "date") return await dateIdeas(me.household_id as string, apiKey, body);
 

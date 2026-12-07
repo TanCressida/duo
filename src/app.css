@@ -759,3 +759,8 @@ html.kb-open .ai-fab { opacity: 0; pointer-events: none; }
 @keyframes fab-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.25) rotate(14deg); } }
 html.intro:not(.go) .ai-fab { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .ai-fab, .ai-fab::after, .ai-fab svg { animation: none; } }
+
+/* ---------- Scan et dates limites ---------- */
+.dlc.none { background: transparent; color: var(--text3); box-shadow: inset 0 0 0 1px var(--sep); font-weight: 500; }
+.scan-row { margin-top: 10px; }
+.scan-btn { gap: 8px; min-height: 46px; }
