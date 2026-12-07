@@ -98,12 +98,36 @@ export function openPaint(monday) {
     const t = cellTarget(slot);
     const time = slot?.time || defaultTime(day, kind);
     const pend = S.pendingSwapFor(day, kind);
-    const showTime = kind === "soir" || S.parseISO(day).getDay() === 3;
+    const showTime = true;
     const aria = `${fmt.jour(S.parseISO(day))}, ${labelKind} ${fmt.heure(time)}, ${t.label || "non attribué"}${pend ? ", à confirmer" : ""}`;
     return html`<button type="button" class="cell ${t.cls} ${pend ? "pend" : ""}" data-day="${day}" data-kind="${kind}" aria-label="${aria}">
       <span class="ink"></span>
-      <span class="lbl">${t.label ? html`<span>${t.label}</span>` : html`<span class="t-cap">${labelKind}</span>`}${showTime && t.label ? html`<small class="time">${fmt.heure(time)}</small>` : ""}</span>
+      <span class="lbl">${t.label ? html`<span>${t.label}</span>` : html`<span class="t-cap">${labelKind}</span>`}${showTime && t.label ? html`<small class="time" data-time-edit>${fmt.heure(time)}</small>` : ""}</span>
     </button>`;
+  }
+  function openTimeSheet(day, kind) {
+    const slot = S.slotOf(day, kind);
+    if (!slot) return;
+    const presets = kind === "matin" ? ["08:00", "08:30", "09:00"] : EVENING;
+    const cur = (slot.time || defaultTime(day, kind)).slice(0, 5);
+    const body = el(html`<div>
+      <div class="chips">${presets.map((t) => html`<button type="button" class="chip" data-t="${t}" aria-pressed="${t === cur}">${fmt.heure(t)}</button>`)}</div>
+      <div class="field" style="margin-top:16px"><label for="pt">Autre heure</label><input class="input" id="pt" type="time" step="300" value="${cur}"></div>
+    </div>`);
+    const foot = el(html`<div><button class="btn primary block" data-ok>Valider</button></div>`);
+    const sh = openSheet({ title: `${fmt.jourCap(S.parseISO(day))} ${S.parseISO(day).getDate()}, ${kind === "matin" ? "heure du matin" : "heure du soir"}`, body, foot });
+    const save = async (v) => {
+      v = (v || "").slice(0, 5);
+      if (!/^[0-2][0-9]:[0-5][0-9]$/.test(v)) return;
+      const c = S.slotOf(day, kind);
+      if (!c) return;
+      const w = S.who(c);
+      sh.close();
+      await S.assign(day, kind, v, w.kind === "member" ? { member: w.id } : w.kind === "helper" ? { helper: w.id } : { tbd: true });
+      drawGrid(); drawStatus();
+    };
+    body.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => save(b.dataset.t));
+    foot.querySelector("[data-ok]").onclick = () => save(body.querySelector("#pt").value);
   }
   function drawGrid() {
     const rows = [];
@@ -136,7 +160,7 @@ export function openPaint(monday) {
     ring.querySelector("b").innerHTML = st.complete ? ic("check").s : `${st.filled}/${st.total}`;
     const tbd = days.flatMap((d) => ["matin", "soir"].map((k) => S.slotOf(S.iso(d), k))).filter((s) => s?.tbd).length;
     root.querySelector("[data-st]").textContent = !st.total ? "Pas d'école cette semaine" : st.complete ? "Semaine bouclée" : `${st.total - st.filled} créneau${st.total - st.filled > 1 ? "x" : ""} à répartir`;
-    root.querySelector("[data-sub]").textContent = st.complete ? "Rien à faire jusqu'à lundi." : tbd ? `${tbd} à trouver, pense aux tiers.` : undo.length ? "Touche un soir déjà peint pour changer l'heure." : "Choisis qui, puis touche les créneaux.";
+    root.querySelector("[data-sub]").textContent = st.complete ? "Rien à faire jusqu'à lundi." : tbd ? `${tbd} à trouver, pense aux tiers.` : "Touche un créneau pour le remplir ou le retirer, touche l'heure pour la changer.";
     const bar = root.querySelector(".segbar");
     bar.innerHTML = segHtml(st).s;
     bar.querySelector(".cont").style.background = segGradient(st);
@@ -201,10 +225,17 @@ export function openPaint(monday) {
     let time = slot?.time || defaultTime(day, kind);
     const wed = S.parseISO(day).getDay() === 3;
     if (t && same(slot, t)) {
-      if (!(cycle && kind === "soir" && !wed)) { btn.classList.remove("bump"); void btn.offsetWidth; btn.classList.add("bump"); return; }
-      time = EVENING[(EVENING.indexOf(time) + 1) % EVENING.length] || EVENING[0];
-    } else if (!t && !slot) return;
-    else if (t && kind === "soir" && !wed && !slot) time = usualEvening(day, t);
+      // Même personne déjà posée : un tap ailleurs que sur l'heure la retire.
+      stroke.push({ day, kind, before: snapshot(day, kind), at: Date.now() });
+      S.assign(day, kind, time, null);
+      const empty = el(cellHtml(day, kind, kind === "matin" ? (wed ? "Aller" : "Matin") : wed ? "Retour" : "Soir"));
+      empty.style.cssText = btn.style.cssText;
+      empty.classList.add("animate", "bump");
+      btn.replaceWith(empty);
+      drawStatus();
+      return;
+    }
+    if (!t && !slot) return;
     stroke.push({ day, kind, before: snapshot(day, kind), at: Date.now() });
     if (ev) {
       const r = btn.getBoundingClientRect();
@@ -243,6 +274,8 @@ export function openPaint(monday) {
     if (!st || moved || e.type !== "pointerup") return;
     const c = cellAt(e.clientX, e.clientY) || st.cell;
     if (!c) return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    if (hit?.closest?.("[data-time-edit]") && S.slotOf(c.dataset.day, c.dataset.kind)) { openTimeSheet(c.dataset.day, c.dataset.kind); return; }
     const stroke = [];
     paintCell(c, e, stroke, { cycle: true });
     if (stroke.length) { undo.push(stroke); if (undo.length > 20) undo.shift(); drawPalette(); drawStatus(); }

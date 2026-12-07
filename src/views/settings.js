@@ -89,6 +89,7 @@ export function openSettings() {
         <div class="list">
           <button class="li plain" data-pw>${ic("key")}<span class="grow">Changer mon mot de passe</span>${ic("right", "sm chev")}</button>
           ${o ? html`<button class="li plain" data-rec>${ic("link")}<span class="grow">Aider ${o.display_name} à se reconnecter</span>${ic("right", "sm chev")}</button>` : ""}
+          <button class="li plain" data-refresh>${ic("sync")}<span class="grow">Recharger la dernière version</span><span class="c3 t-sub">${(document.querySelector('script[src*="app.js"]')?.src.match(/v=(\d+)/) || [])[1] || ""}</span></button>
           <button class="li plain" data-out>${ic("logout")}<span class="grow">Se déconnecter</span></button>
         </div>
         ${log.length ? html`<div class="card" style="margin-top:12px"><p class="t-head" style="margin:0 0 6px">Liens de récupération créés pour ton compte</p>${log.map((l) => html`<p class="t-note c2" style="margin:4px 0 0">Par ${l.by_name || "?"} le ${new Date(l.created_at).toLocaleDateString("fr-FR")}${l.used_at && new Date(l.used_at) - new Date(l.created_at) > 1000 ? `, utilisé le ${new Date(l.used_at).toLocaleDateString("fr-FR")}` : ""}</p>`)}</div>` : ""}
@@ -159,6 +160,10 @@ export function openSettings() {
     });
     body.querySelector("[data-pw]").onclick = openPassword;
     body.querySelector("[data-rec]")?.addEventListener("click", () => openRecovery(o));
+    body.querySelector("[data-refresh]").onclick = async () => {
+      try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch { /* ignoré */ }
+      location.reload();
+    };
     body.querySelector("[data-out]").onclick = async () => { if (await confirmSheet({ title: "Se déconnecter ?", text: "Ton trousseau iCloud te permettra de te reconnecter en un geste.", ok: "Se déconnecter" })) { s.close(); await dropPush(); api.signOut(); } };
     body.querySelector("[data-del]").onclick = async () => {
       if (!(await confirmSheet({ title: "Supprimer ton compte ?", text: "Ton accès et tes réglages sont supprimés. Le planning commun reste visible pour l'autre membre. Action définitive.", ok: "Supprimer définitivement", danger: true }))) return;

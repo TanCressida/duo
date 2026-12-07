@@ -24,13 +24,19 @@ const TABS = [
 // Service worker : mise à jour vérifiée à chaque retour au premier plan, appliquée en arrière-plan.
 if ("serviceWorker" in navigator && !DEMO && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    const applyNow = () => { if (reg.waiting && !sheetsOpen() && !typing()) reg.waiting.postMessage("apply"); };
+    reg.addEventListener("updatefound", () => {
+      const w = reg.installing;
+      w?.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) applyNow(); });
+    });
+    applyNow();
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") reg.update().catch(() => {});
+      if (document.visibilityState === "visible") { reg.update().catch(() => {}); applyNow(); }
       else if (reg.waiting && !sheetsOpen()) reg.waiting.postMessage("apply");
     });
   }).catch(() => {});
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (document.visibilityState === "hidden") location.reload();
+    if (document.visibilityState === "hidden" || (!sheetsOpen() && !typing())) location.reload();
   });
   navigator.serviceWorker.addEventListener("message", (e) => {
     if (e.data?.type === "navigate") location.hash = e.data.url;
