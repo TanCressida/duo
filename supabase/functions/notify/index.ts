@@ -2,6 +2,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
 import { addDays, dayInfo, iso, parseISO } from "./calendar.js";
+import { dueTrips } from "./trips.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -150,6 +151,29 @@ async function pending() {
   return out;
 }
 
+// Rappels de trajets : uniquement la personne titulaire du créneau, jamais l'autre.
+async function trips() {
+  const p = parisParts();
+  const tomorrow = iso(addDays(parseISO(p.date), 1));
+  const { data: households } = await admin.from("households").select("id");
+  const out: unknown[] = [];
+  for (const hh of households ?? []) {
+    const { data: slots } = await admin.from("slots").select("id, day, kind, member_id, helper_id, time")
+      .eq("household_id", hh.id).in("day", [p.date, tomorrow]);
+    const { data: overrides } = await admin.from("day_overrides").select("day, no_school")
+      .eq("household_id", hh.id).in("day", [p.date, tomorrow]);
+    const { data: members } = await admin.from("members").select("user_id, notify_trips_eve, notify_trips_soon").eq("household_id", hh.id);
+    const prefs = new Map((members ?? []).map((m) => [m.user_id, { eve: !!m.notify_trips_eve, soon: !!m.notify_trips_soon }]));
+    const offDays = new Set((overrides ?? []).filter((o) => o.no_school).map((o) => o.day));
+    for (const t of dueTrips({ slots: slots ?? [], prefs, offDays, now: p })) {
+      if (!(await once(t.key))) continue;
+      const sent = await pushTo([t.user_id], { title: t.title, body: t.body, url: "#/", tag: t.key });
+      out.push({ key: t.key, sent });
+    }
+  }
+  return out;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   let body: Record<string, unknown> = {};
@@ -161,6 +185,7 @@ Deno.serve(async (req) => {
       if (body.mode === "sunday") return json(await sunday(Boolean(body.force)));
       if (body.mode === "ping") return json({ ok: true });
       if (body.mode === "pending") return json(await pending());
+      if (body.mode === "trips") return json(await trips());
       if (body.mode === "notice") {
         const uid = String(body.user_id ?? "");
         return json({ sent: await pushTo([uid], { title: String(body.title ?? ""), body: String(body.body ?? ""), url: "#/reglages", tag: "notice" }) });

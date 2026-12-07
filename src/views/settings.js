@@ -53,6 +53,8 @@ export function openSettings() {
         <div class="list">
           <button class="li plain" data-notif>${ic("bell")}<span class="grow">${ns === "granted" ? "Activées sur cet iPhone" : ns === "denied" ? "Bloquées sur cet iPhone" : ns === "browser" ? "À activer depuis l'appli installée" : "Pas encore activées"}</span>${ic("right", "sm chev")}</button>
           <label class="li plain"><span class="grow">Rappel du dimanche à 17h</span><span class="switch"><input type="checkbox" data-t="notify_sunday" ${me.notify_sunday ? "checked" : ""}><span></span></span></label>
+          <label class="li plain"><span class="grow">Veille au soir, si c'est à moi le lendemain<small class="c2" style="display:block;font-weight:400">À 20h, seulement pour mes trajets.</small></span><span class="switch"><input type="checkbox" data-t="notify_trips_eve" ${me.notify_trips_eve !== false ? "checked" : ""}><span></span></span></label>
+          <label class="li plain"><span class="grow">45 minutes avant mon trajet<small class="c2" style="display:block;font-weight:400">Dépôt ou récupération qui m'est confié.</small></span><span class="switch"><input type="checkbox" data-t="notify_trips_soon" ${me.notify_trips_soon !== false ? "checked" : ""}><span></span></span></label>
           <label class="li plain"><span class="grow">Trajets confiés et réponses</span><span class="switch"><input type="checkbox" data-t="notify_swaps" ${me.notify_swaps ? "checked" : ""}><span></span></span></label>
           ${ns === "granted" ? html`<button class="li plain" data-test><span class="grow">Envoyer une notification de test</span></button>` : ""}
         </div>

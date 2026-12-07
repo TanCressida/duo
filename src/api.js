@@ -114,8 +114,8 @@ function demoBackend() {
   const db = {
     household: { id: HH, child_name: "Guddu", target_a: 50 },
     members: [
-      { user_id: ME, household_id: HH, display_name: "Alex", theme: localStorage.getItem("tandem-theme") || "auto", share_target: 50, notify_sunday: true, notify_swaps: true, onboarded: true },
-      { user_id: HER, household_id: HH, display_name: "Sam", theme: "ardoise", share_target: 50, notify_sunday: true, notify_swaps: true, onboarded: true },
+      { user_id: ME, household_id: HH, display_name: "Alex", theme: localStorage.getItem("tandem-theme") || "auto", share_target: 50, notify_sunday: true, notify_trips_eve: true, notify_trips_soon: true, notify_swaps: true, onboarded: true },
+      { user_id: HER, household_id: HH, display_name: "Sam", theme: "ardoise", share_target: 50, notify_sunday: true, notify_trips_eve: true, notify_trips_soon: true, notify_swaps: true, onboarded: true },
     ],
     helpers: [
       { id: "h-soeur", household_id: HH, name: "Sa sœur", relation: "Tante", archived: false },
