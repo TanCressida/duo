@@ -18,7 +18,14 @@ async function secret(key: string) {
 const str = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const list = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v : []).map((x) => str(x, max)).filter(Boolean).slice(0, n);
 
-const DATE_SYSTEM = "Tu proposes des idées de soirées à deux pour un couple de trentenaires actifs qui vivent en région parisienne et dont l'enfant est gardé. " +
+const OFF = "Garde-fou : tu n'es conçu que pour la cuisine, le frigo et les repas. Si l'envie du moment demande autre chose (question générale, culture, code, météo, conseil perso, etc.), " +
+  'ne propose rien et réponds uniquement {"off_topic":true,"message":"<une seule phrase courte, drôle et bienveillante en français, sans emoji, qui dit que tu es fait pour le frigo et les casseroles et pas pour ça>"}. ';
+const OFF_DATE = "Garde-fou : tu n'es conçu que pour les idées de soirées à deux et de sorties. Si l'envie du moment demande autre chose (question générale, cuisine du quotidien, code, météo, etc.), " +
+  'ne propose rien et réponds uniquement {"off_topic":true,"message":"<une seule phrase courte, drôle et bienveillante en français, sans emoji, qui dit que tu es fait pour organiser des soirées et pas pour ça>"}. ';
+const offTopic = (p: { off_topic?: unknown; message?: unknown }) =>
+  p.off_topic === true ? json({ off_topic: true, message: str(p.message, 200) || "Moi, je suis fait pour le frigo et les casseroles, pas pour ça." }) : null;
+
+const DATE_SYSTEM = OFF_DATE + "Tu proposes des idées de soirées à deux pour un couple de trentenaires actifs qui vivent en région parisienne et dont l'enfant est gardé. " +
   "Règles : 5 idées au plus, variées (calme, festive, active, gourmande, à la maison), réalisables en une soirée, avec un fil conducteur concret. " +
   "Ne jamais inventer un établissement, un spectacle ou un horaire précis : décris un format (ex. bar à cocktails sans réservation, atelier de poterie, film en VO suivi d'un dîner tardif). " +
   "Si une envie de la liste convient, réutilise-la telle quelle et mets from_wish à true. Ton chaleureux, direct, en français, sans emoji. " +
@@ -41,8 +48,9 @@ async function dateIdeas(household: string, apiKey: string, body: Record<string,
   const out = await r.json();
   const text: string = (out.content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
   const m = text.match(/\{[\s\S]*\}/);
-  let parsed: { ideas?: unknown[] } = {};
+  let parsed: { ideas?: unknown[]; off_topic?: unknown; message?: unknown } = {};
   try { parsed = JSON.parse(m ? m[0] : "{}"); } catch { return json({ error: "format" }, 502); }
+  { const o = offTopic(parsed); if (o) return o; }
   const ideas = (Array.isArray(parsed.ideas) ? parsed.ideas : []).slice(0, 5).map((x) => {
     const o = x as Record<string, unknown>;
     return { title: str(o.title, 90), mood: str(o.mood, 30), plan: str(o.plan, 260), duration: str(o.duration, 30), budget: str(o.budget, 30), from_wish: o.from_wish === true };
@@ -131,7 +139,7 @@ Deno.serve(async (req) => {
     }).join("\n");
     const wish = str(body.wish, 80);
 
-    const system = "Tu es un cuisinier de famille pragmatique. Tu proposes des recettes réalisables avec le stock indiqué. " +
+    const system = OFF + "Tu es un cuisinier de famille pragmatique. Tu proposes des recettes réalisables avec le stock indiqué. " +
       "Règles : au plus 5 recettes, classées de la plus complète à celle qui demande le plus d'achats. Priorité aux produits à consommer vite. " +
       "Tu peux supposer présents : sel, poivre, huile, eau. Tout autre ingrédient absent du stock va dans « missing ». " +
       "Repas pour 2 adultes et 1 enfant de 7 ans, 40 minutes maximum, étapes courtes et concrètes, en français, sans emoji. " +
@@ -148,8 +156,9 @@ Deno.serve(async (req) => {
     const out = await r.json();
     const text: string = (out.content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
     const m = text.match(/\{[\s\S]*\}/);
-    let parsed: { recipes?: unknown[] } = {};
+    let parsed: { recipes?: unknown[]; off_topic?: unknown; message?: unknown } = {};
     try { parsed = JSON.parse(m ? m[0] : "{}"); } catch { return json({ error: "format" }, 502); }
+    { const o = offTopic(parsed); if (o) return o; }
     const recipes = (Array.isArray(parsed.recipes) ? parsed.recipes : []).slice(0, 5).map((x) => {
       const o = x as Record<string, unknown>;
       return {

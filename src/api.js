@@ -192,8 +192,9 @@ function demoBackend() {
     async activate() { await wait(500); return { email: "sam@example.com" }; },
     async recoveryLink() { await wait(300); return { link: location.origin + location.pathname + "#/activer/demo", display_name: "Sam" }; },
     async notify() { return { sent: 0 }; },
-    async recipes() {
+    async recipes(wish) {
       await wait(1400);
+      if (/météo|capitale|bitcoin|politique|code|impôt|foot/i.test(wish || "")) return { off_topic: true, message: "Moi, je suis fait pour le frigo et les casseroles, pas pour ça. Demande-moi plutôt ce qu'on fait des courgettes." };
       return { recipes: [
         { title: "Gratin de pâtes aux courgettes", minutes: 30, uses: ["Pâtes", "Courgettes", "Lait demi-écrémé", "Fromage râpé"], missing: [], steps: ["Cuire les pâtes 8 minutes.", "Faire revenir les courgettes en rondelles 6 minutes.", "Mélanger avec le lait et le fromage, gratiner 10 minutes."], tip: "Les courgettes sont à finir cette semaine." },
         { title: "Poulet à la tomate et riz", minutes: 35, uses: ["Poulet (blancs)", "Tomates concassées", "Riz"], missing: ["Oignon"], steps: ["Dorer le poulet en dés.", "Ajouter les tomates et laisser mijoter 15 minutes.", "Servir avec le riz."], tip: "" },

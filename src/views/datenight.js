@@ -16,6 +16,12 @@ export function openIdeas({ when, onPick }) {
     try {
       const r = await api.dateIdeas(when, wish);
       if (my !== seq) return;
+      if (r.off_topic) {
+        const c = el(html`<div class="card" style="text-align:center;padding:24px"><p class="t-head" style="margin:0 0 8px">${r.message || "Moi, je suis fait pour organiser des soirées, pas pour ça."}</p><p class="c2 t-sub" style="margin:0 0 16px">Je m'occupe des idées de soirée, rien d'autre.</p><button class="btn primary" type="button" data-again>Des idées de soirée</button></div>`);
+        c.querySelector("[data-again]").onclick = () => run("");
+        s.body.replaceChildren(c);
+        return;
+      }
       const body = el(html`<div>${(r.ideas || []).map((i) => html`<article class="card" style="margin-bottom:12px" data-idea>
         <div class="row" style="align-items:baseline"><h3 class="t-head grow" style="margin:0">${i.title}</h3>${i.from_wish ? html`<span class="tag">${ic("heart", "xs")} Vos envies</span>` : ""}</div>
         <div class="tagrow"><span class="tagc">${i.mood}</span><span class="tagc">${i.duration}</span><span class="tagc">${i.budget}</span></div>

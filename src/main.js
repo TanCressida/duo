@@ -1,7 +1,7 @@
 // Point d'entrée : service worker, authentification, routeur, barre d'onglets.
 import { api, DEMO } from "./api.js";
 import { state, onChange, sync, loadCache, clearCache, startRealtime, stopRealtime, me, D, liveSwap } from "./store.js";
-import { el, html, ic, closeAllSheets, sheetsOpen, clearToasts } from "./ui.js";
+import { el, html, ic, closeAllSheets, sheetsOpen, clearToasts, toast } from "./ui.js";
 import { applyTheme, THEMES } from "./themes.js";
 import { ensureAvatarColor, applyMemberColors } from "./avatar.js";
 import { renderLogin, renderActivation } from "./views/auth.js";
@@ -9,6 +9,7 @@ import { renderToday } from "./views/today.js";
 import { renderWeek } from "./views/week.js";
 import { renderCarnet } from "./views/carnet.js";
 import { renderCuisine } from "./views/cuisine.js";
+import { openRecipes, pantry } from "./views/frigo.js";
 import { openSettings } from "./views/settings.js";
 import { maybeOpenSundayPaint } from "./views/paint.js";
 import { updateBadge, refreshPush } from "./push.js";
@@ -135,8 +136,29 @@ function show(force = false) {
     scroller.scrollTop = y;
     if (changed) app.firstElementChild?.classList.add("enter");
   }
-  if (tab.id !== "cuisine") document.querySelector(".ai-fab")?.remove();
+  document.documentElement.dataset.tab = tab.id || "today";
+  ensureFab();
   renderTabbar(tab.id);
+}
+
+// Bouton IA : un seul exemplaire, créé une fois, jamais retiré. Il est masqué en CSS sur « Aujourd'hui » uniquement.
+function ensureFab() {
+  let fab = document.querySelector(".ai-fab");
+  if (!fab) {
+    fab = el(html`<button class="ai-fab" type="button" aria-label="Idées de recettes avec l'IA">${ic("sparkle", "sm")}<span>Recettes IA</span><small hidden></small></button>`);
+    fab.onclick = () => {
+      if (pantry().length >= 3) return openRecipes();
+      location.hash = "#/cuisine";
+      localStorage.setItem("tandem-cuisine", "frigo");
+      toast("Ajoute au moins 3 produits à ton stock pour lancer les recettes");
+    };
+    document.body.append(fab);
+  }
+  const n = pantry().length;
+  fab.classList.toggle("ready", n >= 3);
+  const cnt = fab.querySelector("small");
+  cnt.hidden = n >= 3;
+  cnt.textContent = `${n}/3`;
 }
 
 addEventListener("hashchange", () => show());

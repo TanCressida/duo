@@ -1,4 +1,4 @@
-// Répartir la semaine « au pinceau » : choisir une personne, toucher les créneaux.
+// Répartir la semaine : on touche un créneau, on choisit la personne et l'heure. Rien ne bouge sans choix explicite.
 import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, openSheet, fmt, toast, esc } from "../ui.js";
@@ -47,10 +47,7 @@ export function maybeOpenSundayPaint() {
 export function openPaint(monday) {
   if (open) return open;
   const mon = S.mondayOf(monday);
-  const myColor = S.colorOf(S.meId());
   const other = S.other();
-  let brush = { member: S.meId() };
-  let lastHelper = S.helpers()[0]?.id || null;
   let undo = [];
   let wasComplete = S.weekStatus(mon).complete;
   let reprise = null; // { cells, timer }
@@ -62,13 +59,19 @@ export function openPaint(monday) {
         <div class="txt"><p class="t-head" data-st style="margin:0"></p><p class="t-note c2" data-sub style="margin:2px 0 0"></p></div>
       </div>
       <div class="segbar" aria-hidden="true"></div>
-      <div class="tools"><button class="btn secondary small" data-reprise>${ic("history", "sm")}<span>Reprendre la semaine passée</span></button></div>
+      <div class="tools">
+        <p class="label tl">Remplir d'un coup les cases vides</p>
+        <div class="fills" role="group" aria-label="Remplir les cases vides">
+          <button class="fillbtn a" data-fill="me" type="button">Moi</button>
+          ${other ? html`<button class="fillbtn b" data-fill="other" type="button">${other.display_name}</button>` : ""}
+          <button class="fillbtn" data-reprise type="button">${ic("history", "sm")}<span>Reprendre la semaine passée</span></button>
+        </div>
+      </div>
       <p class="info t-note c2" aria-live="polite"></p>
     </div>
     <div class="fillspace"></div>
     <div class="grid-wrap"><div class="pgrid" role="group" aria-label="Créneaux de la semaine"></div></div>
-    <div class="helper-row" hidden></div>
-    <div class="palette" role="group" aria-label="Pinceau"></div>
+    <div class="dock"><button class="undo-big" type="button" data-undo disabled>${ic("undo")}<span><b>Annuler</b><small data-undo-desc>Rien à annuler</small></span></button></div>
     <p class="sr" aria-live="polite" data-live></p>
   </div>`);
   const grid = root.querySelector(".pgrid");
@@ -102,32 +105,8 @@ export function openPaint(monday) {
     const aria = `${fmt.jour(S.parseISO(day))}, ${labelKind} ${fmt.heure(time)}, ${t.label || "non attribué"}${pend ? ", à confirmer" : ""}`;
     return html`<button type="button" class="cell ${t.cls} ${pend ? "pend" : ""}" data-day="${day}" data-kind="${kind}" aria-label="${aria}">
       <span class="ink"></span>
-      <span class="lbl">${t.label ? html`<span>${t.label}</span>` : html`<span class="t-cap">${labelKind}</span>`}${showTime && t.label ? html`<small class="time" data-time-edit>${fmt.heure(time)}</small>` : ""}</span>
+      <span class="lbl">${t.label ? html`<span>${t.label}</span>` : html`<span class="t-cap">${labelKind}</span>`}${showTime && t.label ? html`<small class="time">${fmt.heure(time)}</small>` : ""}</span>
     </button>`;
-  }
-  function openTimeSheet(day, kind) {
-    const slot = S.slotOf(day, kind);
-    if (!slot) return;
-    const presets = kind === "matin" ? ["08:00", "08:30", "09:00"] : EVENING;
-    const cur = (slot.time || defaultTime(day, kind)).slice(0, 5);
-    const body = el(html`<div>
-      <div class="chips">${presets.map((t) => html`<button type="button" class="chip" data-t="${t}" aria-pressed="${t === cur}">${fmt.heure(t)}</button>`)}</div>
-      <div class="field" style="margin-top:16px"><label for="pt">Autre heure</label><input class="input" id="pt" type="time" step="300" value="${cur}"></div>
-    </div>`);
-    const foot = el(html`<div><button class="btn primary block" data-ok>Valider</button></div>`);
-    const sh = openSheet({ title: `${fmt.jourCap(S.parseISO(day))} ${S.parseISO(day).getDate()}, ${kind === "matin" ? "heure du matin" : "heure du soir"}`, body, foot });
-    const save = async (v) => {
-      v = (v || "").slice(0, 5);
-      if (!/^[0-2][0-9]:[0-5][0-9]$/.test(v)) return;
-      const c = S.slotOf(day, kind);
-      if (!c) return;
-      const w = S.who(c);
-      sh.close();
-      await S.assign(day, kind, v, w.kind === "member" ? { member: w.id } : w.kind === "helper" ? { helper: w.id } : { tbd: true });
-      drawGrid(); drawStatus();
-    };
-    body.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => save(b.dataset.t));
-    foot.querySelector("[data-ok]").onclick = () => save(body.querySelector("#pt").value);
   }
   function drawGrid() {
     const rows = [];
@@ -160,7 +139,7 @@ export function openPaint(monday) {
     ring.querySelector("b").innerHTML = st.complete ? ic("check").s : `${st.filled}/${st.total}`;
     const tbd = days.flatMap((d) => ["matin", "soir"].map((k) => S.slotOf(S.iso(d), k))).filter((s) => s?.tbd).length;
     root.querySelector("[data-st]").textContent = !st.total ? "Pas d'école cette semaine" : st.complete ? "Semaine bouclée" : `${st.total - st.filled} créneau${st.total - st.filled > 1 ? "x" : ""} à répartir`;
-    root.querySelector("[data-sub]").textContent = st.complete ? "Rien à faire jusqu'à lundi." : tbd ? `${tbd} à trouver, pense aux tiers.` : "Touche un créneau pour le remplir ou le retirer, touche l'heure pour la changer.";
+    root.querySelector("[data-sub]").textContent = st.complete ? "Rien à faire jusqu'à lundi." : tbd ? `${tbd} à trouver, pense aux tiers.` : "Touche un créneau pour choisir qui et quelle heure.";
     const bar = root.querySelector(".segbar");
     bar.innerHTML = segHtml(st).s;
     bar.querySelector(".cont").style.background = segGradient(st);
@@ -175,118 +154,103 @@ export function openPaint(monday) {
     if (reprise) { rb.disabled = false; rb.querySelector("span").textContent = "Annuler la reprise"; }
     else { rb.disabled = !prevAny; rb.hidden = st.complete; rb.querySelector("span").textContent = prevAny ? "Reprendre la semaine passée" : "Semaine passée vide"; }
   }
-  function drawPalette() {
-    const pal = root.querySelector(".palette");
-    const hel = lastHelper && S.helperById(lastHelper);
-    const isSel = (b) => JSON.stringify(b) === JSON.stringify(brush);
-    pal.innerHTML = html`
-      <button class="brush ${myColor}" aria-pressed="${isSel({ member: S.meId() })}" data-b='${JSON.stringify({ member: S.meId() })}'><span>Moi</span></button>
-      ${other ? html`<button class="brush ${S.colorOf(other.user_id)}" aria-pressed="${isSel({ member: other.user_id })}" data-b='${JSON.stringify({ member: other.user_id })}'><span>${other.display_name}</span></button>` : ""}
-      <button class="brush t" aria-pressed="${!!brush.helper}" data-tiers aria-label="Tiers${hel ? " : " + hel.name : ""}"><span>${hel ? hel.name : "Tiers"}</span>${hel ? "" : html`<small>Ajouter</small>`}</button>
-      <button class="brush tool tbd" aria-pressed="${!!brush.tbd}" aria-label="À trouver" data-b='${JSON.stringify({ tbd: true })}'><span>?</span><small>À trouver</small></button>
-      <button class="brush tool" aria-pressed="${!!brush.erase}" aria-label="Gomme" data-b='${JSON.stringify({ erase: true })}'>${ic("eraser", "sm")}<small>Gomme</small></button>
-`.s;
-    pal.insertAdjacentHTML("beforeend", html`<button class="brush tool" aria-label="Annuler le dernier geste" data-undo ${undo.length ? "" : "disabled"} style="${undo.length ? "" : "opacity:.4"}">${ic("undo", "sm")}<small>Annuler</small></button>`.s);
-    pal.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => { brush = JSON.parse(b.dataset.b); drawPalette(); drawHelpers(); });
-    pal.querySelector("[data-tiers]").onclick = () => {
-      if (!S.helpers().length) { addHelper(); return; }
-      brush = { helper: lastHelper || S.helpers()[0].id };
-      lastHelper = brush.helper;
-      drawPalette(); drawHelpers();
-    };
-    root.querySelector("[data-undo]").onclick = () => doUndo();
-  }
-  function drawHelpers() {
-    const row = root.querySelector(".helper-row");
-    row.hidden = !brush.helper;
-    if (!brush.helper) return;
-    row.innerHTML = html`${S.helpers().map((h) => html`<button class="chip p-t" aria-pressed="${h.id === brush.helper}" data-h="${h.id}">${h.name}</button>`)}<button class="chip" data-add>${ic("plus", "xs")} Ajouter</button>`.s;
-    row.querySelectorAll("[data-h]").forEach((b) => b.onclick = () => { brush = { helper: b.dataset.h }; lastHelper = b.dataset.h; drawPalette(); drawHelpers(); });
-    row.querySelector("[data-add]").onclick = addHelper;
-  }
-  function addHelper() {
-    openHelperSheet((h) => { brush = { helper: h.id }; lastHelper = h.id; drawPalette(); drawHelpers(); });
-  }
-
-  /* ---------- Peinture ---------- */
-  const targetOf = (b) => (b.member ? { member: b.member } : b.helper ? { helper: b.helper } : b.tbd ? { tbd: true } : null);
-  const same = (slot, t) => {
-    if (!slot || !t) return false;
-    return (t.member && slot.member_id === t.member) || (t.helper && slot.helper_id === t.helper) || (t.tbd && slot.tbd);
-  };
+  const same = (slot, t) => !!slot && !!t && ((t.member && slot.member_id === t.member) || (t.helper && slot.helper_id === t.helper) || (t.tbd && slot.tbd));
   function snapshot(day, kind) {
     const s = S.slotOf(day, kind);
     return s ? { time: s.time, t: s.member_id ? { member: s.member_id } : s.helper_id ? { helper: s.helper_id } : s.tbd ? { tbd: true } : null } : { time: null, t: null };
   }
-  function paintCell(btn, ev, stroke, { cycle = false } = {}) {
-    const { day, kind } = btn.dataset;
-    const slot = S.slotOf(day, kind);
-    const t = brush.erase ? null : targetOf(brush);
-    let time = slot?.time || defaultTime(day, kind);
-    const wed = S.parseISO(day).getDay() === 3;
-    if (t && same(slot, t)) {
-      // Même personne déjà posée : un tap ailleurs que sur l'heure la retire.
-      stroke.push({ day, kind, before: snapshot(day, kind), at: Date.now() });
-      S.assign(day, kind, time, null);
-      const empty = el(cellHtml(day, kind, kind === "matin" ? (wed ? "Aller" : "Matin") : wed ? "Retour" : "Soir"));
-      empty.style.cssText = btn.style.cssText;
-      empty.classList.add("animate", "bump");
-      btn.replaceWith(empty);
-      drawStatus();
-      return;
-    }
-    if (!t && !slot) return;
-    stroke.push({ day, kind, before: snapshot(day, kind), at: Date.now() });
-    if (ev) {
-      const r = btn.getBoundingClientRect();
-      btn.style.setProperty("--x", `${ev.clientX - r.left}px`);
-      btn.style.setProperty("--y", `${ev.clientY - r.top}px`);
-    }
-    S.assign(day, kind, time, t);
-    const fresh = el(cellHtml(day, kind, kind === "matin" ? (wed ? "Aller" : "Matin") : wed ? "Retour" : "Soir"));
-    fresh.style.cssText = btn.style.cssText;
-    fresh.classList.add("animate", "bump");
-    btn.replaceWith(fresh);
-    drawStatus();
-  }
+  const slotName = (day, kind) => `${fmt.jourCap(S.parseISO(day))} ${S.parseISO(day).getDate()}, ${kind === "matin" ? "matin" : "soir"}`;
+  const targetName = (t) => (!t ? "vide" : t.member ? (t.member === S.meId() ? "Moi" : S.nameOf(t.member)) : t.helper ? (S.helperById(t.helper)?.name || "Tiers") : "À trouver");
 
-  // Gestes : un tap remplit une case, un appui long ouvre le détail. Aucun glisser ne peint.
-  let start = null, longT = null, moved = false;
-  const cellAt = (x, y) => {
-    const e = document.elementFromPoint(x, y);
-    return e && e.closest && e.closest(".cell");
-  };
-  grid.addEventListener("contextmenu", (e) => e.preventDefault());
-  grid.addEventListener("pointerdown", (e) => {
-    const c = e.target.closest(".cell");
-    if (!c) return;
-    moved = false;
-    start = { x: e.clientX, y: e.clientY, cell: c };
-    longT = setTimeout(() => { if (!moved && start) { const { day, kind } = c.dataset; start = null; openSlot(day, kind); } }, 480);
-  });
-  grid.addEventListener("pointermove", (e) => {
-    if (!start || moved) return;
-    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) { moved = true; clearTimeout(longT); }
-  });
-  const finish = (e) => {
-    clearTimeout(longT);
-    const st = start; start = null;
-    if (!st || moved || e.type !== "pointerup") return;
-    const c = cellAt(e.clientX, e.clientY) || st.cell;
-    if (!c) return;
-    const hit = document.elementFromPoint(e.clientX, e.clientY);
-    if (hit?.closest?.("[data-time-edit]") && S.slotOf(c.dataset.day, c.dataset.kind)) { openTimeSheet(c.dataset.day, c.dataset.kind); return; }
+  function drawDock() {
+    const b = root.querySelector("[data-undo]");
+    const last = undo[undo.length - 1];
+    b.disabled = !last;
+    root.querySelector("[data-undo-desc]").textContent = last ? last.desc : "Rien à annuler";
+    b.onclick = () => doUndo();
+  }
+  function change(day, kind, time, t) {
+    const stroke = [{ day, kind, before: snapshot(day, kind), at: Date.now() }];
+    const b0 = snapshot(day, kind);
+    stroke.desc = targetName(b0.t) === targetName(t) && b0.time && time && b0.time.slice(0, 5) !== String(time).slice(0, 5)
+      ? `${slotName(day, kind)} : ${fmt.heure(b0.time.slice(0, 5))} → ${fmt.heure(String(time).slice(0, 5))}`
+      : `${slotName(day, kind)} : ${targetName(b0.t)} → ${targetName(t)}`;
+    undo.push(stroke); if (undo.length > 30) undo.shift();
+    S.assign(day, kind, time, t);
+    drawGrid(); drawStatus(); drawDock();
+    const c = grid.querySelector(`.cell[data-day="${day}"][data-kind="${kind}"]`);
+    if (c) { c.classList.add("animate", "bump"); }
+  }
+  // Remplir d'un coup toutes les cases vides avec une personne.
+  function fillEmpty(t, who) {
     const stroke = [];
-    paintCell(c, e, stroke, { cycle: true });
-    if (stroke.length) { undo.push(stroke); if (undo.length > 20) undo.shift(); drawPalette(); drawStatus(); }
-    if (brush.erase && stroke.length) { brush = { member: S.meId() }; drawPalette(); drawHelpers(); }
-  };
-  grid.addEventListener("pointerup", finish);
-  grid.addEventListener("pointercancel", finish);
-  // Accessibilité clavier et VoiceOver : activation simple.
-  grid.addEventListener("keydown", (e) => {
+    for (const d of days) {
+      const day = S.iso(d);
+      const sd = S.schoolDay(day);
+      if (!sd.school && !(sd.wednesday && sd.on)) continue;
+      for (const kind of ["matin", "soir"]) {
+        if (S.slotOf(day, kind)) continue;
+        stroke.push({ day, kind, before: { time: null, t: null }, at: Date.now() });
+        S.assign(day, kind, defaultTime(day, kind), t);
+      }
+    }
+    if (!stroke.length) { toast("Aucune case vide à remplir"); return; }
+    stroke.desc = `${stroke.length} case${stroke.length > 1 ? "s" : ""} remplie${stroke.length > 1 ? "s" : ""} avec ${who}`;
+    undo.push(stroke);
+    drawGrid(); drawStatus(); drawDock();
+  }
+  root.querySelector('[data-fill="me"]').onclick = () => fillEmpty({ member: S.meId() }, "moi");
+  root.querySelector('[data-fill="other"]')?.addEventListener("click", () => fillEmpty({ member: other.user_id }, other.display_name));
+
+  // Une case ouvre un choix explicite : rien ne change tant qu'une personne ou une heure n'est pas touchée.
+  function openChooser(day, kind) {
+    const wed = S.parseISO(day).getDay() === 3;
+    let time = (S.slotOf(day, kind)?.time || defaultTime(day, kind)).slice(0, 5);
+    const presets = kind === "matin" ? ["08:00", "08:30", "09:00"] : wed ? ["12:00", "17:00", "18:00"] : EVENING;
+    const sh = openSheet({ title: `${slotName(day, kind).replace(", matin", wed ? ", aller" : ", dépôt").replace(", soir", wed ? ", retour" : ", récupération")}`, body: el(html`<div></div>`) });
+    const draw = () => {
+      const slot = S.slotOf(day, kind);
+      const cur = snapshot(day, kind).t;
+      const opts = [
+        { t: { member: S.meId() }, label: "Moi", cls: "a" },
+        ...(other ? [{ t: { member: other.user_id }, label: other.display_name, cls: "b" }] : []),
+        ...S.helpers().map((h) => ({ t: { helper: h.id }, label: h.name, cls: "t" })),
+        { t: { tbd: true }, label: "À trouver", cls: "tbd" },
+      ];
+      const body = el(html`<div>
+        <p class="label" style="margin-top:0">Qui s'en occupe</p>
+        <div class="who-grid">${opts.map((o, i) => html`<button type="button" class="who-btn ${o.cls}" data-o="${i}" aria-pressed="${same(slot, o.t)}"><span>${o.label}</span>${same(slot, o.t) ? ic("check", "sm") : ""}</button>`)}
+          <button type="button" class="who-btn add" data-addh>${ic("plus", "sm")}<span>Ajouter un tiers</span></button></div>
+        <p class="label">Heure</p>
+        <div class="chips">${presets.map((t) => html`<button type="button" class="chip" data-t="${t}" aria-pressed="${t === time}">${fmt.heure(t)}</button>`)}</div>
+        <div class="field" style="margin-top:12px"><label for="ct">Autre heure</label><input class="input" id="ct" type="time" step="300" value="${time}"></div>
+        <div class="stack" style="margin-top:20px">
+          ${slot ? html`<button type="button" class="btn secondary block danger-soft" data-rm>Retirer ce créneau</button>` : ""}
+          <button type="button" class="btn ghost block" data-more>Détails, échange et appel</button>
+        </div>
+      </div>`);
+      sh.body.replaceChildren(body);
+      body.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => { const o = opts[Number(b.dataset.o)]; sh.close(); change(day, kind, time, o.t); });
+      body.querySelector("[data-addh]").onclick = () => openHelperSheet((h) => { sh.close(); change(day, kind, time, { helper: h.id }); });
+      const setTime = (v) => {
+        v = (v || "").slice(0, 5);
+        if (!/^[0-2][0-9]:[0-5][0-9]$/.test(v)) return;
+        time = v;
+        if (S.slotOf(day, kind)) { sh.close(); change(day, kind, v, snapshot(day, kind).t); } else draw();
+      };
+      body.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => setTime(b.dataset.t));
+      const ct = body.querySelector("#ct");
+      let tm = null;
+      ct.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(() => setTime(ct.value), 900); });
+      ct.addEventListener("change", () => { clearTimeout(tm); setTime(ct.value); });
+      body.querySelector("[data-rm]")?.addEventListener("click", () => { sh.close(); change(day, kind, time, null); });
+      body.querySelector("[data-more]").onclick = () => { sh.close(); openSlot(day, kind); };
+    };
+    draw();
+  }
+  grid.addEventListener("click", (e) => {
     const c = e.target.closest(".cell");
-    if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); const st = []; paintCell(c, null, st, { cycle: true }); if (st.length) undo.push(st); }
+    if (c) openChooser(c.dataset.day, c.dataset.kind);
   });
 
   function doUndo() {
@@ -297,7 +261,7 @@ export function openPaint(monday) {
       if (cur && cur.updated_by && cur.updated_by !== S.meId() && new Date(cur.updated_at).getTime() > c.at) continue; // modifié par l'autre entre-temps
       S.assign(c.day, c.kind, c.before.time || defaultTime(c.day, c.kind), c.before.t);
     }
-    drawGrid(); drawStatus(); drawPalette();
+    drawGrid(); drawStatus(); drawDock();
   }
 
   /* ---------- Reprendre la semaine passée ---------- */
@@ -340,7 +304,7 @@ export function openPaint(monday) {
         drawStatus();
       }, c.delay);
     }
-    undo.push(st); drawPalette();
+    undo.push(Object.assign(st, { desc: "Reprise de la semaine passée" })); drawDock();
     const uniq = [...new Set(skipped)];
     root.querySelector(".info").textContent = uniq.length ? `${uniq.map((j) => j.charAt(0).toUpperCase() + j.slice(1)).join(", ")} : pas d'école la semaine passée, il reste à répartir.` : "";
     reprise = { cells, timer: setTimeout(() => { reprise = null; drawStatus(); }, 6000) };
@@ -368,7 +332,6 @@ export function openPaint(monday) {
     if (snap === lastSnap) return;
     const before = JSON.parse(lastSnap);
     lastSnap = snap;
-    if (stroke) return;
     drawGrid(); drawStatus();
     const after = JSON.parse(snap);
     days.forEach((d, i) => ["matin", "soir"].forEach((k, j) => {
@@ -379,6 +342,6 @@ export function openPaint(monday) {
     }));
   });
 
-  drawGrid(); drawStatus(); drawPalette(); drawHelpers();
+  drawGrid(); drawStatus(); drawDock();
   return sheet;
 }

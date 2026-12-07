@@ -204,11 +204,20 @@ export function openRecipes() {
     try {
       const r = await api.recipes(wish || "");
       if (my !== seq) return;
+      if (r.off_topic) { drawOff(r.message); return; }
       draw(r.recipes || []);
     } catch (e) {
       if (my !== seq) return;
       out.innerHTML = `<div class="card" style="text-align:center;padding:24px"><p class="t-head" style="margin:0 0 6px">Pas d'idées pour l'instant</p><p class="c2 t-sub" style="margin:0">${esc(ERRORS[e.code] || "Le service ne répond pas. Réessaie dans un instant.")}</p></div>`;
     }
+  }
+  function drawOff(msg) {
+    const c = el(html`<div class="card rise-in" style="text-align:center;padding:24px">
+      <p class="t-head" style="margin:0 0 8px">${msg || "Moi, je suis fait pour le frigo et les casseroles, pas pour ça."}</p>
+      <p class="c2 t-sub" style="margin:0 0 16px">Je m'occupe de cuisine et de stock, rien d'autre.</p>
+      <button class="btn primary" type="button" data-again>Des idées avec mon stock</button></div>`);
+    c.querySelector("[data-again]").onclick = () => { body.querySelector("[name=wish]").value = ""; run(""); };
+    out.replaceChildren(c);
   }
   function draw(list) {
     out.replaceChildren(...list.map((r, i) => {
