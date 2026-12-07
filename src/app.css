@@ -845,3 +845,8 @@ html:not([data-tab="cuisine"]) .ai-fab { transition: opacity 50ms linear, visibi
 .grp-h { font-size: 0.875rem; }
 .card.task.u-school .kind-ic, .card.task.u-couple .kind-ic, .card.task.u-carnet .kind-ic, .card.task.u-cuisine .kind-ic { color: var(--u); }
 .card.task.u-school { --u: var(--u-school); } .card.task.u-couple { --u: var(--u-couple); } .card.task.u-carnet { --u: var(--u-carnet); } .card.task.u-cuisine { --u: var(--u-cuisine); }
+/* séparation des univers : espace + filet teinté */
+.grp { margin-top: 30px; padding-top: 22px; position: relative; }
+.grp::before { content: ""; position: absolute; top: 0; left: 4px; right: 4px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--u, var(--line)) 0, color-mix(in oklab, var(--u, var(--line)) 18%, transparent) 38%, transparent 100%); opacity: .75; }
+.grp:first-of-type, header + .grp, main > .grp:first-child { margin-top: 12px; }
+.grp.school { margin-top: 6px; padding-top: 0; } .grp.school::before { display: none; }
