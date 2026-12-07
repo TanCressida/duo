@@ -329,7 +329,7 @@ body:has(.sheet.open) #toasts { bottom: calc(var(--sab) + 96px); }
 
 /* ---------- Bandeaux ---------- */
 .banner { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--inset); color: var(--text2); font-size: 0.882rem; margin-bottom: 12px; }
-.progress-line { position: fixed; top: var(--sat); left: 0; height: 2px; width: 40%; background: var(--accent); z-index: 30; animation: prog 1.1s var(--ease-in-out) infinite; opacity: .7; }
+.progress-line { position: fixed; top: var(--sat); left: 0; height: 2px; width: 40%; background: var(--accent); z-index: 30; animation: prog 1.1s var(--ease-in-out) 12; opacity: .7; }
 @keyframes prog { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 
 /* ---------- Aujourd'hui ---------- */

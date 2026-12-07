@@ -122,7 +122,7 @@ onChange((why) => {
     if (me()) applyTheme(me().theme);
     show(true);
   }
-  if (why === "syncing" || why === "synced" || why === "net") {
+  if (why === "syncing" || why === "synced" || why === "data" || why === "net") {
     document.querySelector(".progress-line")?.remove();
     if (why === "syncing" && state.data) document.body.append(el('<div class="progress-line" aria-hidden="true"></div>'));
   }
@@ -142,7 +142,21 @@ function reveal() {
   }, wait);
 }
 
+// Filet de sécurité : quoi qu'il arrive, le voile d'ouverture et la barre de chargement disparaissent.
+setTimeout(() => {
+  document.getElementById("launch")?.remove();
+  document.documentElement.classList.remove("intro", "go");
+  if (!state.syncing) document.querySelector(".progress-line")?.remove();
+}, 6000);
+
 async function start() {
+  try { await boot(); } catch (e) {
+    console.error(e);
+    reveal();
+    if (!app.firstElementChild || app.querySelector(".splash")) app.innerHTML = `<div class="auth"><p class="c2">Tandem a rencontré un problème au démarrage.</p><p class="c3 t-note" style="word-break:break-word">${String(e?.message || e).slice(0, 160).replace(/[<>&]/g, "")}</p></div>`;
+  }
+}
+async function boot() {
   state.session = await api.session();
   if (state.session) {
     loadCache();

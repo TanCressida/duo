@@ -35,7 +35,7 @@ export async function sync() {
   const slow = setTimeout(() => emit("syncing"), 400);
   inflight = (async () => {
     try {
-      state.data = await api.loadAll();
+      state.data = await Promise.race([api.loadAll(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 15000))]);
       saveCache();
       if (!api.demo) api.rpc("push_status").then((r) => { state.pushStatus = r || []; emit("push"); }).catch(() => {});
       emit("data");
