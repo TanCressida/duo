@@ -814,3 +814,11 @@ html:not([data-tab="cuisine"]) .ai-fab { opacity: 0; pointer-events: none; visib
 html, body { overscroll-behavior: none; overscroll-behavior-y: none; }
 html { min-height: 100dvh; }
 html:not([data-tab="cuisine"]) .ai-fab { transition: opacity 50ms linear, visibility 0s 50ms, transform 50ms; transform: translateX(-50%) translateY(12px) scale(.9); }
+/* Mercredi : où est-il ? */
+.wedmode { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wedmode .wq { flex: 1 1 100%; margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--text2); }
+.wm { flex: 1 1 auto; min-height: 48px; padding: 8px 12px; border-radius: 14px; background: var(--inset); color: var(--text); font-weight: 600; font-size: 0.875rem; line-height: 1.2; text-align: center; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; touch-action: manipulation; }
+.wm small { font-size: 0.72rem; font-weight: 500; opacity: .8; overflow-wrap: anywhere; }
+.wm.on { background: var(--text); color: var(--bg); }
+.wm:active { transform: scale(.97); }
+.cell.wide { grid-column: 2 / 4; }

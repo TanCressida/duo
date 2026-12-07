@@ -37,7 +37,7 @@ function lineHtml(day, kind) {
     : w.kind === "tbd" ? html`<span class="who none">À trouver</span>` : html`<span class="who none">À répartir</span>`;
   return html`<button class="today-line pressable" data-day="${day}" data-kind="${kind}">
     <span class="kind-ic">${ic(kind === "matin" ? "sun" : "moon", "sm")}</span>
-    <span class="lbl"><b class="rounded num">${kind === "matin" ? "Dépôt" : "Récupération"} ${fmt.heure(time)}</b>
+    <span class="lbl"><b class="rounded num">${S.kindLabel(day, kind)}${S.schoolDay(day).mode === "home" ? "" : " " + fmt.heure(time)}</b>
       <span class="t-note c2">${pend ? `En attente de ${S.nameOf(pend.to_user, { self: "toi" })}` : isToday ? relTime(target) : ""}</span></span>
     ${whoHtml}
   </button>`;
@@ -104,8 +104,7 @@ export function renderToday() {
     <div class="stack stagger">
       ${focusIso ? html`<section class="card today-card" aria-label="${cardTitle}">
         <div class="row" style="padding:10px 0 2px"><h2 class="t-3" style="flex:1">${cardTitle}</h2><button class="btn ghost small" data-kid style="margin-right:-12px">Pour ${S.kidName()} ${ic("right", "xs")}</button></div>
-        ${lineHtml(focusIso, "matin")}
-        ${lineHtml(focusIso, "soir")}
+        ${S.kindsOf(focusIso).map((k) => lineHtml(focusIso, k))}
         ${eveningHtml(focusIso)}
       </section>` : html`<section class="card"><p class="c2" style="margin:0">Aucun jour d'école à venir dans le calendrier.</p></section>`}
       ${tasks.slice(0, 3)}

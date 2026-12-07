@@ -96,14 +96,14 @@ export function openPaint(monday) {
     if (w.kind === "tbd") return { cls: "tbd", label: "À trouver" };
     return { cls: "empty", label: "" };
   }
-  function cellHtml(day, kind, labelKind) {
+  function cellHtml(day, kind, labelKind, wide) {
     const slot = S.slotOf(day, kind);
     const t = cellTarget(slot);
     const time = slot?.time || defaultTime(day, kind);
     const pend = S.pendingSwapFor(day, kind);
     const showTime = true;
     const aria = `${fmt.jour(S.parseISO(day))}, ${labelKind} ${fmt.heure(time)}, ${t.label || "non attribué"}${pend ? ", à confirmer" : ""}`;
-    return html`<button type="button" class="cell ${t.cls} ${pend ? "pend" : ""}" data-day="${day}" data-kind="${kind}" aria-label="${aria}">
+    return html`<button type="button" class="cell ${t.cls} ${pend ? "pend" : ""} ${wide ? "wide" : ""}" data-day="${day}" data-kind="${kind}" aria-label="${aria}">
       <span class="ink"></span>
       <span class="lbl">${t.label ? html`<span>${t.label}</span>` : html`<span class="t-cap">${labelKind}</span>`}${showTime && t.label ? html`<small class="time">${fmt.heure(time)}</small>` : ""}</span>
     </button>`;
@@ -117,18 +117,38 @@ export function openPaint(monday) {
       const complete = sd.school && ["matin", "soir"].every((k) => { const w = S.who(S.slotOf(day, k)); return w.kind === "member" || w.kind === "helper"; });
       const head = html`<div class="rowh ${sd.school || sd.on ? "" : "off"}"><b>${fmt.jourCap(d)}${complete ? ic("check", "ok") : ""}</b><span>${d.getDate()}</span></div>`;
       if (sd.wednesday) {
-        if (sd.on) rows.push(html`${head}${cellHtml(day, "matin", "Aller")}${cellHtml(day, "soir", "Retour")}`);
-        else rows.push(html`${head}<div class="wedrow"><span>${ic("ball", "xs")} Centre de loisirs</span><button class="btn ghost small" data-wed="${day}">Activer</button></div>`);
+        const chip = (m) => html`<button type="button" class="wm ${sd.mode === m ? "on" : ""}" data-wm="${m}" data-wday="${day}" aria-pressed="${sd.mode === m}">${S.WED_MODES[m]}${m === "other" && sd.mode === "other" && sd.place ? html`<small>${sd.place}</small>` : ""}</button>`;
+        rows.push(html`${head}<div class="wedmode" role="group" aria-label="Où est-il mercredi ?"><p class="wq">${sd.mode ? "Mercredi" : "Mercredi : où est-il ?"}</p>${["home", "centre", "other"].map(chip)}</div>`);
+        if (sd.mode === "home") rows.push(html`<div></div>${cellHtml(day, "matin", S.kindLabel(day, "matin"), true)}`);
+        else rows.push(html`<div></div>${cellHtml(day, "matin", S.kindLabel(day, "matin"))}${cellHtml(day, "soir", S.kindLabel(day, "soir"))}`);
       } else if (!sd.school) {
         rows.push(html`${head}<div class="offrow">${ic(sd.type === "vacances" ? "suitcase" : "flag", "xs")} ${sd.label}</div>`);
       } else rows.push(html`${head}${cellHtml(day, "matin", "Matin")}${cellHtml(day, "soir", "Soir")}`);
     }
     grid.innerHTML = rows.map((r) => r.s).join("");
-    grid.querySelectorAll("[data-wed]").forEach((b) => b.onclick = async () => {
-      await S.write(() => api.upsert("day_overrides", { day: b.dataset.wed, wednesday_on: true }, "household_id,day"),
-        (D) => { const o = D.overrides.find((x) => x.day === b.dataset.wed); o ? (o.wednesday_on = true) : D.overrides.push({ day: b.dataset.wed, wednesday_on: true, no_school: false }); });
-      drawGrid();
-    });
+    grid.querySelectorAll("[data-wm]").forEach((b) => b.onclick = () => chooseWedMode(b.dataset.wday, b.dataset.wm));
+  }
+  async function saveWedMode(day, mode, place) {
+    const patch = { wed_mode: mode, wed_place: place || null, wednesday_on: true };
+    if (mode === "home" && S.slotOf(day, "soir")) {
+      const stroke = [{ day, kind: "soir", before: snapshot(day, "soir"), at: Date.now() }];
+      stroke.desc = `${slotName(day, "soir")} retiré, mercredi à la maison`;
+      undo.push(stroke);
+      S.assign(day, "soir", S.slotOf(day, "soir").time, null);
+    }
+    await S.write(() => api.upsert("day_overrides", { day, ...patch }, "household_id,day"),
+      (D) => { const o = D.overrides.find((x) => x.day === day); o ? Object.assign(o, patch) : D.overrides.push({ day, no_school: false, ...patch }); });
+    drawGrid(); drawStatus(); drawDock();
+  }
+  function chooseWedMode(day, mode) {
+    if (mode !== "other") { saveWedMode(day, mode, ""); return; }
+    const sd = S.schoolDay(day);
+    const sh = openSheet({ title: "Mercredi, chez quelqu'un ou ailleurs", body: el(html`<form novalidate>
+      <div class="field"><label for="wp">Où ou chez qui ?</label><input class="input" id="wp" maxlength="40" value="${sd.place || ""}" placeholder="ex. chez Mamie, activité sportive" autocomplete="off"></div>
+      <p class="t-note c2" style="margin:0 0 16px">Il faudra désigner qui l'emmène et qui va le chercher.</p>
+      <button class="btn primary block" type="submit">Enregistrer</button></form>`) });
+    const f = sh.body.querySelector("form");
+    f.onsubmit = (e) => { e.preventDefault(); const v = f.querySelector("#wp").value.trim().slice(0, 40); sh.close(); saveWedMode(day, "other", v); };
   }
   function drawStatus() {
     const st = S.weekStatus(mon);
@@ -188,7 +208,7 @@ export function openPaint(monday) {
       const day = S.iso(d);
       const sd = S.schoolDay(day);
       if (!sd.school && !(sd.wednesday && sd.on)) continue;
-      for (const kind of ["matin", "soir"]) {
+      for (const kind of S.kindsOf(day)) {
         if (S.slotOf(day, kind)) continue;
         stroke.push({ day, kind, before: { time: null, t: null }, at: Date.now() });
         S.assign(day, kind, defaultTime(day, kind), t);
@@ -207,7 +227,7 @@ export function openPaint(monday) {
     const wed = S.parseISO(day).getDay() === 3;
     let time = (S.slotOf(day, kind)?.time || defaultTime(day, kind)).slice(0, 5);
     const presets = kind === "matin" ? ["08:00", "08:30", "09:00"] : wed ? ["12:00", "17:00", "18:00"] : EVENING;
-    const sh = openSheet({ title: `${slotName(day, kind).replace(", matin", wed ? ", aller" : ", dépôt").replace(", soir", wed ? ", retour" : ", récupération")}`, body: el(html`<div></div>`) });
+    const sh = openSheet({ title: `${fmt.jourCap(S.parseISO(day))} ${S.parseISO(day).getDate()}, ${S.kindLabel(day, kind).toLowerCase()}`, body: el(html`<div></div>`) });
     const draw = () => {
       const slot = S.slotOf(day, kind);
       const cur = snapshot(day, kind).t;
@@ -221,9 +241,9 @@ export function openPaint(monday) {
         <p class="label" style="margin-top:0">Qui s'en occupe</p>
         <div class="who-grid">${opts.map((o, i) => html`<button type="button" class="who-btn ${o.cls}" data-o="${i}" aria-pressed="${same(slot, o.t)}"><span>${o.label}</span>${same(slot, o.t) ? ic("check", "sm") : ""}</button>`)}
           <button type="button" class="who-btn add" data-addh>${ic("plus", "sm")}<span>Ajouter un tiers</span></button></div>
-        <p class="label">Heure</p>
+        ${S.schoolDay(day).mode === "home" ? "" : html`<p class="label">Heure</p>
         <div class="chips">${presets.map((t) => html`<button type="button" class="chip" data-t="${t}" aria-pressed="${t === time}">${fmt.heure(t)}</button>`)}</div>
-        <div class="field" style="margin-top:12px"><label for="ct">Autre heure</label><input class="input" id="ct" type="time" step="300" value="${time}"></div>
+        <div class="field" style="margin-top:12px"><label for="ct">Autre heure</label><input class="input" id="ct" type="time" step="300" value="${time}"></div>`}
         <div class="stack" style="margin-top:20px">
           ${slot ? html`<button type="button" class="btn secondary block danger-soft" data-rm>Retirer ce créneau</button>` : ""}
           <button type="button" class="btn ghost block" data-more>Détails, échange et appel</button>
@@ -241,8 +261,8 @@ export function openPaint(monday) {
       body.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => setTime(b.dataset.t));
       const ct = body.querySelector("#ct");
       let tm = null;
-      ct.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(() => setTime(ct.value), 900); });
-      ct.addEventListener("change", () => { clearTimeout(tm); setTime(ct.value); });
+      ct?.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(() => setTime(ct.value), 900); });
+      ct?.addEventListener("change", () => { clearTimeout(tm); setTime(ct.value); });
       body.querySelector("[data-rm]")?.addEventListener("click", () => { sh.close(); change(day, kind, time, null); });
       body.querySelector("[data-more]").onclick = () => { sh.close(); openSlot(day, kind); };
     };

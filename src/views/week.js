@@ -43,16 +43,17 @@ export function renderWeek({ fresh } = {}) {
     const entries = D.liaison.filter((e) => e.due_date === day && !e.done);
     const isToday = day === S.iso(now);
     const school = sd.school || (sd.wednesday && sd.on);
-    const tag = sd.school ? "" : sd.wednesday ? (sd.on ? "Centre" : "") : sd.type === "vacances" ? "Vacances" : sd.type === "ferie" ? "Férié" : "Sans école";
+    const tag = sd.school ? "" : sd.wednesday ? "" : sd.type === "vacances" ? "Vacances" : sd.type === "ferie" ? "Férié" : "Sans école";
     if (sd.wednesday && !sd.on && !meal && !night && !entries.length) {
       return html`<section class="card day-card off" data-day="${day}"><div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b><span class="t-note c2">Centre de loisirs</span><button class="btn ghost small" data-wed="${day}" style="margin-left:auto">Activer</button></div></section>`;
     }
     return html`<section class="card day-card ${school ? "" : "off"}" data-day="${day}">
       <div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b>${isToday ? html`<span class="tag today">Aujourd'hui</span>` : ""}${tag ? html`<span class="tag">${tag}</span>` : ""}</div>
-      ${school ? ["matin", "soir"].map((k) => {
+      ${sd.wednesday ? html`<div class="day-extra" style="border:0">${ic("ball", "sm")}<span>${sd.mode ? S.WED_MODES[sd.mode] + (sd.mode === "other" && sd.place ? " : " + sd.place : "") : "Mercredi : à préciser"}</span></div>` : ""}
+      ${school ? S.kindsOf(day).map((k) => {
         const slot = S.slotOf(day, k);
         const time = slot?.time || (k === "matin" ? "08:30" : d.getDay() === 3 ? "17:00" : "16:30");
-        return html`<button class="slot-row pressable" data-slot="${day}|${k}"><span class="when"><b class="num">${fmt.heure(time)}</b><span>${k === "matin" ? (d.getDay() === 3 ? "Aller" : "Dépôt") : d.getDay() === 3 ? "Retour" : "Récupération"}</span></span><span class="grow">${whoPill(slot, day, k)}</span></button>`;
+        return html`<button class="slot-row pressable" data-slot="${day}|${k}"><span class="when"><b class="num">${fmt.heure(time)}</b><span>${S.kindLabel(day, k)}</span></span><span class="grow">${whoPill(slot, day, k)}</span></button>`;
       }) : !sd.wednesday ? html`<div class="day-extra" style="border:0">${ic(sd.type === "vacances" ? "suitcase" : "flag", "sm")}<span>${sd.label}</span></div>` : ""}
       ${meal ? html`<button class="day-extra" data-meal="${meal.id}" style="width:100%;text-align:left">${ic("plate", "sm")}<span style="flex:1">${meal.title}</span>${meal.cook_id ? html`<span class="c3">${S.nameOf(meal.cook_id)}</span>` : ""}</button>` : ""}
       ${night ? html`<button class="day-extra" data-night="${night.id}" style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Soirée à deux${night.time ? " à " + fmt.heure(night.time) : ""}</span>${night.helper_id ? html`<span class="c3">${S.helperById(night.helper_id)?.name || ""}</span>` : ""}</button>` : ""}

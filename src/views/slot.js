@@ -9,7 +9,7 @@ export const defaultTime = (day, kind) => (kind === "matin" ? "08:30" : S.parseI
 
 export function slotTitle(day, kind) {
   const d = S.parseISO(day);
-  return `${fmt.jourCap(d)} ${fmt.date(d)}, ${kind === "matin" ? "dépôt" : "récupération"}`;
+  return `${fmt.jourCap(d)} ${fmt.date(d)}, ${S.kindLabel(day, kind).toLowerCase()}`;
 }
 
 export async function answerSwap(sw, accept) {
