@@ -32,10 +32,10 @@ export function openRituel() {
     const { nextMon, items } = weekItems();
     const done = items.filter((i) => i.ok).length;
     const body = el(html`<div>
-      <p class="c2 t-sub" style="margin:0 0 14px">Semaine du ${fmt.date(nextMon)}. Cinq minutes à deux pour que la semaine roule.</p>
-      <div class="segbar ${done === items.length ? "done" : ""}" aria-hidden="true">${items.map((i) => html`<i class="${i.ok ? "a" : "empty"}"></i>`)}</div>
+      <p class="c2 t-sub" style="margin:0 0 14px">Semaine du ${fmt.date(nextMon).replace(/\.$/, "")}. Cinq minutes à deux pour que la semaine roule.</p>
+      <div class="segbar ${done === items.length ? "done" : ""}" aria-hidden="true">${[...items].sort((x, y) => Number(y.ok) - Number(x.ok)).map((i) => html`<i class="${i.ok ? "a" : "empty"}"></i>`)}</div>
       <p class="t-head" style="margin:10px 0 14px">${done === items.length ? "Tout est calé" : `${done} sur ${items.length} calés`}</p>
-      <div class="list">${items.map((i) => html`<button class="li plain" data-r="${i.id}" style="text-align:left"><span class="kind-ic">${ic(i.ok ? "check" : i.icon, "sm")}</span><span class="grow"><span class="title">${i.title}</span><br><span class="c2 t-sub">${i.info || (i.ok ? i.done : i.todo)}</span></span>${i.ok && !i.info ? "" : html`<span class="tag">${i.action}</span>`}</button>`)}</div>
+      <div class="list ritual-list">${items.map((i) => html`<button class="li plain" data-r="${i.id}" style="text-align:left"><span class="kind-ic ${i.ok ? "okc" : ""}">${ic(i.ok ? "check" : i.icon, "sm")}</span><span class="grow"><span class="title">${i.title}</span><br><span class="c2 t-sub">${i.info || (i.ok ? i.done : i.todo)}</span></span>${i.ok && !i.info ? "" : html`<span class="tag">${i.action}</span>`}</button>`)}</div>
     </div>`);
     body.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => {
       const it = items.find((x) => x.id === b.dataset.r);

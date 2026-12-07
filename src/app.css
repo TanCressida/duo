@@ -674,3 +674,24 @@ html.intro.go .tabbar { animation: rise 640ms var(--ease-spring) 300ms both; }
 .avatar:has(> img), .who .mini:has(> img), .mini-av:has(> img) { padding: 2.5px; }
 .who .mini:has(> img), .mini-av:has(> img) { padding: 1.5px; }
 .avatar > img, .who .mini > img, .mini-av > img { border-radius: 999px; }
+
+/* ---------- Revue design : contraste, signal d'urgence, hiérarchie ---------- */
+.screen > .head { min-height: 64px; }
+.day-card.off .dh > b, .day-card.off .dh > span, .day-card.off .day-extra { opacity: 1; color: #6b7280; }
+[data-theme="lagon"] .day-card.off .dh > b, [data-theme="lagon"] .day-card.off .dh > span, [data-theme="lagon"] .day-card.off .day-extra { color: #4f6b6e; }
+[data-theme="cobalt"] .day-card.off .dh > b, [data-theme="cobalt"] .day-card.off .dh > span, [data-theme="cobalt"] .day-card.off .day-extra { color: #8f97c0; }
+[data-theme="cobalt"] ::placeholder { color: #a3abd0; opacity: 1; }
+[data-theme="cobalt"] { --accent-bg: linear-gradient(135deg, #3f63f0 0%, #6a4de8 100%); }
+[data-theme="lagon"] { --accent-bg: linear-gradient(135deg, #0a7a74 0%, #0a7f9a 100%); --a: #0b7285; --on-a: #FFFFFF; --a-soft: rgba(11,114,133,.14); --a-line: #085a69; --b: #F08C00; --b-soft: rgba(240,140,0,.18); }
+[data-theme="cobalt"] .dlc.soon, [data-theme="cobalt"] .tagc.warn { background: rgba(255,194,71,.18); color: #ffc247; box-shadow: inset 0 0 0 1px rgba(255,194,71,.55); }
+[data-theme="cobalt"] .who.b { background: rgba(255,194,71,.2); box-shadow: inset 0 0 0 1px rgba(255,194,71,.4); }
+[data-theme="cobalt"] .who.a { background: rgba(79,209,255,.16); box-shadow: inset 0 0 0 1px rgba(79,209,255,.35); }
+.btn.secondary { background: color-mix(in oklab, var(--accent) 11%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent); }
+.ai-btn { margin-top: 14px; min-height: 46px; }
+.seg.flat { background: transparent; padding: 0; gap: 4px; }
+.seg.flat button { min-height: 34px; background: transparent !important; box-shadow: none !important; color: var(--text2); border-bottom: 2px solid transparent; border-radius: 0; font-weight: 500; }
+.seg.flat button[aria-pressed="true"] { color: var(--text); font-weight: 650; border-bottom-color: var(--accent); }
+.suggest { display: flex; gap: 8px; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+.suggest::-webkit-scrollbar { display: none; }
+.ritual-list { background: var(--inset); }
+.kind-ic.okc { background: color-mix(in oklab, var(--accent) 14%, transparent); color: var(--accent); }
