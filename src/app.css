@@ -806,7 +806,7 @@ html.intro:not(.go) .ai-fab { opacity: 0; }
 .fillbtn[data-reprise] span { white-space: normal; }
 .cell { height: clamp(60px, calc((100dvh - 500px) / 4.6), 88px); }
 /* Bouton IA permanent : masqué seulement sur Aujourd'hui, sans recréation ni rejeu d'animation. */
-html[data-tab="today"] .ai-fab { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 160ms, visibility 0s 160ms; }
+html:not([data-tab="cuisine"]) .ai-fab { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 160ms, visibility 0s 160ms; }
 .ai-fab { transition: transform 160ms var(--ease-out), opacity 200ms; }
 .ai-fab small { white-space: nowrap; }
 .ai-fab span { white-space: nowrap; }
