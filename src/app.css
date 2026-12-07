@@ -813,3 +813,4 @@ html:not([data-tab="cuisine"]) .ai-fab { opacity: 0; pointer-events: none; visib
 /* Pas de rebond du document : sur iPhone il décollait la barre d'onglets du bas de l'écran. */
 html, body { overscroll-behavior: none; overscroll-behavior-y: none; }
 html { min-height: 100dvh; }
+html:not([data-tab="cuisine"]) .ai-fab { transition: opacity 50ms linear, visibility 0s 50ms, transform 50ms; transform: translateX(-50%) translateY(12px) scale(.9); }
