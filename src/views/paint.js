@@ -1,4 +1,4 @@
-// Répartir la semaine « au pinceau » : choisir une personne, toucher ou glisser sur les créneaux.
+// Répartir la semaine « au pinceau » : choisir une personne, toucher les créneaux.
 import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, openSheet, fmt, toast, esc } from "../ui.js";
@@ -136,7 +136,7 @@ export function openPaint(monday) {
     ring.querySelector("b").innerHTML = st.complete ? ic("check").s : `${st.filled}/${st.total}`;
     const tbd = days.flatMap((d) => ["matin", "soir"].map((k) => S.slotOf(S.iso(d), k))).filter((s) => s?.tbd).length;
     root.querySelector("[data-st]").textContent = !st.total ? "Pas d'école cette semaine" : st.complete ? "Semaine bouclée" : `${st.total - st.filled} créneau${st.total - st.filled > 1 ? "x" : ""} à répartir`;
-    root.querySelector("[data-sub]").textContent = st.complete ? "Rien à faire jusqu'à lundi." : tbd ? `${tbd} à trouver, pense aux tiers.` : undo.length ? "Touche un soir déjà peint pour changer l'heure." : "Choisis qui, puis glisse sur les créneaux.";
+    root.querySelector("[data-sub]").textContent = st.complete ? "Rien à faire jusqu'à lundi." : tbd ? `${tbd} à trouver, pense aux tiers.` : undo.length ? "Touche un soir déjà peint pour changer l'heure." : "Choisis qui, puis touche les créneaux.";
     const bar = root.querySelector(".segbar");
     bar.innerHTML = segHtml(st).s;
     bar.querySelector(".cont").style.background = segGradient(st);
@@ -219,49 +219,34 @@ export function openPaint(monday) {
     drawStatus();
   }
 
-  // Gestes : tap, glisser avec verrouillage d'axe après 24 px, appui long pour le détail.
-  let stroke = null, start = null, axis = null, visited = null, longT = null, moved = false;
+  // Gestes : un tap remplit une case, un appui long ouvre le détail. Aucun glisser ne peint.
+  let start = null, longT = null, moved = false;
   const cellAt = (x, y) => {
     const e = document.elementFromPoint(x, y);
     return e && e.closest && e.closest(".cell");
   };
   grid.addEventListener("contextmenu", (e) => e.preventDefault());
-  grid.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
   grid.addEventListener("pointerdown", (e) => {
     const c = e.target.closest(".cell");
     if (!c) return;
-    grid.setPointerCapture(e.pointerId);
-    stroke = []; visited = new Set(); axis = null; moved = false;
-    start = { x: e.clientX, y: e.clientY, cell: c, ev: e, rect: c.getBoundingClientRect() };
-    longT = setTimeout(() => { if (!moved) { const { day, kind } = c.dataset; stroke = null; openSlot(day, kind); } }, 480);
+    moved = false;
+    start = { x: e.clientX, y: e.clientY, cell: c };
+    longT = setTimeout(() => { if (!moved && start) { const { day, kind } = c.dataset; start = null; openSlot(day, kind); } }, 480);
   });
   grid.addEventListener("pointermove", (e) => {
-    if (!stroke) return;
-    const dx = e.clientX - start.x, dy = e.clientY - start.y;
-    if (!moved && Math.hypot(dx, dy) < 10) return;
-    if (!moved) { moved = true; clearTimeout(longT); const c0 = start.cell; visited.add(c0.dataset.day + c0.dataset.kind); paintCell(c0, start.ev, stroke); }
-    if (!axis && Math.hypot(dx, dy) >= 24) axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-    let x = e.clientX, y = e.clientY;
-    const r0 = start.rect;
-    if (axis === "y") x = r0.left + r0.width / 2;
-    if (axis === "x") y = r0.top + r0.height / 2;
-    const c = cellAt(x, y);
-    if (!c) return;
-    const k = c.dataset.day + c.dataset.kind;
-    if (visited.has(k)) return;
-    visited.add(k);
-    paintCell(c, e, stroke);
+    if (!start || moved) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) { moved = true; clearTimeout(longT); }
   });
   const finish = (e) => {
     clearTimeout(longT);
-    if (!stroke) return;
-    if (!moved && e.type === "pointerup") {
-      const c = cellAt(e.clientX, e.clientY) || start.cell;
-      if (c) paintCell(c, e, stroke, { cycle: true });
-    }
+    const st = start; start = null;
+    if (!st || moved || e.type !== "pointerup") return;
+    const c = cellAt(e.clientX, e.clientY) || st.cell;
+    if (!c) return;
+    const stroke = [];
+    paintCell(c, e, stroke, { cycle: true });
     if (stroke.length) { undo.push(stroke); if (undo.length > 20) undo.shift(); drawPalette(); drawStatus(); }
     if (brush.erase && stroke.length) { brush = { member: S.meId() }; drawPalette(); drawHelpers(); }
-    stroke = null;
   };
   grid.addEventListener("pointerup", finish);
   grid.addEventListener("pointercancel", finish);

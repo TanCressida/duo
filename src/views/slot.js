@@ -75,12 +75,22 @@ export function openSlot(day, kind) {
       await S.assign(day, kind, b.dataset.time, ww.kind === "member" ? { member: ww.id } : ww.kind === "helper" ? { helper: ww.id } : { tbd: true });
       draw();
     });
-    body.querySelector("#tm")?.addEventListener("change", async (e) => {
-      const cur = S.slotOf(day, kind);
-      if (!cur || !e.target.value) return;
-      const ww = S.who(cur);
-      await S.assign(day, kind, e.target.value, ww.kind === "member" ? { member: ww.id } : ww.kind === "helper" ? { helper: ww.id } : { tbd: true });
-    });
+    const tm = body.querySelector("#tm");
+    if (tm) {
+      let t = null;
+      const save = async () => {
+        const v = (tm.value || "").slice(0, 5);
+        if (!/^[0-2][0-9]:[0-5][0-9]$/.test(v)) return;
+        const cur = S.slotOf(day, kind);
+        if (!cur) return toast("Choisis d'abord qui s'en occupe");
+        if ((cur.time || "").slice(0, 5) === v) return;
+        const ww = S.who(cur);
+        await S.assign(day, kind, v, ww.kind === "member" ? { member: ww.id } : ww.kind === "helper" ? { helper: ww.id } : { tbd: true });
+      };
+      tm.addEventListener("input", () => { clearTimeout(t); t = setTimeout(save, 700); });
+      tm.addEventListener("change", () => { clearTimeout(t); save(); });
+      tm.addEventListener("blur", () => { clearTimeout(t); save(); });
+    }
     body.querySelector("[data-ack]")?.addEventListener("click", async () => { await answerSwap(sw, true); s.close(); });
     body.querySelector("[data-nack]")?.addEventListener("click", async () => { await answerSwap(sw, false); s.close(); });
     body.querySelector("[data-cancel]")?.addEventListener("click", async () => {
@@ -90,7 +100,7 @@ export function openSlot(day, kind) {
     });
   };
   draw();
-  const off = S.onChange((why) => { if (why === "data") draw(); });
+  const off = S.onChange((why) => { if (why === "data" && document.activeElement?.id !== "tm") draw(); });
   const origClose = s.close;
   s.close = (r) => { off(); origClose(r); };
   return s;
