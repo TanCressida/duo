@@ -6,9 +6,10 @@ const toMin = (t) => { const [h, m] = String(t).split(":").map(Number); return h
 const hm = (t) => String(t).replace(/^0(\d)/, "$1").replace(":", "h").replace(/h00$/, "h");
 
 // Jour d'école ordinaire ou mercredi ; jamais week-end, vacances, férié ni jour marqué « pas d'école ».
-export function isSchoolish(day, offDays) {
+export function isSchoolish(day, offDays, onDays) {
   if (offDays?.has(day)) return false;
   const info = dayInfo(day);
+  if (onDays?.has(day) && info && (info.type === "vacances" || info.type === "ferie")) return true;
   return !info || info.type === "mercredi";
 }
 
@@ -18,7 +19,7 @@ export function isSchoolish(day, offDays) {
  * now   : { date: 'YYYY-MM-DD', hour, minute }  (heure de Paris)
  * Renvoie [{ key, user_id, type: 'eve'|'soon', title, body }]. Seul le titulaire du créneau est destinataire.
  */
-export function dueTrips({ slots, prefs, offDays = new Set(), now }) {
+export function dueTrips({ slots, prefs, offDays = new Set(), onDays = new Set(), now }) {
   const out = [];
   const tomorrow = iso(addDays(parseISO(now.date), 1));
   const nowMin = now.hour * 60 + now.minute;
@@ -27,7 +28,7 @@ export function dueTrips({ slots, prefs, offDays = new Set(), now }) {
   if (now.hour === 20 && now.minute < 15) {
     const byUser = new Map();
     for (const s of slots) {
-      if (s.day !== tomorrow || !s.member_id || !isSchoolish(s.day, offDays)) continue;
+      if (s.day !== tomorrow || !s.member_id || !isSchoolish(s.day, offDays, onDays)) continue;
       if (!prefs.get(s.member_id)?.eve) continue;
       (byUser.get(s.member_id) ?? byUser.set(s.member_id, []).get(s.member_id)).push(s);
     }
@@ -44,7 +45,7 @@ export function dueTrips({ slots, prefs, offDays = new Set(), now }) {
 
   // Avant le trajet : entre 31 et 50 minutes avant l'heure du créneau.
   for (const s of slots) {
-    if (s.day !== now.date || !s.member_id || !isSchoolish(s.day, offDays)) continue;
+    if (s.day !== now.date || !s.member_id || !isSchoolish(s.day, offDays, onDays)) continue;
     if (!prefs.get(s.member_id)?.soon) continue;
     const t = s.time || DEFAULT_TIME[s.kind];
     const mins = toMin(t) - nowMin;

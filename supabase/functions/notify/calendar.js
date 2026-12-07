@@ -1,21 +1,45 @@
-// Calendrier scolaire zone C (académie de Créteil) et jours fériés.
+// Calendrier scolaire (zones A, B, C) et jours fériés.
 // Dates des vacances : jours sans école, bornes incluses (du lendemain de la fin des cours à la veille de la reprise).
-// Source : ministère de l'Éducation nationale, via calendriergratuit.fr (déc. 2026). Été 2028 : reprise à confirmer.
 
-export const HOLIDAYS = [
+// Vacances communes aux trois zones, puis hiver et printemps par zone.
+// Sources : service-public.gouv.fr (calendriers 2026-2027 et 2027-2028 fixés par arrêté) et Onisep, consultés le 7 déc. 2026.
+// Les ponts de l'Ascension (vendredi) viennent du calendrier 2026-2027 de l'Onisep ; celui de 2028 reste à confirmer.
+const COMMON = [
   { name: "Vacances de la Toussaint", from: "2026-10-18", to: "2026-11-01" },
   { name: "Vacances de Noël", from: "2026-12-20", to: "2027-01-03" },
-  { name: "Vacances d'hiver", from: "2027-02-07", to: "2027-02-21" },
-  { name: "Vacances de printemps", from: "2027-04-04", to: "2027-04-18" },
   { name: "Pont de l'Ascension", from: "2027-05-06", to: "2027-05-09" },
   { name: "Vacances d'été", from: "2027-07-04", to: "2027-09-01" },
   { name: "Vacances de la Toussaint", from: "2027-10-24", to: "2027-11-07" },
   { name: "Vacances de Noël", from: "2027-12-19", to: "2028-01-02" },
-  { name: "Vacances d'hiver", from: "2028-02-13", to: "2028-02-27" },
-  { name: "Vacances de printemps", from: "2028-04-16", to: "2028-05-01" },
   { name: "Pont de l'Ascension", from: "2028-05-25", to: "2028-05-28" },
   { name: "Vacances d'été", from: "2028-07-05", to: "2028-08-31" },
 ];
+const ZONES = {
+  A: [
+    { name: "Vacances d'hiver", from: "2027-02-14", to: "2027-02-28" },
+    { name: "Vacances de printemps", from: "2027-04-11", to: "2027-04-25" },
+    { name: "Vacances d'hiver", from: "2028-02-20", to: "2028-03-05" },
+    { name: "Vacances de printemps", from: "2028-04-23", to: "2028-05-08" },
+  ],
+  B: [
+    { name: "Vacances d'hiver", from: "2027-02-21", to: "2027-03-07" },
+    { name: "Vacances de printemps", from: "2027-04-18", to: "2027-05-02" },
+    { name: "Vacances d'hiver", from: "2028-02-06", to: "2028-02-20" },
+    { name: "Vacances de printemps", from: "2028-04-09", to: "2028-04-23" },
+  ],
+  C: [
+    { name: "Vacances d'hiver", from: "2027-02-07", to: "2027-02-21" },
+    { name: "Vacances de printemps", from: "2027-04-04", to: "2027-04-18" },
+    { name: "Vacances d'hiver", from: "2028-02-13", to: "2028-02-27" },
+    { name: "Vacances de printemps", from: "2028-04-16", to: "2028-05-01" },
+  ],
+};
+let zone = "C";
+export const setZone = (z) => { zone = ZONES[z] ? z : "C"; };
+export const getZone = () => zone;
+export const holidays = () => [...COMMON, ...ZONES[zone]].sort((x, y) => (x.from < y.from ? -1 : 1));
+// Vacances qui couvrent un jour donné (ou null).
+export const holidayAt = (s) => holidays().find((h) => s >= h.from && s <= h.to) || null;
 
 export const pad = (n) => String(n).padStart(2, "0");
 export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -66,7 +90,7 @@ export function dayInfo(dateOrIso) {
   const wd = d.getDay();
   const ferie = publicHolidays(d.getFullYear()).get(s);
   if (ferie) return { type: "ferie", label: ferie };
-  const hol = HOLIDAYS.find((h) => s >= h.from && s <= h.to);
+  const hol = holidayAt(s);
   if (hol) return { type: "vacances", label: hol.name };
   if (wd === 0 || wd === 6) return { type: "weekend", label: "Week-end" };
   if (wd === 3) return { type: "mercredi", label: "Mercredi" };

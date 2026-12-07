@@ -84,7 +84,12 @@ export function openSettings() {
       <section>
         <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Votre fils</h3>
         <div class="list"><label class="li plain"><span class="grow">Surnom dans l'appli</span><input class="input" data-kid value="${hh.child_name}" maxlength="20" style="max-width:55%;min-height:44px;text-align:right;border:0;background:transparent;padding:0"></label></div>
-        <p class="t-note c2" style="margin:8px 4px 0">Le mercredi s'active jour par jour dans la semaine. Les vacances de la zone C et les jours fériés sont déjà intégrés.</p>
+        <p class="t-note c2" style="margin:8px 4px 0">Le mercredi s'active jour par jour dans la semaine.</p>
+      </section>
+      <section>
+        <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Calendrier scolaire</h3>
+        <div class="seg" role="group" aria-label="Zone de vacances" data-zone>${["A", "B", "C"].map((z) => html`<button type="button" data-z="${z}" aria-pressed="${(hh.school_zone || "C") === z}">Zone ${z}</button>`)}</div>
+        <p class="t-note c2" style="margin:8px 4px 0">Vacances 2026-2028 et jours fériés intégrés. Un jour sans école ne génère aucun trajet à répartir ; tu peux le modifier jour par jour dans la semaine.</p>
       </section>
       <section>
         <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Sécurité</h3>
@@ -159,6 +164,12 @@ export function openSettings() {
       if (!v) { e.target.value = hh.child_name; return; }
       await S.write(() => api.update("households", { id: hh.id }, { child_name: v }), (D) => { D.household.child_name = v; });
       toast("Enregistré");
+    });
+    body.querySelectorAll("[data-z]").forEach((b) => b.onclick = async () => {
+      const z = b.dataset.z;
+      body.querySelectorAll("[data-z]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      await S.write(() => api.update("households", { id: hh.id }, { school_zone: z }), (D) => { D.household.school_zone = z; });
+      toast("Zone " + z + " enregistrée");
     });
     body.querySelector("[data-pw]").onclick = openPassword;
     body.querySelector("[data-rec]")?.addEventListener("click", () => openRecovery(o));

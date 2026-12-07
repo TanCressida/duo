@@ -933,3 +933,5 @@ input[type="range"] { min-height: 44px; }
 .recap-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rc { background: var(--inset); border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
 .rc b { font-size: 1.5rem; color: var(--u, var(--text)); } .rc span { font-size: .8125rem; line-height: 1.25; } .rc small { display: block; color: var(--text2); }
+.head h1.t-1 { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.head h1.t-1.long { font-size: 1.3rem; }

@@ -1,7 +1,7 @@
 // État partagé de l'application, cache local et synchronisation temps réel.
 import { api } from "./api.js";
 import { toast } from "./ui.js";
-import { addDays, dayInfo, iso, mondayOf, parseISO } from "./calendar.js";
+import { addDays, dayInfo, holidayAt, iso, mondayOf, parseISO, setZone } from "./calendar.js";
 
 const listeners = new Set();
 export const state = {
@@ -90,13 +90,22 @@ export const kidName = () => D()?.household?.child_name || "Guddu";
 export function slotOf(day, kind) {
   return (D()?.slots || []).find((s) => s.day === day && s.kind === kind);
 }
+// Vacances qui touchent la semaine commençant ce lundi (ou null).
+export function holidayInWeek(mon) {
+  setZone(D()?.household?.school_zone);
+  for (let i = 0; i < 5; i++) { const h = holidayAt(iso(addDays(mon, i))); if (h) return h; }
+  return null;
+}
+export function holidayLabel(day) { return dayInfo(day)?.label || ""; }
 export function overrideOf(day) {
   return (D()?.overrides || []).find((o) => o.day === day);
 }
 // Jour d'école effectif (calendrier + forçages)
 export function schoolDay(day) {
+  setZone(D()?.household?.school_zone);
   const info = dayInfo(day);
   const o = overrideOf(day);
+  if (o?.school_on && info && (info.type === "vacances" || info.type === "ferie")) return { school: true, forced: true, label: info.label, type: info.type };
   if (o?.no_school) return { school: false, label: o.note || "Pas d'école", type: "manuel" };
   if (!info) return { school: true };
   if (info.type === "mercredi") return { school: false, wednesday: true, on: true, label: "Mercredi", mode: o?.wed_mode || null, place: o?.wed_place || "" };

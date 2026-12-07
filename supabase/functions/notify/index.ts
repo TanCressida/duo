@@ -1,7 +1,7 @@
 // Notifications push : rappel du dimanche 17h (planificateur) et événements d'échange de créneau.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
-import { addDays, dayInfo, iso, parseISO } from "./calendar.js";
+import { addDays, dayInfo, iso, parseISO, setZone } from "./calendar.js";
 import { dueTrips } from "./trips.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -81,16 +81,18 @@ async function sunday(force: boolean) {
   if (!force && !(p.weekday.startsWith("dim") && p.hour === 17)) return { skipped: "hors créneau", p };
   const monday = addDays(parseISO(p.date), 1);
   const mondayIso = iso(monday);
-  const { data: households } = await admin.from("households").select("id, child_name");
+  const { data: households } = await admin.from("households").select("id, child_name, school_zone");
   const out: unknown[] = [];
   for (const hh of households ?? []) {
+    setZone(hh.school_zone);
     const key = `sunday:${hh.id}:${mondayIso}`;
     const { data: already } = await admin.from("notif_log").select("key").eq("key", key).maybeSingle();
     if (already && !force) { out.push({ hh: hh.id, skipped: "déjà envoyé" }); continue; }
-    const { data: overrides } = await admin.from("day_overrides").select("day, no_school")
+    const { data: overrides } = await admin.from("day_overrides").select("day, no_school, school_on")
       .eq("household_id", hh.id).gte("day", mondayIso).lte("day", iso(addDays(monday, 4)));
     const off = new Set((overrides ?? []).filter((o) => o.no_school).map((o) => o.day));
-    const schoolDays = [0, 1, 3, 4].map((i) => iso(addDays(monday, i))).filter((d) => !dayInfo(d) && !off.has(d));
+    const on = new Set((overrides ?? []).filter((o) => o.school_on).map((o) => o.day));
+    const schoolDays = [0, 1, 3, 4].map((i) => iso(addDays(monday, i))).filter((d) => !off.has(d) && (!dayInfo(d) || (on.has(d) && ["vacances", "ferie"].includes(dayInfo(d)!.type))));
     if (!schoolDays.length) { out.push({ hh: hh.id, skipped: "pas d'école" }); continue; }
     const { data: slots } = await admin.from("slots").select("day, kind, member_id, helper_id")
       .eq("household_id", hh.id).in("day", schoolDays);
@@ -155,17 +157,19 @@ async function pending() {
 async function trips() {
   const p = parisParts();
   const tomorrow = iso(addDays(parseISO(p.date), 1));
-  const { data: households } = await admin.from("households").select("id");
+  const { data: households } = await admin.from("households").select("id, school_zone");
   const out: unknown[] = [];
   for (const hh of households ?? []) {
+    setZone(hh.school_zone);
     const { data: slots } = await admin.from("slots").select("id, day, kind, member_id, helper_id, time")
       .eq("household_id", hh.id).in("day", [p.date, tomorrow]);
-    const { data: overrides } = await admin.from("day_overrides").select("day, no_school")
+    const { data: overrides } = await admin.from("day_overrides").select("day, no_school, school_on")
       .eq("household_id", hh.id).in("day", [p.date, tomorrow]);
     const { data: members } = await admin.from("members").select("user_id, notify_trips_eve, notify_trips_soon").eq("household_id", hh.id);
     const prefs = new Map((members ?? []).map((m) => [m.user_id, { eve: !!m.notify_trips_eve, soon: !!m.notify_trips_soon }]));
     const offDays = new Set((overrides ?? []).filter((o) => o.no_school).map((o) => o.day));
-    for (const t of dueTrips({ slots: slots ?? [], prefs, offDays, now: p })) {
+    const onDays = new Set((overrides ?? []).filter((o) => o.school_on).map((o) => o.day));
+    for (const t of dueTrips({ slots: slots ?? [], prefs, offDays, onDays, now: p })) {
       if (!(await once(t.key))) continue;
       const sent = await pushTo([t.user_id], { title: t.title, body: t.body, url: "#/", tag: t.key });
       out.push({ key: t.key, sent });

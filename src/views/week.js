@@ -32,7 +32,7 @@ export function renderWeek({ fresh } = {}) {
   const st = S.weekStatus(mon);
   const D = S.D();
   const isCurrent = S.iso(mon) === S.iso(S.mondayOf(now));
-  const label = isCurrent ? "Cette semaine" : S.iso(mon) === S.iso(S.addDays(S.mondayOf(now), 7)) ? "Semaine prochaine" : `Semaine du ${fmt.date(mon)}`;
+  const label = isCurrent ? "Cette semaine" : S.iso(mon) === S.iso(S.addDays(S.mondayOf(now), 7)) ? "Semaine prochaine" : `Sem. du ${fmt.date(mon)}`;
   const month = now;
 
   const dayCard = (d) => {
@@ -67,7 +67,7 @@ export function renderWeek({ fresh } = {}) {
 
   const view = el(html`<main class="screen">
     <header class="head">
-      <div style="min-width:0"><h1 class="t-1" style="white-space:nowrap"><span class="pastille lg" aria-hidden="true">${ic("week", "sm")}</span>${label}</h1><p class="sub c2 t-sub" style="margin:2px 0 0">du ${fmt.date(mon)} au ${fmt.date(S.addDays(mon, 4))}</p></div>
+      <div style="min-width:0"><h1 class="t-1 ${label.length > 14 ? "long" : ""}" style="white-space:nowrap"><span class="pastille lg" aria-hidden="true">${ic("week", "sm")}</span>${label}</h1><p class="sub c2 t-sub" style="margin:2px 0 0">du ${fmt.date(mon)} au ${fmt.date(S.addDays(mon, 4))}</p></div>
       <div class="week-nav">
         <button class="icon-btn" data-prev aria-label="Semaine précédente">${ic("left")}</button>
         <button class="icon-btn" data-next aria-label="Semaine suivante">${ic("right")}</button>
@@ -75,12 +75,13 @@ export function renderWeek({ fresh } = {}) {
       </div>
     </header>
     <div class="stack stagger" data-list style="touch-action:pan-y">
+      ${(() => { const h = S.holidayInWeek(mon); return h ? html`<div class="banner">${ic("suitcase", "sm")}<span><b>${h.name}</b>, du ${fmt.date(S.parseISO(h.from))} au ${fmt.date(S.parseISO(h.to))} : aucun trajet à répartir ces jours-là.</span></div>` : ""; })()}
       ${st.total ? html`<section class="card completion">
         <div class="row"><div style="flex:1"><p class="t-head" style="margin:0">${st.complete ? "Semaine bouclée" : `${st.total - st.filled} créneau${st.total - st.filled > 1 ? "x" : ""} à répartir`}</p>
           <p class="t-note c2" style="margin:2px 0 0">${st.complete ? "Chaque trajet a quelqu'un." : "Deux minutes à deux, au pinceau."}</p></div>
           <button class="btn ${st.complete ? "secondary" : "primary"} small" data-paint>${st.complete ? "Modifier" : "Répartir"}</button></div>
         <div class="segbar ${st.complete ? "done" : ""}" aria-hidden="true">${st.segs.map((c) => html`<i class="${c}"></i>`)}<span class="cont" style="background:${segGradient(st)}"></span></div>
-      </section>` : html`<section class="card"><p class="t-head" style="margin:0">Pas d'école cette semaine</p><p class="t-note c2" style="margin:2px 0 0">Aucun trajet à prévoir.</p></section>`}
+      </section>` : S.holidayInWeek(mon) ? "" : html`<section class="card"><p class="t-head" style="margin:0">Pas d'école cette semaine</p><p class="t-note c2" style="margin:2px 0 0">Aucun trajet à prévoir.</p></section>`}
       ${[0, 1, 2, 3, 4].map((i) => dayCard(S.addDays(mon, i)))}
       <section class="card day-card">
         <div class="dh"><b>Week-end</b><span class="t-note c2">${sat.getDate()} et ${sun.getDate()}</span></div>
@@ -149,12 +150,15 @@ function dayMenu(day) {
   const d = S.parseISO(day);
   const o = S.overrideOf(day);
   const body = el(html`<div class="list">
-    ${html`<button class="li plain" data-a="school">${ic("flag")}<span class="grow">${o?.no_school ? "Remettre en jour d'école" : "Marquer sans école (grève, journée pédagogique)"}</span></button>`}
+    ${(() => { const sd = S.schoolDay(day), off = sd.type === "vacances" || sd.type === "ferie" || sd.forced;
+      if (off) return html`<button class="li plain" data-a="force">${ic("flag")}<span class="grow">${sd.forced ? "Remettre en " + (S.holidayLabel(day) || "jour sans école") : "Marquer jour d'école malgré " + sd.label.toLowerCase()}</span></button>`;
+      return html`<button class="li plain" data-a="school">${ic("flag")}<span class="grow">${o?.no_school ? "Remettre en jour d'école" : "Marquer sans école (grève, journée pédagogique)"}</span></button>`; })()}
     <button class="li plain" data-a="night">${ic("heart")}<span class="grow">Bloquer une soirée à deux</span></button>
     <button class="li plain" data-a="entry">${ic("carnet")}<span class="grow">Ajouter au carnet</span></button>
   </div>`);
   const s = openSheet({ className: "u-school", title: `${fmt.jourCap(d)} ${fmt.date(d)}`, body });
   body.querySelector('[data-a="wed"]')?.addEventListener("click", () => { setDay(day, { wednesday_on: !o?.wednesday_on }); s.close(); });
+  body.querySelector('[data-a="force"]')?.addEventListener("click", () => { const on = !o?.school_on; setDay(day, { school_on: on }); s.close(); toast(on ? "Jour d'école ajouté" : "Jour sans école rétabli"); });
   body.querySelector('[data-a="school"]')?.addEventListener("click", () => { setDay(day, { no_school: !o?.no_school }); s.close(); toast(o?.no_school ? "Jour d'école rétabli" : "Jour marqué sans école"); });
   body.querySelector('[data-a="night"]').onclick = () => { s.close(); setTimeout(() => openDateNight(null, day), 320); };
   body.querySelector('[data-a="entry"]').onclick = () => { s.close(); setTimeout(() => openNewEntry({ due_date: day }), 320); };
