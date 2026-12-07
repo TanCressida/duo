@@ -535,7 +535,7 @@ body:has(.sheet.open) #toasts { bottom: calc(var(--sab) + 96px); }
 }
 
 /* Fondu de bord sous la barre d'onglets, façon iOS 26 */
-body.has-tabs::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tabbar-h) + var(--sab) + 8px); background: linear-gradient(to top, var(--bg2) 45%, transparent); pointer-events: none; z-index: 19; }
+body.has-tabs::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tabbar-h) + var(--sab) + 18px); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); -webkit-mask-image: linear-gradient(to top, #000 35%, transparent); mask-image: linear-gradient(to top, #000 35%, transparent); pointer-events: none; z-index: 19; }
 .task .actions { margin-left: -52px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .task .actions:has(> :only-child) { grid-template-columns: auto; justify-content: start; margin-left: 0; }
 .task .actions .btn { min-height: 44px; }
@@ -913,7 +913,9 @@ html[data-tab="semaine"] .head h1.t-1 { font-size: 1.4rem; gap: 10px; }
 .input, input.input, select.input { min-height: 44px; }
 input[type="range"] { min-height: 44px; }
 
-/* ligne dépôt/récup : le libellé garde sa ligne, la pastille se tronque */
-.today-line .lbl b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.today-line .who, .today-line .pill-who { max-width: 44%; min-width: 0; }
-.today-line .who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ligne dépôt/récup : le libellé garde sa ligne, la pastille se réduit */
+.who .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.today-line .lbl { flex: 1 0 auto; }
+.today-line .lbl b { white-space: nowrap; }
+.today-line .who { flex: 0 1 auto; min-width: 0; max-width: 42%; }
+.today-line .lbl .sub, .today-line .lbl small { white-space: nowrap; }
