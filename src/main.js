@@ -3,7 +3,7 @@ import { api, DEMO } from "./api.js";
 import { state, onChange, sync, loadCache, clearCache, startRealtime, stopRealtime, me, D, liveSwap } from "./store.js";
 import { el, html, ic, closeAllSheets, sheetsOpen, clearToasts } from "./ui.js";
 import { applyTheme, THEMES } from "./themes.js";
-import { ensureAvatarColor } from "./avatar.js";
+import { ensureAvatarColor, applyMemberColors } from "./avatar.js";
 import { renderLogin, renderActivation } from "./views/auth.js";
 import { renderToday } from "./views/today.js";
 import { renderWeek } from "./views/week.js";
@@ -138,6 +138,7 @@ onChange((why) => {
   if (why === "theme") return;
   if (["data", "local", "push"].includes(why)) {
     syncTheme();
+    applyMemberColors();
     show(true);
   }
   if (why === "syncing" || why === "synced" || why === "data" || why === "net") {
@@ -195,6 +196,7 @@ async function boot() {
   if (state.session) {
     loadCache();
     syncTheme();
+    applyMemberColors();
     show(true);
     reveal();
     startRealtime();
