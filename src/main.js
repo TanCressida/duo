@@ -38,15 +38,31 @@ if ("serviceWorker" in navigator && !DEMO && location.protocol === "https:") {
 }
 
 // Clavier iOS : la barre d'onglets s'efface pendant la saisie, la page revient en place ensuite.
-if (window.visualViewport) {
-  const vv = window.visualViewport, root = document.documentElement;
-  vv.addEventListener("resize", () => {
-    const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
-    root.style.setProperty("--kb", kb + "px");
-    root.classList.toggle("kb-open", kb > 120);
-  });
+// Au retour d'une autre appli, le clavier est fermé même si iOS n'a envoyé aucun événement : on recalcule.
+const typing = () => !!document.activeElement?.matches?.("input, textarea, select");
+function syncKeyboard() {
+  const root = document.documentElement;
+  const vv = window.visualViewport;
+  const kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
+  const open = typing() && kb > 120;
+  root.style.setProperty("--kb", (open ? kb : 0) + "px");
+  root.classList.toggle("kb-open", open);
 }
+if (window.visualViewport) window.visualViewport.addEventListener("resize", syncKeyboard);
+function revive() {
+  syncKeyboard();
+  const tb = document.querySelector(".tabbar");
+  if (state.session && me()) {
+    if (!tb) { tabbar = null; show(true); }
+    else tb.removeAttribute("inert");
+    if (!sheetsOpen()) { document.getElementById("app")?.removeAttribute("inert"); document.getElementById("app")?.removeAttribute("aria-hidden"); }
+  }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { revive(); setTimeout(revive, 300); } });
+addEventListener("pageshow", revive);
+addEventListener("focus", revive);
 addEventListener("focusout", () => setTimeout(() => {
+  syncKeyboard();
   if (!document.activeElement?.matches?.("input, textarea") && document.documentElement.classList.contains("kb-open") === false) window.scrollTo({ top: window.scrollY });
 }, 60));
 

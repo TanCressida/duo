@@ -99,7 +99,7 @@ export function schoolDay(day) {
   const o = overrideOf(day);
   if (o?.no_school) return { school: false, label: o.note || "Pas d'école", type: "manuel" };
   if (!info) return { school: true };
-  if (info.type === "mercredi") return { school: false, wednesday: true, on: !!o?.wednesday_on, label: "Centre de loisirs" };
+  if (info.type === "mercredi") return { school: false, wednesday: true, on: true, label: "Mercredi" };
   return { school: false, label: info.label, type: info.type };
 }
 // Qui assure le créneau : { kind: 'member'|'helper'|'tbd'|'none', id, color, name }

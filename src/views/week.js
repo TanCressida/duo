@@ -150,7 +150,7 @@ function dayMenu(day) {
   const d = S.parseISO(day);
   const o = S.overrideOf(day);
   const body = el(html`<div class="list">
-    ${d.getDay() === 3 ? html`<button class="li plain" data-a="wed">${ic("ball")}<span class="grow">${o?.wednesday_on ? "Désactiver le mercredi" : "Activer le mercredi"}</span></button>` : html`<button class="li plain" data-a="school">${ic("flag")}<span class="grow">${o?.no_school ? "Remettre en jour d'école" : "Marquer sans école (grève, journée pédagogique)"}</span></button>`}
+    ${html`<button class="li plain" data-a="school">${ic("flag")}<span class="grow">${o?.no_school ? "Remettre en jour d'école" : "Marquer sans école (grève, journée pédagogique)"}</span></button>`}
     <button class="li plain" data-a="night">${ic("heart")}<span class="grow">Bloquer une soirée à deux</span></button>
     <button class="li plain" data-a="entry">${ic("carnet")}<span class="grow">Ajouter au carnet</span></button>
   </div>`);
