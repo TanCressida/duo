@@ -23,14 +23,14 @@ function nextSchoolDay(from) {
 
 function lineHtml(day, kind) {
   const slot = S.slotOf(day, kind);
-  const w = S.who(slot, { self: "Toi" });
+  const w = S.who(slot, { self: "Moi" });
   const time = slot?.time || (kind === "matin" ? "08:30" : "16:30");
   const pend = S.pendingSwapFor(day, kind);
   const target = at(day, time);
   const isToday = day === S.iso(new Date());
   const whoHtml = w.kind === "member" || w.kind === "helper"
     ? html`<span class="who ${w.color}"><span class="mini">${w.initial}</span>${w.name}</span>`
-    : w.kind === "tbd" ? html`<span class="who none">À trouver</span>` : html`<span class="who none">Personne</span>`;
+    : w.kind === "tbd" ? html`<span class="who none">À trouver</span>` : html`<span class="who none">À répartir</span>`;
   return html`<button class="today-line pressable" data-day="${day}" data-kind="${kind}">
     <span class="kind-ic">${ic(kind === "matin" ? "sun" : "moon", "sm")}</span>
     <span class="lbl"><b class="rounded num">${kind === "matin" ? "Dépôt" : "Récupération"} ${fmt.heure(time)}</b>
@@ -95,11 +95,11 @@ export function renderToday() {
       <div><h1 class="t-large">Aujourd'hui</h1><p class="sub c2 t-sub" style="margin:2px 0 0">${fmt.dateLong(now)}</p></div>
       <button class="avatar av-${S.colorOf(S.meId())}" data-settings aria-label="Réglages">${(me?.display_name || "?").charAt(0)}</button>
     </header>
-    ${!S.state.online ? html`<div class="banner">${ic("cloudoff", "sm")}<span>Hors ligne. Tes modifications partiront au retour du réseau.</span></div>` : ""}
+    ${!S.state.online ? html`<div class="banner">${ic("cloudoff", "sm")}<span>Hors ligne : tes modifications ne seront pas enregistrées avant le retour du réseau.</span></div>` : ""}
     ${!isSchool ? html`<div class="banner">${ic(sdToday.type === "vacances" ? "suitcase" : sdToday.wednesday ? "ball" : "flag", "sm")}<span>Pas d'école aujourd'hui${sdToday.label && sdToday.type !== "weekend" ? ` : ${sdToday.label.toLowerCase()}` : ""}.</span></div>` : ""}
     <div class="stack stagger">
       ${focusIso ? html`<section class="card today-card" aria-label="${cardTitle}">
-        <button class="row" data-kid style="width:100%;padding:10px 0 2px;text-align:left"><h2 class="t-3" style="flex:1">${cardTitle}</h2><span class="t-note c3">Vue ${S.kidName()}</span></button>
+        <div class="row" style="padding:10px 0 2px"><h2 class="t-3" style="flex:1">${cardTitle}</h2><button class="btn ghost small" data-kid style="margin-right:-12px">Pour ${S.kidName()} ${ic("right", "xs")}</button></div>
         ${lineHtml(focusIso, "matin")}
         ${lineHtml(focusIso, "soir")}
         ${eveningHtml(focusIso)}
@@ -122,13 +122,16 @@ export function renderToday() {
 
 /* ---------- Cartes « À traiter » ---------- */
 let handlers = {};
-function task({ icon, title, text, actions = [], key }) {
+let primaryUsed = false;
+function task({ icon, title, text, actions = [], key, cls = "" }) {
   const id = Math.random().toString(36).slice(2);
   handlers[id] = actions;
-  return html`<section class="card task" data-task="${id}" ${key ? html`data-key="${key}"` : ""}>
+  const primaryHere = !primaryUsed && actions.length > 0;
+  if (primaryHere) primaryUsed = true;
+  return html`<section class="card task ${cls}" data-task="${id}" ${key ? html`data-key="${key}"` : ""}>
     <span class="kind-ic">${ic(icon, "sm")}</span>
     <div class="grow"><p class="t-head" style="margin:0">${title}</p>${text ? html`<p class="t-sub c2" style="margin:2px 0 0">${text.replace(/\.\.$/, ".")}</p>` : ""}
-      ${actions.length ? html`<div class="actions">${actions.map((a, i) => html`<button class="btn small ${i === 0 ? "primary" : "secondary"}" data-a="${i}">${a.label}</button>`)}</div>` : ""}
+      ${actions.length ? html`<div class="actions">${actions.map((a, i) => html`<button class="btn small ${i === 0 && primaryHere ? "primary" : "secondary"}" data-a="${i}">${a.label}</button>`)}</div>` : ""}
     </div>
   </section>`;
 }
@@ -141,21 +144,22 @@ function bindTasks(root) {
 
 function buildTasks(now) {
   handlers = {};
+  primaryUsed = false;
   const out = [];
   const D = S.D();
   const me = S.meId();
   // 1. Créneaux confiés à moi, à confirmer.
-  for (const sw of D.swaps.filter((s) => s.status === "pending" && s.to_user === me)) {
+  for (const sw of D.swaps.filter((s) => S.liveSwap(s) && s.to_user === me)) {
     const d = S.parseISO(sw.day);
     out.push(task({
-      icon: "swap",
+      icon: "swap", cls: `swap from-${S.colorOf(sw.from_user)}`,
       title: `${S.nameOf(sw.from_user)} te confie ${fmt.jour(d)} ${sw.kind === "matin" ? "matin" : "soir"}${sw.time ? " à " + fmt.heure(sw.time) : ""}`,
       text: sw.message ? `« ${sw.message} »` : "Confirme pour qu'il ou elle sache que c'est pris.",
-      actions: [{ label: "Vu, je m'en occupe", run: () => answerSwap(sw, true) }, { label: "Je ne peux pas", run: () => answerSwap(sw, false) }],
+      actions: [{ label: "Je m'en occupe", run: () => answerSwap(sw, true) }, { label: "Je ne peux pas", run: () => answerSwap(sw, false) }],
     }));
   }
   // 2. Mes demandes en attente.
-  for (const sw of D.swaps.filter((s) => s.status === "pending" && s.from_user === me)) {
+  for (const sw of D.swaps.filter((s) => S.liveSwap(s) && s.from_user === me)) {
     out.push(task({ icon: "clock", title: `En attente de ${S.nameOf(sw.to_user)}`, text: `${slotTitle(sw.day, sw.kind)}. Tu restes en charge tant que ce n'est pas confirmé.`, actions: [{ label: "Voir", run: () => openSlot(sw.day, sw.kind) }] }));
   }
   // 3. Semaine à répartir : la semaine en cours si incomplète, la suivante à partir du jeudi.

@@ -39,10 +39,10 @@ export function openSlot(day, kind) {
       ${sw && sw.to_user === S.meId() ? html`<div class="card" style="background:var(--inset);box-shadow:none">
           <p style="margin:0 0 4px" class="t-head">${S.nameOf(sw.from_user)} t'a confié ce créneau</p>
           ${sw.message ? html`<p class="c2 t-sub" style="margin:0">« ${sw.message} »</p>` : ""}
-          <div class="row" style="margin-top:12px"><button class="btn primary small" data-ack>Vu, je m'en occupe</button><button class="btn secondary small" data-nack>Je ne peux pas</button></div></div>` : ""}
+          <div class="row" style="margin-top:12px"><button class="btn primary small" data-ack>Je m'en occupe</button><button class="btn secondary small" data-nack>Je ne peux pas</button></div></div>` : ""}
       ${sw && sw.from_user === S.meId() ? html`<div class="banner">${ic("clock", "sm")}<span class="grow" style="flex:1">En attente de ${S.nameOf(sw.to_user)}. Tu restes en charge tant que ce n'est pas confirmé.</span><button class="link" data-cancel>Annuler</button></div>` : ""}
       <div>
-        <p class="t-cap c2 upper" style="margin:0 0 8px">Qui s'en occupe</p>
+        <p class="label" style="margin-top:0">Qui s'en occupe</p>
         <div class="chips">
           ${choice("Moi", "p-" + S.colorOf(S.meId()), w.kind === "member" && w.id === S.meId(), { member: S.meId() })}
           ${o ? choice(o.display_name, "p-" + S.colorOf(o.user_id), w.kind === "member" && w.id === o.user_id, { member: o.user_id }) : ""}
@@ -52,7 +52,7 @@ export function openSlot(day, kind) {
         </div>
       </div>
       ${kind === "soir" && d.getDay() !== 3 ? html`<div>
-        <p class="t-cap c2 upper" style="margin:0 0 8px">Heure</p>
+        <p class="label">Heure</p>
         <div class="seg" role="group" aria-label="Heure de récupération">${EVENING.map((t) => html`<button aria-pressed="${t === time}" data-time="${t}" ${readonly ? "disabled" : ""}>${fmt.heure(t)}<br><span class="t-cap2 c2">${EVENING_NOTE[t]}</span></button>`)}</div>
       </div>` : html`<div class="field"><label for="tm">Heure</label><input class="input" id="tm" type="time" value="${time}" ${readonly ? "readonly" : ""} step="300"></div>`}
       <div class="field" ${w.kind === "member" && w.id !== S.meId() ? "" : "hidden"} data-msgwrap><label for="msg">Un mot pour ${o?.display_name || ""} (facultatif)</label><input class="input" id="msg" maxlength="80" placeholder="Réunion tardive"></div>

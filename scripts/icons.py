@@ -58,6 +58,6 @@ def splash(w, h, name):
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, ic.size[0] - 1, ic.size[1] - 1], radius=int(ic.size[0] * 0.225), fill=255)
     im.paste(ic, ((w - ic.size[0]) // 2, (h - ic.size[1]) // 2), mask)
     im.save(os.path.join(out, name), optimize=True)
-for w, h in [(1179, 2556), (1170, 2532), (828, 1792), (1125, 2436), (1242, 2688), (1290, 2796), (750, 1334)]:
+for w, h in [(1206, 2622), (1320, 2868), (1179, 2556), (1170, 2532), (828, 1792), (1125, 2436), (1242, 2688), (1290, 2796), (750, 1334)]:
     splash(w, h, f"splash-{w}x{h}.png")
 print("ok")

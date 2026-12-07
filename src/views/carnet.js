@@ -100,9 +100,9 @@ export function openEntry(e, isNew = false) {
   const tomorrow = S.iso(S.addDays(new Date(), 1));
   const o = S.other();
   const body = el(html`<form novalidate>
-    <div class="chips" role="group" aria-label="Type">${Object.entries(KINDS).map(([k, v]) => html`<button type="button" class="chip" data-kind="${k}" aria-pressed="${k === kind}">${ic(v.icon, "xs")} ${v.label}</button>`)}</div>
+    <div class="chips types" role="group" aria-label="Type">${Object.entries(KINDS).map(([k, v]) => html`<button type="button" class="chip" data-kind="${k}" aria-pressed="${k === kind}">${ic(v.icon, "xs")} ${v.label}</button>`)}</div>
     <div class="field" style="margin-top:16px"><label for="et">Intitulé</label><input class="input" id="et" maxlength="120" value="${e.title || ""}" placeholder="Autorisation de sortie" enterkeyhint="done" autocomplete="off"></div>
-    <div style="margin-top:16px"><p class="t-cap c2 upper" style="margin:0 0 8px">Échéance</p>
+    <div><p class="label">Échéance</p>
       <div class="chips" data-due>
         <button type="button" class="chip" data-d="${tomorrow}">Demain</button>
         ${nextSchool !== tomorrow ? html`<button type="button" class="chip" data-d="${nextSchool}">${fmt.jourCap(S.parseISO(nextSchool))} ${S.parseISO(nextSchool).getDate()}</button>` : ""}
@@ -110,10 +110,10 @@ export function openEntry(e, isNew = false) {
         <button type="button" class="chip" data-d="">Sans date</button>
       </div></div>
     <div class="row" style="margin-top:16px;gap:12px" data-extra>
-      <div class="field" style="flex:1" data-amount><label for="ea">Montant</label><input class="input" id="ea" inputmode="decimal" placeholder="15" value="${e.amount_cents != null ? String(e.amount_cents / 100).replace(".", ",") : ""}"></div>
+      <div class="field" style="flex:1" data-amount><label for="ea">Montant</label><div class="input-suffix"><input class="input" id="ea" inputmode="decimal" placeholder="15" value="${e.amount_cents != null ? String(e.amount_cents / 100).replace(".", ",") : ""}" style="padding-right:32px"><span>€</span></div></div>
       <div class="field" style="flex:1" data-time><label for="eh">Heure</label><input class="input" id="eh" type="time" value="${e.due_time || ""}"></div>
     </div>
-    <div style="margin-top:16px"><p class="t-cap c2 upper" style="margin:0 0 8px">Qui s'en occupe</p>
+    <div><p class="label">Qui s'en occupe</p>
       <div class="chips" data-owner>
         <button type="button" class="chip p-${S.colorOf(S.meId())}" data-o="${S.meId()}">Moi</button>
         ${o ? html`<button type="button" class="chip p-${S.colorOf(o.user_id)}" data-o="${o.user_id}">${o.display_name}</button>` : ""}

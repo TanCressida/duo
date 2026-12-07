@@ -15,6 +15,9 @@ export const onChange = (fn) => (listeners.add(fn), () => listeners.delete(fn));
 export const emit = (why) => listeners.forEach((fn) => fn(why));
 
 const cacheKey = () => `tandem-cache-${state.session?.userId}`;
+export function clearCache() {
+  try { Object.keys(localStorage).filter((k) => k.startsWith("tandem-cache-")).forEach((k) => localStorage.removeItem(k)); } catch { /* privé */ }
+}
 export function loadCache() {
   try {
     const raw = localStorage.getItem(cacheKey());
@@ -108,7 +111,7 @@ export function who(slot, opts) {
   return { kind: "none" };
 }
 export function pendingSwapFor(day, kind) {
-  return (D()?.swaps || []).find((s) => s.day === day && s.kind === kind && s.status === "pending");
+  return (D()?.swaps || []).find((s) => s.day === day && s.kind === kind && liveSwap(s));
 }
 
 // Semaine : jours d'école, créneaux remplis, total
@@ -161,6 +164,7 @@ export async function assign(day, kind, time, target, message) {
       p_day: day, p_kind: kind, p_time: time, p_member: target?.member || null, p_helper: target?.helper || null, p_tbd: !!target?.tbd, p_message: message || null,
     }));
     if (swapId) api.notify({ mode: "swap", swap_id: swapId });
+    else if (isNear(day, time) && !(target?.member && target.member !== meId())) api.notify({ mode: "change", day, kind });
     scheduleSync(400);
     return swapId;
   } catch (e) {
@@ -175,6 +179,20 @@ async function demoAssign(day, kind, time, target) {
   if (!target) { await api.remove("slots", { day, kind }); return null; }
   await api.upsert("slots", { day, kind, time, member_id: target.member || null, helper_id: target.helper || null, tbd: !!target.tbd });
   return null;
+}
+
+// Créneau proche : semaine commencée ou début dans moins de 48 h, et pas encore passé.
+export function isNear(day, time) {
+  const start = new Date(`${day}T${time || "08:30"}:00`);
+  const now = new Date();
+  if (start < now) return false;
+  return mondayOf(parseISO(day)) <= new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12) || start - now < 48 * 3600e3;
+}
+// Une demande en attente n'a plus d'objet une fois le créneau passé.
+export function liveSwap(s) {
+  if (s.status !== "pending") return false;
+  const slot = slotOf(s.day, s.kind);
+  return new Date(`${s.day}T${slot?.time || s.time || "18:30"}:00`) > new Date();
 }
 
 export async function write(fn, optimistic) {

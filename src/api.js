@@ -53,7 +53,7 @@ function realBackend() {
     deleteMe: () => fn("account", { action: "delete_me" }, true),
     notify: (body) => fn("notify", body, true).catch(() => null),
     async loadAll() {
-      const from = iso(addDays(new Date(), -70));
+      const from = iso(addDays(new Date(), -190));
       const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights] = await Promise.all([
         sb.from("households").select("*").single().then(must),
         sb.from("members").select("*").order("created_at").then(must),
@@ -90,11 +90,13 @@ function realBackend() {
     rpc: (name, args) => sb.rpc(name, args).then(must),
     async savePush(sub) {
       const j = sub.toJSON();
-      await sb.from("push_subscriptions").upsert(
+      const { error } = await sb.from("push_subscriptions").upsert(
         { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 200) },
         { onConflict: "endpoint" },
       );
+      if (error) throw error;
     },
+    deletePush: (endpoint) => sb.from("push_subscriptions").delete().eq("endpoint", endpoint).then(must),
   };
 }
 
@@ -107,8 +109,8 @@ function demoBackend() {
   const db = {
     household: { id: HH, child_name: "Guddu", target_a: 50 },
     members: [
-      { user_id: ME, household_id: HH, display_name: "Leroy", theme: "ardoise", share_target: 50, notify_sunday: true, notify_swaps: true, onboarded: true },
-      { user_id: HER, household_id: HH, display_name: "Elle", theme: "ardoise", share_target: 50, notify_sunday: true, notify_swaps: true, onboarded: true },
+      { user_id: ME, household_id: HH, display_name: "Alex", theme: localStorage.getItem("tandem-theme") || "auto", share_target: 50, notify_sunday: true, notify_swaps: true, onboarded: true },
+      { user_id: HER, household_id: HH, display_name: "Sam", theme: "ardoise", share_target: 50, notify_sunday: true, notify_swaps: true, onboarded: true },
     ],
     helpers: [
       { id: "h-soeur", household_id: HH, name: "Sa sœur", relation: "Tante", archived: false },
@@ -157,7 +159,7 @@ function demoBackend() {
   const matches = (row, m) => Object.entries(m).every(([k, v]) => row[k] === v);
   const conflictKeys = { slots: ["day", "kind"], day_overrides: ["day"], members: ["user_id"] };
   const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
-  let session = localStorage.getItem("tandem-demo-session") === "out" ? null : { userId: ME, email: "leroy@example.com" };
+  let session = localStorage.getItem("tandem-demo-session") === "out" ? null : { userId: ME, email: "alex@example.com" };
   let authCb = null;
   return {
     demo: true,
@@ -172,9 +174,9 @@ function demoBackend() {
     },
     async signOut() { session = null; localStorage.setItem("tandem-demo-session", "out"); authCb && authCb("SIGNED_OUT", null); },
     async changePassword() { await wait(400); },
-    async checkToken(token) { await wait(300); return token === "demo-token-valide-pour-les-tests-0000" ? { valid: true, kind: "activation", email: "elle@example.com", display_name: "Elle" } : { valid: false }; },
-    async activate() { await wait(500); return { email: "elle@example.com" }; },
-    async recoveryLink() { await wait(300); return { link: location.origin + location.pathname + "#/activer/demo", display_name: "Elle" }; },
+    async checkToken(token) { await wait(300); return token === "demo-token-valide-pour-les-tests-0000" ? { valid: true, kind: "activation", email: "sam@example.com", display_name: "Sam" } : { valid: false }; },
+    async activate() { await wait(500); return { email: "sam@example.com" }; },
+    async recoveryLink() { await wait(300); return { link: location.origin + location.pathname + "#/activer/demo", display_name: "Sam" }; },
     async notify() { return { sent: 0 }; },
     async deleteMe() { await wait(300); },
     async loadAll() { await wait(250); return structuredClone(db); },
@@ -223,6 +225,7 @@ function demoBackend() {
       }
     },
     async savePush() {},
+    async deletePush() {},
     // Outils de test : simuler une demande d'échange reçue.
     _receiveSwap(day, kind) {
       db.swaps.push({ id: uid(), household_id: HH, day, kind, from_user: HER, to_user: ME, message: "Réunion tardive", status: "pending", created_at: new Date().toISOString() });

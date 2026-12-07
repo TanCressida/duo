@@ -1,7 +1,7 @@
 // Point d'entrée : service worker, authentification, routeur, barre d'onglets.
 import { api, DEMO } from "./api.js";
-import { state, onChange, sync, loadCache, startRealtime, stopRealtime, me, D } from "./store.js";
-import { el, html, ic, closeAllSheets, sheetsOpen } from "./ui.js";
+import { state, onChange, sync, loadCache, clearCache, startRealtime, stopRealtime, me, D, liveSwap } from "./store.js";
+import { el, html, ic, closeAllSheets, sheetsOpen, clearToasts } from "./ui.js";
 import { applyTheme } from "./themes.js";
 import { renderLogin, renderActivation } from "./views/auth.js";
 import { renderToday } from "./views/today.js";
@@ -65,6 +65,7 @@ function renderTabbar(active) {
       ${TABS.map((t) => html`<a class="tab" href="#/${t.id}" data-tab="${t.id}">${ic(t.icon)}<span>${t.label}</span></a>`)}
     </nav>`);
     document.body.append(tabbar);
+    document.body.classList.add("has-tabs");
   }
   const tabs = [...tabbar.querySelectorAll(".tab")];
   tabs.forEach((a) => a.toggleAttribute("aria-current", false));
@@ -76,7 +77,7 @@ function renderTabbar(active) {
     pill.style.transform = `translateX(${act.offsetLeft - 6}px)`;
     pill.style.left = "6px";
   }
-  const pending = (D()?.swaps || []).filter((s) => s.status === "pending" && s.to_user === state.session?.userId).length;
+  const pending = (D()?.swaps || []).filter((s) => liveSwap(s) && s.to_user === state.session?.userId).length;
   const todayTab = tabbar.querySelector('[data-tab=""]');
   todayTab.querySelector(".badge")?.remove();
   if (pending) todayTab.append(el(`<span class="badge" aria-label="${pending} à confirmer">${pending}</span>`));
@@ -86,8 +87,8 @@ function renderTabbar(active) {
 function show(force = false) {
   if (state.hold) return;
   const r = route();
-  if (r.name === "activer") { tabbar?.remove(); tabbar = null; current = null; return renderActivation(app, r.arg); }
-  if (!state.session) { tabbar?.remove(); tabbar = null; return renderLogin(app); }
+  if (r.name === "activer") { tabbar?.remove(); tabbar = null; current = null; document.body.classList.remove("has-tabs"); return renderActivation(app, r.arg); }
+  if (!state.session) { tabbar?.remove(); tabbar = null; document.body.classList.remove("has-tabs"); return renderLogin(app); }
   if (!state.data) { app.innerHTML = '<div class="splash"><img class="logo" src="icons/icon-192.png" alt=""></div>'; return; }
   if (r.name === "reglages") { history.replaceState(null, "", "#/"); setTimeout(openSettings, 50); return show(); }
   const tab = TABS.find((t) => t.id === r.name) || TABS[0];
@@ -103,6 +104,7 @@ function show(force = false) {
   }
   if (changed || force) {
     if (changed && sheetsOpen()) closeAllSheets();
+    if (changed) clearToasts();
     current = tab.id;
     const scroller = document.scrollingElement;
     const y = changed ? 0 : scroller.scrollTop;
@@ -146,11 +148,14 @@ api.onAuth(async (ev, session) => {
     loadCache();
     show(true);
     startRealtime();
-    await sync();
+    try { await sync(); } catch { /* le cache ou la prochaine ouverture prendront le relais */ }
     location.hash = "#/";
+    refreshPush();
   }
   if (ev === "SIGNED_OUT") {
     state.session = null; state.data = null; current = null;
+    clearCache();
+    updateBadge(0);
     stopRealtime();
     closeAllSheets();
     show(true);

@@ -66,9 +66,9 @@ export function openPaint(monday) {
       <p class="info t-note c2" aria-live="polite"></p>
     </div>
     <div class="fillspace"></div>
-    <div class="grid-wrap"><div class="pgrid" role="grid" aria-label="Créneaux de la semaine"></div></div>
+    <div class="grid-wrap"><div class="pgrid" role="group" aria-label="Créneaux de la semaine"></div></div>
     <div class="helper-row" hidden></div>
-    <div class="palette" role="radiogroup" aria-label="Pinceau"></div>
+    <div class="palette" role="group" aria-label="Pinceau"></div>
     <p class="sr" aria-live="polite" data-live></p>
   </div>`);
   const grid = root.querySelector(".pgrid");
@@ -136,7 +136,7 @@ export function openPaint(monday) {
     ring.querySelector("b").innerHTML = st.complete ? ic("check").s : `${st.filled}/${st.total}`;
     const tbd = days.flatMap((d) => ["matin", "soir"].map((k) => S.slotOf(S.iso(d), k))).filter((s) => s?.tbd).length;
     root.querySelector("[data-st]").textContent = !st.total ? "Pas d'école cette semaine" : st.complete ? "Semaine bouclée" : `${st.total - st.filled} créneau${st.total - st.filled > 1 ? "x" : ""} à répartir`;
-    root.querySelector("[data-sub]").textContent = st.complete ? "Rien à faire jusqu'à lundi." : tbd ? `${tbd} à trouver, pense aux tiers.` : "Choisis une personne, puis touche ou glisse sur les créneaux.";
+    root.querySelector("[data-sub]").textContent = st.complete ? "Rien à faire jusqu'à lundi." : tbd ? `${tbd} à trouver, pense aux tiers.` : undo.length ? "Touche un soir déjà peint pour changer l'heure." : "Choisis qui, puis glisse sur les créneaux.";
     const bar = root.querySelector(".segbar");
     bar.innerHTML = segHtml(st).s;
     bar.querySelector(".cont").style.background = segGradient(st);
@@ -149,19 +149,20 @@ export function openPaint(monday) {
     const prevAny = [0, 1, 2, 3, 4].some((i) => ["matin", "soir"].some((k) => { const w = S.who(S.slotOf(S.iso(S.addDays(prevMon, i)), k)); return w.kind !== "none"; }));
     const rb = root.querySelector("[data-reprise]");
     if (reprise) { rb.disabled = false; rb.querySelector("span").textContent = "Annuler la reprise"; }
-    else { rb.disabled = !prevAny || st.complete; rb.querySelector("span").textContent = prevAny ? "Reprendre la semaine passée" : "Semaine passée vide"; }
+    else { rb.disabled = !prevAny; rb.hidden = st.complete; rb.querySelector("span").textContent = prevAny ? "Reprendre la semaine passée" : "Semaine passée vide"; }
   }
   function drawPalette() {
     const pal = root.querySelector(".palette");
     const hel = lastHelper && S.helperById(lastHelper);
     const isSel = (b) => JSON.stringify(b) === JSON.stringify(brush);
     pal.innerHTML = html`
-      <button class="brush ${myColor}" role="radio" aria-checked="${isSel({ member: S.meId() })}" data-b='${JSON.stringify({ member: S.meId() })}'><span>Moi</span></button>
-      ${other ? html`<button class="brush ${S.colorOf(other.user_id)}" role="radio" aria-checked="${isSel({ member: other.user_id })}" data-b='${JSON.stringify({ member: other.user_id })}'><span>${other.display_name}</span></button>` : ""}
-      <button class="brush t" role="radio" aria-checked="${!!brush.helper}" data-tiers><span>${hel ? hel.name : "Tiers"}</span><small>${hel ? "Tiers" : "Ajouter"}</small></button>
-      <button class="brush tool tbd" role="radio" aria-checked="${!!brush.tbd}" aria-label="À trouver" data-b='${JSON.stringify({ tbd: true })}'><span>?</span><small>Trouver</small></button>
-      <button class="brush tool" role="radio" aria-checked="${!!brush.erase}" aria-label="Gomme" data-b='${JSON.stringify({ erase: true })}'>${ic("eraser", "sm")}<small>Gomme</small></button>
-      <button class="brush tool" aria-label="Annuler le dernier geste" data-undo ${undo.length ? "" : "disabled"} style="${undo.length ? "" : "opacity:.4"}">${ic("undo", "sm")}<small>Annuler</small></button>`.s;
+      <button class="brush ${myColor}" aria-pressed="${isSel({ member: S.meId() })}" data-b='${JSON.stringify({ member: S.meId() })}'><span>Moi</span></button>
+      ${other ? html`<button class="brush ${S.colorOf(other.user_id)}" aria-pressed="${isSel({ member: other.user_id })}" data-b='${JSON.stringify({ member: other.user_id })}'><span>${other.display_name}</span></button>` : ""}
+      <button class="brush t" aria-pressed="${!!brush.helper}" data-tiers aria-label="Tiers${hel ? " : " + hel.name : ""}"><span>${hel ? hel.name : "Tiers"}</span>${hel ? "" : html`<small>Ajouter</small>`}</button>
+      <button class="brush tool tbd" aria-pressed="${!!brush.tbd}" aria-label="À trouver" data-b='${JSON.stringify({ tbd: true })}'><span>?</span><small>À trouver</small></button>
+      <button class="brush tool" aria-pressed="${!!brush.erase}" aria-label="Gomme" data-b='${JSON.stringify({ erase: true })}'>${ic("eraser", "sm")}<small>Gomme</small></button>
+`.s;
+    pal.insertAdjacentHTML("beforeend", html`<button class="brush tool" aria-label="Annuler le dernier geste" data-undo ${undo.length ? "" : "disabled"} style="${undo.length ? "" : "opacity:.4"}">${ic("undo", "sm")}<small>Annuler</small></button>`.s);
     pal.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => { brush = JSON.parse(b.dataset.b); drawPalette(); drawHelpers(); });
     pal.querySelector("[data-tiers]").onclick = () => {
       if (!S.helpers().length) { addHelper(); return; }
@@ -169,7 +170,7 @@ export function openPaint(monday) {
       lastHelper = brush.helper;
       drawPalette(); drawHelpers();
     };
-    pal.querySelector("[data-undo]").onclick = () => doUndo();
+    root.querySelector("[data-undo]").onclick = () => doUndo();
   }
   function drawHelpers() {
     const row = root.querySelector(".helper-row");
@@ -258,7 +259,7 @@ export function openPaint(monday) {
       const c = cellAt(e.clientX, e.clientY) || start.cell;
       if (c) paintCell(c, e, stroke, { cycle: true });
     }
-    if (stroke.length) { undo.push(stroke); if (undo.length > 20) undo.shift(); drawPalette(); }
+    if (stroke.length) { undo.push(stroke); if (undo.length > 20) undo.shift(); drawPalette(); drawStatus(); }
     if (brush.erase && stroke.length) { brush = { member: S.meId() }; drawPalette(); drawHelpers(); }
     stroke = null;
   };

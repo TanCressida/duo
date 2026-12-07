@@ -51,7 +51,7 @@ export async function renderActivation(root, token) {
   let name = info.display_name && info.display_name !== "Elle" ? info.display_name : "";
 
   const steps = [
-    () => html`<div class="brand">${logo}<h1 class="t-1">Bienvenue dans Tandem</h1>
+    () => html`<div class="brand left">${logo}<h1 class="t-1">Bienvenue dans Tandem</h1>
         <p class="c2" style="margin:0">Une appli privée pour vous deux : qui dépose et qui récupère votre fils, le carnet de l'école, les repas et vos soirées.</p></div>
         ${inAppBrowser() ? html`<div class="banner">${ic("share", "sm")}<span>Ouvre ce lien dans Safari pour pouvoir installer Tandem sur ton écran d'accueil.</span></div>
           <button class="btn secondary block" data-copy type="button">${ic("copy", "sm")} Copier le lien</button>` : ""}
@@ -60,16 +60,17 @@ export async function renderActivation(root, token) {
         <ul class="steps" style="padding:0;margin:0 0 24px">
           <li><span class="n">${ic("lock", "sm")}</span><span>Votre planning, le carnet, les repas et les courses. Rien d'autre : ni position, ni contacts, ni photos.</span></li>
           <li><span class="n">${ic("people", "sm")}</span><span>Seuls vos deux comptes y ont accès. Ton mot de passe n'est connu que de toi.</span></li>
-          <li><span class="n">${ic("flag", "sm")}</span><span>Données hébergées à Paris (Supabase, région eu-west-3). Aucune publicité, aucune mesure d'audience.</span></li>
+          <li><span class="n">${ic("target", "sm")}</span><span>Données hébergées à Paris (Supabase, région eu-west-3). Aucune publicité, aucune mesure d'audience.</span></li>
           <li><span class="n">${ic("trash", "sm")}</span><span>Tu peux supprimer ton compte depuis les réglages à tout moment.</span></li>
         </ul>
         <button class="btn primary block" data-next type="button">Continuer</button>`,
     () => html`<h1 class="t-2" style="margin-bottom:6px">${recovery ? "Nouveau mot de passe" : "Choisis ton mot de passe"}</h1>
         <p class="c2 t-sub" style="margin:0 0 18px">Ton iPhone peut en proposer un et le garder dans le trousseau.</p>
         <form novalidate style="display:flex;flex-direction:column;gap:14px">
-          <input type="email" name="username" autocomplete="username" value="${info.email}" readonly class="input" aria-label="E-mail">
+          <p class="t-sub c2" style="margin:0 4px">Compte : ${info.email}</p>
+          <input type="email" name="username" autocomplete="username" value="${info.email}" readonly class="input ro-account" aria-hidden="true" tabindex="-1" style="height:1px;min-height:1px!important;opacity:0;position:absolute;pointer-events:none">
           ${recovery ? "" : html`<div class="field"><label for="nm">Ton prénom dans l'appli</label><input class="input" id="nm" name="name" autocomplete="given-name" maxlength="20" value="${name}" required></div>`}
-          <div class="field"><label for="np">Mot de passe (8 caractères minimum)</label><input class="input" id="np" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+          <div class="field"><label for="np">Mot de passe</label><input class="input" id="np" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="nph"><span id="nph" class="t-note c3" style="padding-left:4px">8 caractères minimum.</span></div>
           <p class="err" role="alert"></p>
           <button class="btn primary block" type="submit">Enregistrer</button>
         </form>`,
@@ -84,7 +85,8 @@ export async function renderActivation(root, token) {
   ];
 
   const draw = () => {
-    const v = el(html`<main class="auth enter">${steps[step]()}</main>`);
+    const dots = recovery ? "" : html`<div class="stepdots" aria-hidden="true">${[0, 1, 2, 3].map((i) => html`<i class="${i === step ? "on" : ""}"></i>`)}</div>`;
+    const v = el(html`<main class="auth enter">${dots}${steps[step]()}</main>`);
     v.querySelector("[data-next]")?.addEventListener("click", () => { step++; draw(); });
     v.querySelector('a[href="#/"]')?.addEventListener("click", () => { state.hold = false; setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0); });
     v.querySelector("[data-copy]")?.addEventListener("click", async (e) => {
@@ -115,7 +117,7 @@ export async function renderActivation(root, token) {
         } catch (ex) {
           state.hold = false;
           btn.disabled = false;
-          err.textContent = ex?.code === "invalid" ? "Ce lien a expiré ou a déjà servi." : "Échec de l'enregistrement. Réessaie.";
+          err.textContent = ex?.code === "invalid" ? "Ce lien a expiré ou a déjà servi." : ex?.code === "weak" ? "Mot de passe trop faible, choisis-en un plus long." : "Échec de l'enregistrement. Réessaie.";
         }
       };
     }

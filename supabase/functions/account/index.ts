@@ -36,14 +36,16 @@ async function makeLink(userId: string, kind: "activation" | "recovery", created
   await admin.from("invites").update({ expires_at: new Date().toISOString() })
     .eq("user_id", userId).eq("kind", kind).is("used_at", null);
   const token = randomToken();
-  await admin.from("invites").insert({
+  const { error } = await admin.from("invites").insert({
     user_id: userId,
     kind,
     token_hash: await sha256(token),
     expires_at: new Date(Date.now() + days * 864e5).toISOString(),
     created_by: createdBy,
   });
-  return `${await secret("app_url")}#/activer/${token}`;
+  const base = await secret("app_url");
+  if (error || !base) throw new Error("invite");
+  return `${base}#/activer/${token}`;
 }
 async function findInvite(token: string) {
   if (typeof token !== "string" || token.length < 30 || token.length > 100) return null;
@@ -80,13 +82,20 @@ Deno.serve(async (req) => {
       let userId: string | undefined;
       const { data: list } = await admin.auth.admin.listUsers({ perPage: 200 });
       userId = list?.users.find((u) => u.email?.toLowerCase() === email)?.id;
+      if (userId) {
+        // Un compte déjà activé ne peut plus recevoir de lien d'activation : seul son titulaire choisit son mot de passe.
+        const { data: used } = await admin.from("invites").select("id").eq("user_id", userId).not("used_at", "is", null).limit(1);
+        if (used?.length) return json({ error: "already_active" }, 409);
+        const { data: m } = await admin.from("members").select("household_id").eq("user_id", userId).maybeSingle();
+        if (m && m.household_id !== hh!.id) return json({ error: "other_household" }, 409);
+      }
       if (!userId) {
         const { data, error } = await admin.auth.admin.createUser({ email, password: randomToken(24), email_confirm: true });
         if (error) throw error;
         userId = data.user!.id;
       }
       await admin.from("members").upsert({ user_id: userId, household_id: hh!.id, display_name: name }, { onConflict: "user_id", ignoreDuplicates: true });
-      return json({ link: await makeLink(userId!, "activation", null, 30) });
+      return json({ link: await makeLink(userId!, "activation", null, 7) });
     }
 
     if (action === "check") {
@@ -107,7 +116,11 @@ Deno.serve(async (req) => {
         .eq("id", inv.id).is("used_at", null).select("id");
       if (!claimed?.length) return json({ error: "invalid" }, 400);
       const { data: u, error } = await admin.auth.admin.updateUserById(inv.user_id, { password });
-      if (error) throw error;
+      if (error) {
+        // Échec : le lien redevient utilisable.
+        await admin.from("invites").update({ used_at: null }).eq("id", inv.id);
+        return json({ error: /weak|short|pwned/i.test(error.message) ? "weak" : "server" }, 400);
+      }
       // Après une récupération, toutes les sessions ouvertes du compte sont fermées.
       if (inv.kind === "recovery") await admin.rpc("revoke_sessions", { p_user: inv.user_id });
       return json({ email: u.user?.email });

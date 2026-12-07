@@ -18,7 +18,8 @@ const secrets = new Map<string, string>();
 async function secret(key: string) {
   if (!secrets.has(key)) {
     const { data } = await admin.from("app_secrets").select("value").eq("key", key).single();
-    secrets.set(key, data?.value ?? "");
+    if (!data?.value) return "";
+    secrets.set(key, data.value);
   }
   return secrets.get(key)!;
 }
@@ -109,6 +110,12 @@ async function sunday(force: boolean) {
   return out;
 }
 
+// Anti-rejeu : un événement ne produit qu'une notification.
+async function once(key: string) {
+  const { error } = await admin.from("notif_log").insert({ key });
+  return !error;
+}
+
 // Relance : créneau qui commence dans moins de 60 min, toujours sans accusé de lecture.
 async function pending() {
   const p = parisParts();
@@ -118,10 +125,18 @@ async function pending() {
   const nowMs = Date.UTC(y, m - 1, d, p.hour, p.minute);
   const out: unknown[] = [];
   for (const s of list ?? []) {
+    const { data: slot } = await admin.from("slots").select("time").eq("household_id", s.household_id).eq("day", s.day).eq("kind", s.kind).maybeSingle();
     const [sy, sm, sd] = s.day.split("-").map(Number);
-    const [hh, mm] = String(s.time ?? (s.kind === "matin" ? "08:30" : "16:30")).split(":").map(Number);
+    const [hh, mm] = String(slot?.time ?? s.time ?? (s.kind === "matin" ? "08:30" : "16:30")).split(":").map(Number);
     const mins = (Date.UTC(sy, sm - 1, sd, hh, mm) - nowMs) / 60000;
-    if (mins <= 60 && mins > -30) {
+    if (mins < -30) {
+      // Créneau passé : la demande n'a plus d'objet.
+      await admin.from("swaps").update({ status: "cancelled", resolved_at: new Date().toISOString() }).eq("id", s.id).eq("status", "pending");
+      continue;
+    }
+    const age = (Date.now() - new Date(s.created_at).getTime()) / 60000;
+    const { data: pref } = await admin.from("members").select("notify_swaps").eq("user_id", s.from_user).single();
+    if (mins <= 60 && age >= 15 && pref?.notify_swaps) {
       const { data: other } = await admin.from("members").select("display_name").eq("user_id", s.to_user).single();
       const sent = await pushTo([s.from_user], {
         title: `Pas de réponse de ${other?.display_name ?? "l'autre"}`,
@@ -167,9 +182,10 @@ Deno.serve(async (req) => {
     if (body.mode === "night") {
       const { data: n } = await admin.from("date_nights").select("*").eq("id", String(body.night_id ?? "")).single();
       if (!n || n.household_id !== meRow.household_id) return json({ error: "night" }, 404);
-      const { data: others } = await admin.from("members").select("user_id").eq("household_id", n.household_id).neq("user_id", me);
+      if (!(await once(`night:${n.id}`))) return json({ sent: 0, dup: true });
+      const { data: others } = await admin.from("members").select("user_id").eq("household_id", n.household_id).neq("user_id", me).eq("notify_swaps", true);
       const { data: hh } = await admin.from("households").select("child_name").eq("id", n.household_id).single();
-      const { data: h } = n.helper_id ? await admin.from("helpers").select("name").eq("id", n.helper_id).single() : { data: null };
+      const { data: h } = n.helper_id ? await admin.from("helpers").select("name").eq("id", n.helper_id).eq("household_id", n.household_id).single() : { data: null };
       const d = parseISO(n.day);
       const sent = await pushTo((others ?? []).map((o) => o.user_id), {
         title: `${meRow.display_name} a bloqué une soirée à deux`,
@@ -195,9 +211,30 @@ Deno.serve(async (req) => {
           ? { title: `${meRow.display_name} s'en occupe`, body: `${cap(when)}, c'est confirmé.`, url: "#/semaine", tag: `swap-${s.id}` }
           : { title: `${meRow.display_name} ne peut pas`, body: `${cap(when)} : tu restes en charge. Tu peux le confier à un tiers.`, url: "#/semaine", tag: `swap-${s.id}` };
       } else return json({ error: "state" }, 400);
+      if (!(await once(`swap:${s.id}:${s.status}`))) return json({ sent: 0, dup: true });
       const { data: t } = await admin.from("members").select("notify_swaps").eq("user_id", target).single();
       if (!t?.notify_swaps) return json({ sent: 0 });
       return json({ sent: await pushTo([target], msg) });
+    }
+    if (body.mode === "change") {
+      // Créneau proche modifié sans passer par l'autre membre (effacé, à trouver, confié à un tiers) : on le prévient.
+      const day = String(body.day ?? ""), kind = String(body.kind ?? "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !["matin", "soir"].includes(kind)) return json({ error: "params" }, 400);
+      const { data: slot } = await admin.from("slots").select("*").eq("household_id", meRow.household_id).eq("day", day).eq("kind", kind).maybeSingle();
+      const { data: others } = await admin.from("members").select("user_id").eq("household_id", meRow.household_id).neq("user_id", me).eq("notify_swaps", true);
+      let what = "plus personne n'est prévu";
+      if (slot?.tbd) what = "c'est à trouver";
+      else if (slot?.helper_id) {
+        const { data: h } = await admin.from("helpers").select("name").eq("id", slot.helper_id).eq("household_id", meRow.household_id).single();
+        what = `${h?.name ?? "un tiers"} s'en occupe`;
+      } else if (slot?.member_id === me) what = `${meRow.display_name} s'en occupe`;
+      else if (slot?.member_id) return json({ sent: 0 });
+      const key = `change:${meRow.household_id}:${day}:${kind}:${slot?.helper_id ?? (slot?.tbd ? "tbd" : "none")}:${Math.floor(Date.now() / 600000)}`;
+      if (!(await once(key))) return json({ sent: 0, dup: true });
+      return json({ sent: await pushTo((others ?? []).map((o) => o.user_id), {
+        title: `${meRow.display_name} a modifié ${whenLabel(day, kind, slot?.time)}`,
+        body: `${cap(what)}.`, url: "#/", tag: `change-${day}-${kind}`,
+      }) });
     }
     return json({ error: "mode" }, 400);
   } catch (e) {

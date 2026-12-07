@@ -19,7 +19,7 @@ function whoPill(slot, day, kind) {
   const pend = S.pendingSwapFor(day, kind);
   if (w.kind === "member" || w.kind === "helper") return html`<span class="who ${w.color}"><span class="mini">${w.initial}</span>${w.name}${pend ? html` <span class="c3 t-cap2">à confirmer</span>` : ""}</span>`;
   if (w.kind === "tbd") return html`<span class="who none">À trouver</span>`;
-  return html`<span class="who none">Personne</span>`;
+  return html`<span class="who none">À répartir</span>`;
 }
 
 export function renderWeek({ fresh } = {}) {
@@ -45,7 +45,7 @@ export function renderWeek({ fresh } = {}) {
       return html`<section class="card day-card off" data-day="${day}"><div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b><span class="t-note c2">Centre de loisirs</span><button class="btn ghost small" data-wed="${day}" style="margin-left:auto">Activer</button></div></section>`;
     }
     return html`<section class="card day-card ${school ? "" : "off"}" data-day="${day}">
-      <div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b>${isToday ? html`<span class="tag" style="background:var(--accent);color:var(--on-accent)">Aujourd'hui</span>` : ""}${tag ? html`<span class="tag">${tag}</span>` : ""}</div>
+      <div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b>${isToday ? html`<span class="tag today">Aujourd'hui</span>` : ""}${tag ? html`<span class="tag">${tag}</span>` : ""}</div>
       ${school ? ["matin", "soir"].map((k) => {
         const slot = S.slotOf(day, k);
         const time = slot?.time || (k === "matin" ? "08:30" : d.getDay() === 3 ? "17:00" : "16:30");

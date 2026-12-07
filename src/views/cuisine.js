@@ -46,7 +46,7 @@ export function openBoxSheet() {
     <datalist id="known">${known.map((k) => html`<option value="${k}">`)}</datalist>
     ${[0, 1].map((i) => html`<div class="card" style="background:var(--inset);box-shadow:none;margin-top:${i ? 14 : 0}px" data-i="${i}">
       <div class="field"><label for="p${i}">Plat ${i + 1}</label><input class="input" id="p${i}" list="known" maxlength="120" autocomplete="off" enterkeyhint="${i ? "done" : "next"}" placeholder="${i ? "Risotto aux champignons" : "Poulet teriyaki"}"></div>
-      <p class="t-cap c2 upper" style="margin:14px 0 8px">Quel soir</p>
+      <p class="label" style="margin-top:14px">Quel soir</p>
       <div class="suggest" data-days>${nextEvenings().map((d) => html`<button type="button" class="chip" data-day="${S.iso(d)}">${fmt.jourCap(d)} ${d.getDate()}</button>`)}</div>
       <button type="button" class="chip" data-cook style="margin-top:12px">${ic("plate", "xs")} <span>Qui cuisine ?</span></button>
     </div>`)}
@@ -172,7 +172,7 @@ export function renderCuisine() {
   const D = S.D();
   const view = el(html`<main class="screen">
     <header class="head"><div><h1 class="t-large">Cuisine</h1></div>
-      ${segment === "courses" ? html`<button class="icon-btn" data-hist aria-label="Historique">${ic("history")}</button>` : html`<button class="icon-btn" data-addmeal aria-label="Ajouter un repas">${ic("plus")}</button>`}</header>
+      ${segment === "courses" ? html`<button class="icon-btn" data-hist aria-label="Historique">${ic("history")}</button>` : ""}</header>
     <div class="seg" role="group" aria-label="Section" style="margin-bottom:18px">
       <button data-seg="courses" aria-pressed="${segment === "courses"}">Courses</button>
       <button data-seg="repas" aria-pressed="${segment === "repas"}">Repas</button>
@@ -236,11 +236,11 @@ export function renderCuisine() {
         const meal = D.meals.find((m) => m.day === S.iso(d));
         return html`<button class="li" data-day="${S.iso(d)}" ${meal ? html`data-meal="${meal.id}"` : ""}>
           <span class="kind-ic" style="width:40px;flex-direction:column;gap:0"><b class="t-cap2">${fmt.jourC(d)}</b><b class="t-sub">${d.getDate()}</b></span>
-          <span class="grow">${meal ? html`<span class="ellipsis" style="display:block;font-weight:500">${meal.title}</span><span class="t-note c2">${cookLabel(meal)}${meal.source === "hellofresh" ? " · HelloFresh" : ""}</span>` : html`<span class="c3">Rien de prévu</span>`}</span>
+          <span class="grow">${meal ? html`<span class="ellipsis" style="display:block;font-weight:500">${meal.title}</span><span class="t-note c2">${cookLabel(meal)}${meal.source === "hellofresh" ? " · HelloFresh" : ""}</span>` : html`<span class="c3 t-sub">Libre</span>`}</span>
           ${ic(meal ? "right" : "plus", "sm chev")}</button>`;
       })}</div>
       <h2 class="section-title t-cap c2 upper">Box du mois <button class="link t-sub" data-box style="text-transform:none;letter-spacing:0">${box.length ? "Ajouter" : "Saisir"}</button></h2>
-      ${box.length ? html`<div class="list">${box.map((m) => html`<button class="li" data-meal="${m.id}">${ic("box")}<span class="grow"><span class="ellipsis" style="display:block;font-weight:500">${m.title}</span><span class="t-note c2">${m.day ? `${fmt.dateLong(S.parseISO(m.day))}, ${cookLabel(m).toLowerCase()}` : "À placer sur un soir"}</span></span>${ic("right", "sm chev")}</button>`)}</div>`
+      ${box.length ? html`<div class="list">${box.map((m) => html`<button class="li" data-meal="${m.id}">${ic("box")}<span class="grow"><span class="ellipsis" style="display:block;font-weight:500">${m.title}</span><span class="t-note c2">${m.day ? `${fmt.jourC(S.parseISO(m.day))} ${fmt.date(S.parseISO(m.day))} · ${cookLabel(m)}` : "À placer sur un soir"}</span></span>${ic("right", "sm chev")}</button>`)}</div>`
         : html`<section class="card"><p class="c2 t-sub" style="margin:0">Les 2 plats HelloFresh du mois arrivent le 1er dimanche. Une carte te le rappellera sur l'accueil.</p></section>`}
     </div>`);
     block.querySelectorAll("[data-meal]").forEach((b) => b.onclick = () => openMealSheet(D.meals.find((m) => m.id === b.dataset.meal)));

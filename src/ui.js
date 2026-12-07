@@ -51,6 +51,7 @@ export function relTime(target) {
 }
 
 /* ---------- Toasts ---------- */
+export function clearToasts() { document.getElementById("toasts").replaceChildren(); }
 export function toast(text, action) {
   const root = document.getElementById("toasts");
   const t = el(html`<div class="toast"><span>${text}</span>${action ? html`<button type="button">${action.label}</button>` : ""}</div>`);
@@ -80,8 +81,12 @@ export function openSheet({ title, body, foot, full = false, onClose, label, cla
   const footEl = sheet.querySelector(".s-foot");
   if (body) typeof body === "string" ? (bodyEl.innerHTML = body) : bodyEl.append(body);
   if (foot) { footEl.hidden = false; typeof foot === "string" ? (footEl.innerHTML = foot) : footEl.append(foot); }
+  const parent = stack[stack.length - 1];
+  if (parent) { parent.el.classList.add("under"); scrim.style.background = "rgb(0 0 0 / .18)"; }
   host.append(scrim, sheet);
   document.getElementById("app").setAttribute("aria-hidden", "true");
+  document.getElementById("app").inert = true;
+  document.querySelector(".tabbar")?.setAttribute("inert", "");
   // Focus synchrone (dans la pile du tap) pour que le clavier iOS s'ouvre.
   const focusEl = focus ? sheet.querySelector(focus) : null;
   if (focusEl) focusEl.focus({ preventScroll: true });
@@ -100,7 +105,12 @@ export function openSheet({ title, body, foot, full = false, onClose, label, cla
       scrim.classList.remove("open");
       setTimeout(() => { scrim.remove(); sheet.remove(); }, 320);
       stack.splice(stack.indexOf(api), 1);
-      if (!stack.length) document.getElementById("app").removeAttribute("aria-hidden");
+      if (stack.length) stack[stack.length - 1].el.classList.remove("under");
+      if (!stack.length) {
+        document.getElementById("app").removeAttribute("aria-hidden");
+        document.getElementById("app").inert = false;
+        document.querySelector(".tabbar")?.removeAttribute("inert");
+      }
       prevFocus && prevFocus.focus && prevFocus.focus({ preventScroll: true });
       onClose && onClose(reason);
     },
@@ -166,6 +176,7 @@ export function swipeable(content, { label = "Supprimer", onAction }) {
     const mx = e.clientX - x0, my = e.clientY - y0;
     if (locked == null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) locked = Math.abs(mx) > Math.abs(my) ? "x" : "y";
     if (locked !== "x") return;
+    wrap.classList.add("swiping");
     dx = Math.min(0, Math.max(-110, mx + (open ? -84 : 0)));
     content.style.transform = `translateX(${dx}px)`;
   });
@@ -173,11 +184,11 @@ export function swipeable(content, { label = "Supprimer", onAction }) {
     if (x0 == null) return;
     x0 = null;
     content.style.transition = "";
-    if (locked === "x") { open = dx < -42; content.style.transform = open ? "translateX(-84px)" : ""; }
+    if (locked === "x") { open = dx < -42; content.style.transform = open ? "translateX(-84px)" : ""; if (!open) setTimeout(() => wrap.classList.remove("swiping"), 270); }
   };
   content.addEventListener("pointerup", end);
   content.addEventListener("pointercancel", end);
-  content.addEventListener("click", (e) => { if (open || locked === "x") { e.stopPropagation(); e.preventDefault(); if (open && locked !== "x") { open = false; content.style.transform = ""; } } }, true);
+  content.addEventListener("click", (e) => { if (open || locked === "x") { e.stopPropagation(); e.preventDefault(); if (open && locked !== "x") { open = false; content.style.transform = ""; setTimeout(() => wrap.classList.remove("swiping"), 270); } } }, true);
   wrap.querySelector(".swipe-actions button").onclick = () => onAction();
   return wrap;
 }

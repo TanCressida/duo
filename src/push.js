@@ -28,9 +28,21 @@ export async function refreshPush() {
   if (!pushSupported() || Notification.permission !== "granted") return;
   try {
     const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
-    if (sub) await api.savePush(sub);
+    let sub = await reg.pushManager.getSubscription();
+    // Autorisation accordée mais abonnement perdu : on se réabonne.
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
+    await api.savePush(sub);
   } catch { /* hors ligne */ }
+}
+
+// À la déconnexion : l'iPhone ne doit plus recevoir les notifications du foyer.
+export async function dropPush() {
+  try {
+    if (!pushSupported()) return;
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) { await api.deletePush(sub.endpoint).catch(() => {}); await sub.unsubscribe(); }
+  } catch { /* rien à faire */ }
 }
 
 export function updateBadge(n) {

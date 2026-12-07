@@ -4,6 +4,7 @@ import * as S from "../store.js";
 import { el, html, ic, openSheet, toast, confirmSheet } from "../ui.js";
 import { THEMES, applyTheme } from "../themes.js";
 import { notifState, openNotifSheet } from "./notifs.js";
+import { enablePush, dropPush } from "../push.js";
 import { openHelperSheet } from "./helpers.js";
 
 export function openSettings() {
@@ -91,7 +92,12 @@ export function openSettings() {
       body.querySelectorAll("[data-theme-id]").forEach((x) => x.setAttribute("aria-checked", x === b));
       await S.write(() => api.update("members", { user_id: S.meId() }, { theme: id }), (D) => { D.members.find((m) => m.user_id === S.meId()).theme = id; });
     });
-    body.querySelector("[data-notif]").onclick = openNotifSheet;
+    body.querySelector("[data-notif]").onclick = async () => {
+      if (notifState() !== "granted") return openNotifSheet();
+      // Déjà autorisé : on vérifie et on renouvelle l'abonnement de cet iPhone.
+      try { const r = await enablePush(); toast(r.ok ? "Abonnement vérifié sur cet iPhone" : "Impossible de vérifier l'abonnement"); S.sync(); }
+      catch { toast("Impossible de vérifier l'abonnement"); }
+    };
     body.querySelectorAll("[data-t]").forEach((c) => c.onchange = () => S.write(() => api.update("members", { user_id: S.meId() }, { [c.dataset.t]: c.checked }), (D) => { D.members.find((m) => m.user_id === S.meId())[c.dataset.t] = c.checked; }));
     body.querySelector("[data-test]")?.addEventListener("click", async () => { const r = await api.notify({ mode: "test" }); toast(r?.sent ? "Notification envoyée" : "Aucun appareil abonné trouvé"); });
     const range = body.querySelector("[data-target]");
@@ -119,10 +125,11 @@ export function openSettings() {
     });
     body.querySelector("[data-pw]").onclick = openPassword;
     body.querySelector("[data-rec]")?.addEventListener("click", () => openRecovery(o));
-    body.querySelector("[data-out]").onclick = async () => { if (await confirmSheet({ title: "Se déconnecter ?", text: "Ton trousseau iCloud te permettra de te reconnecter en un geste.", ok: "Se déconnecter" })) { s.close(); api.signOut(); } };
+    body.querySelector("[data-out]").onclick = async () => { if (await confirmSheet({ title: "Se déconnecter ?", text: "Ton trousseau iCloud te permettra de te reconnecter en un geste.", ok: "Se déconnecter" })) { s.close(); await dropPush(); api.signOut(); } };
     body.querySelector("[data-del]").onclick = async () => {
       if (!(await confirmSheet({ title: "Supprimer ton compte ?", text: "Ton accès et tes réglages sont supprimés. Le planning commun reste visible pour l'autre membre. Action définitive.", ok: "Supprimer définitivement", danger: true }))) return;
       try {
+        await dropPush();
         await api.deleteMe();
         s.close(); api.signOut(); toast("Compte supprimé");
       } catch { toast("Échec de la suppression"); }
