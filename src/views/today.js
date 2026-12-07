@@ -10,6 +10,7 @@ import { openSettings } from "./settings.js";
 import { KINDS, openEntry } from "./carnet.js";
 import { openBoxSheet, boxCardVisible } from "./cuisine.js";
 import { openDateNight } from "./datenight.js";
+import { openRituel, ritualOpen } from "./rituel.js";
 import { notifState, openNotifSheet } from "./notifs.js";
 
 const at = (day, time) => new Date(`${day}T${time}:00`);
@@ -166,6 +167,8 @@ function buildTasks(now) {
   for (const sw of D.swaps.filter((s) => S.liveSwap(s) && s.from_user === me)) {
     out.push(task({ icon: "clock", title: `En attente de ${S.nameOf(sw.to_user)}`, text: `${slotTitle(sw.day, sw.kind)}. Tu restes en charge tant que ce n'est pas confirmé.`, actions: [{ label: "Voir", run: () => openSlot(sw.day, sw.kind) }] }));
   }
+  // 2b. Le point du dimanche, du samedi au dimanche.
+  if ((now.getDay() === 0 || now.getDay() === 6) && ritualOpen(now)) out.push(task({ icon: "target", key: "ritual", title: "Le point de la semaine à deux", text: `${ritualOpen(now)} sujet${ritualOpen(now) > 1 ? "s" : ""} à caler avant lundi.`, actions: [{ label: "Faire le point", run: () => openRituel() }] }));
   // 3. Semaine à répartir : la semaine en cours si incomplète, la suivante à partir du jeudi.
   const thisMon = S.mondayOf(now);
   const nextMon = S.addDays(thisMon, 7);

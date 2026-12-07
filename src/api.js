@@ -53,6 +53,7 @@ function realBackend() {
     deleteMe: () => fn("account", { action: "delete_me" }, true),
     notify: (body) => fn("notify", body, true).catch(() => null),
     recipes: (wish) => fn("recipes", { wish }, true),
+    dateIdeas: (when, wish) => fn("recipes", { mode: "date", when, wish }, true),
     async loadAll() {
       const from = iso(addDays(new Date(), -190));
       const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry, wishes] = await Promise.all([
@@ -196,6 +197,14 @@ function demoBackend() {
         { title: "Gratin de pâtes aux courgettes", minutes: 30, uses: ["Pâtes", "Courgettes", "Lait demi-écrémé", "Fromage râpé"], missing: [], steps: ["Cuire les pâtes 8 minutes.", "Faire revenir les courgettes en rondelles 6 minutes.", "Mélanger avec le lait et le fromage, gratiner 10 minutes."], tip: "Les courgettes sont à finir cette semaine." },
         { title: "Poulet à la tomate et riz", minutes: 35, uses: ["Poulet (blancs)", "Tomates concassées", "Riz"], missing: ["Oignon"], steps: ["Dorer le poulet en dés.", "Ajouter les tomates et laisser mijoter 15 minutes.", "Servir avec le riz."], tip: "" },
         { title: "Omelette garnie", minutes: 15, uses: ["Œufs", "Fromage râpé", "Petits pois"], missing: [], steps: ["Battre 6 œufs.", "Cuire à feu moyen avec les petits pois.", "Parsemer de fromage et plier."], tip: "" },
+      ] };
+    },
+    async dateIdeas() {
+      await wait(1300);
+      return { ideas: [
+        { title: "Cocktails puis dîner tardif", mood: "Festive", plan: "Un bar à cocktails sans réservation vers 20h, puis un dîner tardif dans un quartier que vous ne connaissez pas.", duration: "3 h", budget: "60 à 90 €", from_wish: false },
+        { title: "Séance de cinéma en VO", mood: "Calme", plan: "Une séance en VO tirée de votre liste, suivie d'un verre pour en parler.", duration: "3 h", budget: "40 à 60 €", from_wish: true },
+        { title: "Atelier à faire ensemble", mood: "Active", plan: "Un atelier d'initiation (poterie, cuisine, escalade) réservé à l'avance, puis une crêpe sur le chemin du retour.", duration: "2 h 30", budget: "50 à 80 €", from_wish: false },
       ] };
     },
     async deleteMe() { await wait(300); },

@@ -6,6 +6,35 @@ import { openHelperSheet } from "./helpers.js";
 import { openWishes, wishes } from "./envies.js";
 import { artEvening } from "../art.js";
 
+const IDEA_ERRORS = { no_key: "L'assistant n'est pas encore branché.", limit: "Limite de 20 demandes par jour atteinte. Reviens demain." };
+export function openIdeas({ when, onPick }) {
+  const s = openSheet({ title: "Idées de soirée", full: true });
+  let seq = 0;
+  async function run(wish) {
+    const my = ++seq;
+    s.body.innerHTML = `<div class="card skeleton" style="margin-bottom:12px"><i></i><i></i><i style="width:60%"></i></div>`.repeat(3) + `<p class="c2 t-note" style="margin:6px 4px 0">Propositions générées par une IA : vérifiez les horaires et les réservations.</p>`;
+    try {
+      const r = await api.dateIdeas(when, wish);
+      if (my !== seq) return;
+      const body = el(html`<div>${(r.ideas || []).map((i) => html`<article class="card" style="margin-bottom:12px" data-idea>
+        <div class="row" style="align-items:baseline"><h3 class="t-head grow" style="margin:0">${i.title}</h3>${i.from_wish ? html`<span class="tag">${ic("heart", "xs")} Vos envies</span>` : ""}</div>
+        <div class="tagrow"><span class="tagc">${i.mood}</span><span class="tagc">${i.duration}</span><span class="tagc">${i.budget}</span></div>
+        <p class="t-sub c2" style="margin:0 0 12px">${i.plan}</p>
+        <button class="btn primary small" data-take>Retenir celle-ci</button></article>`)}
+        <form class="add-row" novalidate style="margin-top:6px"><input class="input" name="wish" maxlength="80" placeholder="Une envie ? ex. plutôt calme" autocomplete="off" enterkeyhint="go"><button class="btn secondary" aria-label="Relancer">${ic("sparkle")}</button></form>
+        <p class="c2 t-note" style="margin:10px 4px 0">Propositions générées par une IA : vérifiez les horaires et les réservations.</p></div>`);
+      body.querySelectorAll("[data-take]").forEach((b, k) => b.onclick = () => { s.close(); onPick(r.ideas[k]); });
+      body.querySelector("form").onsubmit = (e) => { e.preventDefault(); run(e.target.wish.value.trim()); };
+      s.body.replaceChildren(body);
+    } catch (e) {
+      if (my !== seq) return;
+      s.body.innerHTML = `<div class="card" style="text-align:center;padding:24px"><p class="t-head" style="margin:0 0 6px">Pas d'idées pour l'instant</p><p class="c2 t-sub" style="margin:0">${IDEA_ERRORS[e.code] || "Le service ne répond pas. Réessaie dans un instant."}</p></div>`;
+    }
+  }
+  run("");
+  return s;
+}
+
 function upcoming(dow) {
   const d = new Date();
   for (let i = 0; i < 8; i++) { const x = S.addDays(d, i); if (x.getDay() === dow) return x; }
@@ -36,7 +65,7 @@ export function openDateNight(night, defaultDay) {
       <div class="chips">${S.helpers().map((x) => html`<button type="button" class="chip p-t" data-h="${x.id}" aria-pressed="${x.id === n.helper_id}">${x.name}</button>`)}
         <button type="button" class="chip" data-addh>${ic("plus", "xs")} Ajouter</button></div>
       ${canPickup ? html`<label class="row" style="margin-top:16px;gap:12px"><span class="switch"><input type="checkbox" data-pickup ${alsoPickup ? "checked" : ""}><span></span></span><span class="t-sub">Confier aussi la récupération de l'école à ${h.name}</span></label>` : ""}
-      <div class="field" style="margin-top:16px"><label for="dn">Note</label><input class="input" id="dn" maxlength="120" value="${n.note || ""}" placeholder="Restaurant, cinéma" autocomplete="off">${wishes().length ? html`<button type="button" class="btn ghost small" data-wish style="margin-top:6px">${ic("heart", "xs")} Piocher dans nos envies</button>` : ""}</div>
+      <div class="field" style="margin-top:16px"><label for="dn">Note</label><input class="input" id="dn" maxlength="120" value="${n.note || ""}" placeholder="Restaurant, cinéma" autocomplete="off"><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn ghost small" data-ideas>${ic("sparkle", "xs")} Des idées</button>${wishes().length ? html`<button type="button" class="btn ghost small" data-wish>${ic("heart", "xs")} Nos envies</button>` : ""}</div></div>
     </form>`);
     s.body.replaceChildren(body);
     body.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { n.day = b.dataset.d; draw(); });
@@ -45,6 +74,7 @@ export function openDateNight(night, defaultDay) {
     body.querySelector("[data-addh]").onclick = () => openHelperSheet((x) => { n.helper_id = x.id; draw(); });
     body.querySelector("[data-pickup]")?.addEventListener("change", (e) => { alsoPickup = e.target.checked; });
     body.querySelector("[data-wish]")?.addEventListener("click", () => openWishes({ onPick: (w) => { n.note = w.title; draw(); } }));
+    body.querySelector("[data-ideas]").onclick = () => openIdeas({ when: fmt.dateLong(S.parseISO(n.day)), onPick: (i) => { n.note = i.title; draw(); } });
     body.querySelector("#dt").onchange = (e) => (n.time = e.target.value || null);
     body.querySelector("#dn").oninput = (e) => (n.note = e.target.value);
     body.onsubmit = (e) => { e.preventDefault(); save(); };

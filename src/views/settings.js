@@ -1,3 +1,4 @@
+import { shareIcs } from "../ics.js";
 // Réglages : profil, thème, notifications, équilibre, tiers, Guddu, sécurité.
 import { api, DEMO } from "../api.js";
 import * as S from "../store.js";
@@ -62,6 +63,14 @@ export function openSettings() {
         ${o && otherPush && !otherPush.enabled ? html`<p class="t-note c2" style="margin:8px 4px 0">Notifications de ${o.display_name} : pas encore activées.</p>` : ""}
       </section>
       <section>
+        <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Agenda</h3>
+        <div class="list">
+          <button class="li plain" data-ics="me">${ic("week")}<span class="grow">Exporter mes trajets et échéances</span>${ic("share", "sm chev")}</button>
+          <button class="li plain" data-ics="all">${ic("people")}<span class="grow">Exporter tout le foyer</span>${ic("share", "sm chev")}</button>
+        </div>
+        <p class="t-note c2" style="margin:8px 4px 0">Un fichier .ics à ouvrir dans Calendrier. Les événements sont une copie du jour : à refaire après un changement.</p>
+      </section>
+      <section>
         <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Équilibre</h3>
         <div class="card">
           <div class="row"><span class="grow t-sub">Ta part visée des trajets</span><b class="num" data-tv>${myTarget}%</b></div>
@@ -116,6 +125,11 @@ export function openSettings() {
       applyTheme(id, true);
       body.querySelectorAll("[data-theme-id]").forEach((x) => x.setAttribute("aria-checked", x === b));
       await S.write(() => api.update("members", { user_id: S.meId() }, { theme: id }), (D) => { D.members.find((m) => m.user_id === S.meId()).theme = id; });
+    });
+    body.querySelectorAll("[data-ics]").forEach((b) => b.onclick = async () => {
+      const r = await shareIcs(b.dataset.ics);
+      if (!r.count) toast("Rien à exporter pour l'instant");
+      else if (!r.cancelled) toast(`${r.count} événement${r.count > 1 ? "s" : ""} exporté${r.count > 1 ? "s" : ""}`);
     });
     body.querySelector("[data-notif]").onclick = async () => {
       if (notifState() !== "granted") return openNotifSheet();

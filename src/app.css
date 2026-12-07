@@ -669,3 +669,8 @@ html.intro.go .tabbar { animation: rise 640ms var(--ease-spring) 300ms both; }
 .art { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto; }
 .art-wrap { padding: 0; }
 .art-card { padding: 16px; }
+
+/* Avatar avec photo : la couleur choisie reste visible en cadre autour de la photo. */
+.avatar:has(> img), .who .mini:has(> img), .mini-av:has(> img) { padding: 2.5px; }
+.who .mini:has(> img), .mini-av:has(> img) { padding: 1.5px; }
+.avatar > img, .who .mini > img, .mini-av > img { border-radius: 999px; }

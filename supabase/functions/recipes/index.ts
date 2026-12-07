@@ -1,4 +1,4 @@
-// Idées de recettes à partir du frigo et du placard. La clé de l'API Anthropic reste dans app_secrets (anthropic_key).
+// Idées de recettes (frigo et placard) et idées de soirées à deux. La clé de l'API Anthropic reste dans app_secrets (anthropic_key).
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -18,6 +18,39 @@ async function secret(key: string) {
 const str = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const list = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v : []).map((x) => str(x, max)).filter(Boolean).slice(0, n);
 
+const DATE_SYSTEM = "Tu proposes des idées de soirées à deux pour un couple de trentenaires actifs qui vivent en région parisienne et dont l'enfant est gardé. " +
+  "Règles : 5 idées au plus, variées (calme, festive, active, gourmande, à la maison), réalisables en une soirée, avec un fil conducteur concret. " +
+  "Ne jamais inventer un établissement, un spectacle ou un horaire précis : décris un format (ex. bar à cocktails sans réservation, atelier de poterie, film en VO suivi d'un dîner tardif). " +
+  "Si une envie de la liste convient, réutilise-la telle quelle et mets from_wish à true. Ton chaleureux, direct, en français, sans emoji. " +
+  'Réponds uniquement par un objet JSON valide : {"ideas":[{"title":"","mood":"","plan":"","duration":"","budget":"","from_wish":false}]}';
+
+async function dateIdeas(household: string, apiKey: string, body: Record<string, unknown>) {
+  const day = new Date().toISOString().slice(0, 10);
+  const { count } = await admin.from("notif_log").select("key", { count: "exact", head: true }).like("key", `date:${household}:${day}:%`);
+  if ((count ?? 0) >= DAILY_LIMIT) return json({ error: "limit" }, 429);
+  await admin.from("notif_log").insert({ key: `date:${household}:${day}:${crypto.randomUUID()}` });
+  const { data: wishes } = await admin.from("wishes").select("title, kind").eq("household_id", household).is("done_on", null).order("created_at", { ascending: false }).limit(25);
+  const when = str(body.when, 40), wish = str(body.wish, 80);
+  const user = `${when ? `Soirée prévue : ${when}.\n` : ""}${wish ? `Envie du moment : ${wish}.\n` : ""}Envies déjà notées par le couple :\n${(wishes ?? []).map((w) => `- ${w.title} (${w.kind})`).join("\n") || "(aucune)"}\n\nPropose jusqu'à 5 idées.`;
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1600, system: DATE_SYSTEM, messages: [{ role: "user", content: user }] }),
+  });
+  if (!r.ok) { console.error("anthropic", r.status, (await r.text()).slice(0, 300)); return json({ error: "upstream" }, 502); }
+  const out = await r.json();
+  const text: string = (out.content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
+  const m = text.match(/\{[\s\S]*\}/);
+  let parsed: { ideas?: unknown[] } = {};
+  try { parsed = JSON.parse(m ? m[0] : "{}"); } catch { return json({ error: "format" }, 502); }
+  const ideas = (Array.isArray(parsed.ideas) ? parsed.ideas : []).slice(0, 5).map((x) => {
+    const o = x as Record<string, unknown>;
+    return { title: str(o.title, 90), mood: str(o.mood, 30), plan: str(o.plan, 260), duration: str(o.duration, 30), budget: str(o.budget, 30), from_wish: o.from_wish === true };
+  }).filter((x) => x.title && x.plan);
+  if (!ideas.length) return json({ error: "format" }, 502);
+  return json({ ideas });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -32,6 +65,9 @@ Deno.serve(async (req) => {
 
     const apiKey = await secret("anthropic_key");
     if (!apiKey) return json({ error: "no_key" }, 503);
+
+    const mode = body.mode === "date" ? "date" : "recipes";
+    if (mode === "date") return await dateIdeas(me.household_id as string, apiKey, body);
 
     const { data: items } = await admin.from("pantry").select("name, qty, zone, expires_on").eq("household_id", me.household_id).order("zone").limit(120);
     if (!items || items.length < 3) return json({ error: "empty" }, 422);
