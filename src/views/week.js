@@ -67,7 +67,7 @@ export function renderWeek({ fresh } = {}) {
 
   const view = el(html`<main class="screen">
     <header class="head">
-      <div style="min-width:0"><h1 class="t-1" style="white-space:nowrap">${label}</h1><p class="sub c2 t-sub" style="margin:2px 0 0">du ${fmt.date(mon)} au ${fmt.date(S.addDays(mon, 4))}</p></div>
+      <div style="min-width:0"><h1 class="t-1" style="white-space:nowrap"><span class="pastille lg" aria-hidden="true">${ic("week", "sm")}</span>${label}</h1><p class="sub c2 t-sub" style="margin:2px 0 0">du ${fmt.date(mon)} au ${fmt.date(S.addDays(mon, 4))}</p></div>
       <div class="week-nav">
         <button class="icon-btn" data-prev aria-label="Semaine précédente">${ic("left")}</button>
         <button class="icon-btn" data-next aria-label="Semaine suivante">${ic("right")}</button>
@@ -155,7 +155,7 @@ function dayMenu(day) {
     <button class="li plain" data-a="night">${ic("heart")}<span class="grow">Bloquer une soirée à deux</span></button>
     <button class="li plain" data-a="entry">${ic("carnet")}<span class="grow">Ajouter au carnet</span></button>
   </div>`);
-  const s = openSheet({ title: `${fmt.jourCap(d)} ${fmt.date(d)}`, body });
+  const s = openSheet({ className: "u-school", title: `${fmt.jourCap(d)} ${fmt.date(d)}`, body });
   body.querySelector('[data-a="wed"]')?.addEventListener("click", () => { setDay(day, { wednesday_on: !o?.wednesday_on }); s.close(); });
   body.querySelector('[data-a="school"]')?.addEventListener("click", () => { setDay(day, { no_school: !o?.no_school }); s.close(); toast(o?.no_school ? "Jour d'école rétabli" : "Jour marqué sans école"); });
   body.querySelector('[data-a="night"]').onclick = () => { s.close(); setTimeout(() => openDateNight(null, day), 320); };
@@ -168,7 +168,7 @@ function addMenu(mon) {
     <button class="li plain" data-a="entry">${ic("carnet")}<span class="grow">Entrée du carnet</span></button>
     <button class="li plain" data-a="meal">${ic("plate")}<span class="grow">Repas</span></button>
   </div>`);
-  const s = openSheet({ title: "Ajouter", body });
+  const s = openSheet({ className: "u-school", title: "Ajouter", body });
   body.querySelector('[data-a="night"]').onclick = () => { s.close(); setTimeout(() => openDateNight(null, S.iso(S.addDays(mon, 4))), 320); };
   body.querySelector('[data-a="entry"]').onclick = () => { s.close(); setTimeout(() => openNewEntry({}), 320); };
   body.querySelector('[data-a="meal"]').onclick = () => { s.close(); setTimeout(() => openMealSheet(null), 320); };
@@ -197,5 +197,5 @@ export function openBalance() {
     <p class="t-note c2" style="margin-top:4px">Cible ${targetA}/${100 - targetA}${cur.t ? `. Tiers : ${cur.t} créneau${cur.t > 1 ? "x" : ""}` : ""}. Elle se règle dans les réglages.</p>
     <div class="mini-bars">${months.map((m) => { const b = S.balance(m.getFullYear(), m.getMonth()); const t = b.a + b.b; return html`<div class="m"><div class="bb"><span style="background:var(--a);width:${t ? (b.a / t) * 100 : 0}%"></span><span style="background:var(--b);flex:1;${t ? "" : "opacity:0"}"></span></div><span class="t-cap2 c2">${fmt.mois(m).slice(0, 4)}</span></div>`; })}</div>
   </div>`);
-  openSheet({ title: `Équilibre de ${fmt.mois(now)}`, body });
+  openSheet({ className: "u-school", title: `Équilibre de ${fmt.mois(now)}`, body });
 }

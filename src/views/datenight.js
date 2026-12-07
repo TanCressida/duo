@@ -8,7 +8,7 @@ import { artEvening } from "../art.js";
 
 const IDEA_ERRORS = { no_key: "L'assistant n'est pas encore branché.", limit: "Limite de 20 demandes par jour atteinte. Reviens demain." };
 export function openIdeas({ when, onPick }) {
-  const s = openSheet({ title: "Idées de soirée", full: true });
+  const s = openSheet({ className: "u-couple", title: "Idées de soirée", full: true });
   let seq = 0;
   async function run(wish) {
     const my = ++seq;
@@ -52,7 +52,7 @@ export function openDateNight(night, defaultDay) {
   const n = night ? { ...night } : { day: defaultDay || S.iso(upcoming(5)), time: "20:00", helper_id: S.helpers()[0]?.id || null, note: "" };
   const fri = S.iso(upcoming(5)), sat = S.iso(upcoming(6));
   let alsoPickup = false;
-  const s = openSheet({ title: isNew ? "Soirée à deux" : "Votre soirée" });
+  const s = openSheet({ className: "u-couple", title: isNew ? "Soirée à deux" : "Votre soirée" });
   const draw = () => {
     const sd = S.schoolDay(n.day);
     const pickup = S.slotOf(n.day, "soir");

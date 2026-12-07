@@ -22,7 +22,7 @@ export const pick = () => { const l = wishes(); return l.length ? l[Math.floor(M
 
 export function openWishes({ onPick } = {}) {
   let kind = "resto";
-  const s = openSheet({ title: "Nos envies", full: true });
+  const s = openSheet({ className: "u-couple", title: "Nos envies", full: true });
   const draw = () => {
     const list = S.D()?.wishes || [];
     const open = list.filter((w) => !w.done_on);

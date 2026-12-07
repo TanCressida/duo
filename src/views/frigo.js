@@ -65,7 +65,7 @@ function askDate(name, zone, preset = null) {
     const foot = el(html`<div class="stack"><button class="btn primary block" data-ok>Valider</button><button class="btn ghost block" data-none>Sans date</button></div>`);
     let done = false;
     const finish = (v) => { if (done) return; done = true; resolve(v); };
-    const s = openSheet({ title: "Date limite", body, foot, onClose: () => finish(value) });
+    const s = openSheet({ className: "u-cuisine", title: "Date limite", body, foot, onClose: () => finish(value) });
     const dd = body.querySelector("#dd");
     const mark = () => body.querySelectorAll("[data-n]").forEach((b) => b.setAttribute("aria-pressed", isoOf(Number(b.dataset.n)) === value));
     mark();
@@ -102,7 +102,7 @@ async function addPantry(text, zone) {
 async function openScan(files, zone, done) {
   const body = el(html`<div><div data-out><div class="card skeleton" style="margin-bottom:12px"><i></i><i></i><i style="width:60%"></i></div><p class="c2 t-sub" style="text-align:center">Lecture de ${files.length > 1 ? "tes photos" : "ta photo"}…</p></div></div>`);
   const foot = el(html`<div hidden><button class="btn primary block" data-add>Ajouter</button></div>`);
-  const s = openSheet({ title: "Produits lus", body, foot, full: true });
+  const s = openSheet({ className: "u-cuisine", title: "Produits lus", body, foot, full: true });
   const found = [];
   for (const f of files) found.push(...(await scanFile(f)));
   const out = body.querySelector("[data-out]");
@@ -153,7 +153,7 @@ function openItem(it) {
     <div class="seg" data-zone>${ZONES.map((z) => html`<button type="button" data-z="${z.id}" aria-pressed="${z.id === it.zone}">${z.label}</button>`)}</div>
   </form>`);
   const foot = el(html`<div class="stack"><button class="btn primary block" data-save>Enregistrer</button><button class="btn ghost block" data-used>Terminé, à racheter</button><button class="btn ghost danger block" data-del>Retirer du stock</button></div>`);
-  const s = openSheet({ title: "Produit", body, foot });
+  const s = openSheet({ className: "u-cuisine", title: "Produit", body, foot });
   body.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { m.zone = b.dataset.z; body.querySelectorAll("[data-z]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
   const remove = () => S.write(() => api.remove("pantry", { id: it.id }), (D) => { D.pantry = D.pantry.filter((x) => x.id !== it.id); });
   foot.querySelector("[data-save]").onclick = async () => {
@@ -195,7 +195,7 @@ export function openRecipes() {
     <form class="add-row" novalidate style="margin-top:18px"><input class="input" name="wish" maxlength="80" placeholder="Une envie ? ex. plutôt léger" autocomplete="off" enterkeyhint="go" aria-label="Une envie"><button class="btn secondary" aria-label="Relancer">${ic("sparkle")}</button></form>
     <p class="t-note c2" style="margin:10px 4px 0">Propositions générées par une IA à partir de votre stock : vérifiez les dates et les ingrédients avant de cuisiner.</p>
   </div>`);
-  const s = openSheet({ title: "Idées de recettes", body, full: true });
+  const s = openSheet({ className: "u-cuisine", title: "Idées de recettes", body, full: true });
   const out = body.querySelector("[data-out]");
   let seq = 0;
   async function run(wish) {

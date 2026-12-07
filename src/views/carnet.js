@@ -68,7 +68,7 @@ export function renderCarnet() {
   ].filter(([, items]) => items.length);
   const done = L.filter((e) => e.done).slice(0, 30);
   const view = el(html`<main class="screen">
-    <header class="head"><div><h1 class="t-large">Carnet</h1><p class="sub c2 t-sub" style="margin:2px 0 0">Ce que l'école attend de vous</p></div>
+    <header class="head"><div><h1 class="t-large"><span class="pastille lg" aria-hidden="true">${ic("carnet", "sm")}</span>Carnet</h1><p class="sub c2 t-sub" style="margin:2px 0 0">Ce que l'école attend de vous</p></div>
       <button class="icon-btn" data-add aria-label="Ajouter au carnet">${ic("plus")}</button></header>
     <div data-groups></div>
     ${!open.length ? html`<section class="card" style="text-align:center;padding:20px"><div class="art-wrap">${raw(artNotes())}</div><p class="t-head" style="margin:12px 0 6px">Le carnet est vide</p><p class="c2 t-sub" style="margin:0 0 16px">Ajoute ici les mots à signer, les sorties, l'argent à donner et les rendez-vous.</p><button class="btn primary" data-add2>Ajouter</button></section>` : ""}
@@ -131,7 +131,7 @@ export function openEntry(e, isNew = false) {
     <div class="field" style="margin-top:16px"><label for="en">Note</label><textarea class="input" id="en" maxlength="500" placeholder="Pique-nique, tenue de sport">${e.notes || ""}</textarea></div>
   </form>`);
   const foot = el(html`<div class="stack"><button class="btn primary block" data-save>${isNew ? "Ajouter" : "Enregistrer"}</button>${!isNew ? html`<button class="btn ghost danger block" data-del>Supprimer</button>` : ""}</div>`);
-  const s = openSheet({ title: isNew ? "Nouvelle entrée" : KINDS[kind].label, body, foot, focus: isNew ? "#et" : null });
+  const s = openSheet({ className: "u-carnet", title: isNew ? "Nouvelle entrée" : KINDS[kind].label, body, foot, focus: isNew ? "#et" : null });
 
   const refresh = () => {
     body.querySelectorAll("[data-kind]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === kind));

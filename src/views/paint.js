@@ -78,7 +78,7 @@ export function openPaint(monday) {
   const live = root.querySelector("[data-live]");
 
   const sheet = openSheet({
-    title: `Semaine du ${fmt.date(mon)}`, full: true, body: root, className: "paint-sheet",
+    title: `Semaine du ${fmt.date(mon)}`, full: true, body: root, className: "paint-sheet u-school",
     onClose: () => { open = null; off(); },
   });
   sheet.body.style.padding = "0";
@@ -143,7 +143,7 @@ export function openPaint(monday) {
   function chooseWedMode(day, mode) {
     if (mode !== "other") { saveWedMode(day, mode, ""); return; }
     const sd = S.schoolDay(day);
-    const sh = openSheet({ title: "Mercredi, chez quelqu'un ou ailleurs", body: el(html`<form novalidate>
+    const sh = openSheet({ className: "u-school", title: "Mercredi, chez quelqu'un ou ailleurs", body: el(html`<form novalidate>
       <div class="field"><label for="wp">Où ou chez qui ?</label><input class="input" id="wp" maxlength="40" value="${sd.place || ""}" placeholder="ex. chez Mamie, activité sportive" autocomplete="off"></div>
       <p class="t-note c2" style="margin:0 0 16px">Il faudra désigner qui l'emmène et qui va le chercher.</p>
       <button class="btn primary block" type="submit">Enregistrer</button></form>`) });
@@ -227,7 +227,7 @@ export function openPaint(monday) {
     const wed = S.parseISO(day).getDay() === 3;
     let time = (S.slotOf(day, kind)?.time || defaultTime(day, kind)).slice(0, 5);
     const presets = kind === "matin" ? ["08:00", "08:30", "09:00"] : wed ? ["12:00", "17:00", "18:00"] : EVENING;
-    const sh = openSheet({ title: `${fmt.jourCap(S.parseISO(day))} ${S.parseISO(day).getDate()}, ${S.kindLabel(day, kind).toLowerCase()}`, body: el(html`<div></div>`) });
+    const sh = openSheet({ className: "u-school", title: `${fmt.jourCap(S.parseISO(day))} ${S.parseISO(day).getDate()}, ${S.kindLabel(day, kind).toLowerCase()}`, body: el(html`<div></div>`) });
     const draw = () => {
       const slot = S.slotOf(day, kind);
       const cur = snapshot(day, kind).t;

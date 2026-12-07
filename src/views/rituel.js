@@ -27,7 +27,7 @@ export function weekItems(now = new Date()) {
 export const ritualOpen = (now = new Date()) => weekItems(now).items.filter((i) => !i.ok).length;
 
 export function openRituel() {
-  const s = openSheet({ title: "Le point de la semaine", full: true });
+  const s = openSheet({ className: "u-couple", title: "Le point de la semaine", full: true });
   const draw = () => {
     const { nextMon, items } = weekItems();
     const done = items.filter((i) => i.ok).length;

@@ -69,7 +69,7 @@ function kidView(day) {
     <p style="font-size:2rem;line-height:1.25;font-weight:700;margin:0" class="rounded">Le matin, c'est ${label(m)}.</p>
     <p style="font-size:2rem;line-height:1.25;font-weight:700;margin:18px 0 0" class="rounded">Le soir, ${label(s)} ${s ? `à ${fmt.heure(s.time)}` : ""}.</p>
   </div>`);
-  openSheet({ title: `Pour ${S.kidName()}`, body });
+  openSheet({ className: "u-school", title: `Pour ${S.kidName()}`, body });
 }
 
 

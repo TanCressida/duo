@@ -53,7 +53,7 @@ export function openBoxSheet() {
     </div>`)}
   </form>`);
   const foot = el(html`<div><button class="btn primary block" data-save>Enregistrer la box</button></div>`);
-  const s = openSheet({ title: "Box du mois", body, foot, focus: "#p0" });
+  const s = openSheet({ className: "u-cuisine", title: "Box du mois", body, foot, focus: "#p0" });
   body.querySelectorAll("[data-i]").forEach((card) => {
     const p = draft[Number(card.dataset.i)];
     card.querySelectorAll("[data-day]").forEach((b) => b.onclick = () => {
@@ -95,7 +95,7 @@ export function openMealSheet(meal, day) {
     <div class="seg" data-src><button type="button" data-s="hellofresh">HelloFresh</button><button type="button" data-s="maison">Maison</button></div>
   </form>`);
   const foot = el(html`<div class="stack"><button class="btn primary block" data-save>${isNew ? "Ajouter" : "Enregistrer"}</button>${!isNew ? html`<button class="btn ghost danger block" data-del>Supprimer</button>` : ""}</div>`);
-  const s = openSheet({ title: isNew ? "Nouveau repas" : "Repas", body, foot, focus: isNew ? "#mt" : null });
+  const s = openSheet({ className: "u-cuisine", title: isNew ? "Nouveau repas" : "Repas", body, foot, focus: isNew ? "#mt" : null });
   const refresh = () => {
     body.querySelectorAll("[data-day]").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.day || null) === (m.day || null)));
     body.querySelectorAll("[data-c]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.c === "together" ? m.together : !m.together && b.dataset.c === m.cook_id));
@@ -164,7 +164,7 @@ function openHistory() {
   for (const it of old) { const k = it.archived_at.slice(0, 10); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(it); }
   const body = el(html`<div>${byDay.size ? [...byDay.entries()].slice(0, 12).map(([d, items]) => html`<h3 class="t-cap c2 upper" style="margin:16px 4px 8px">${fmt.dateLong(S.parseISO(d))}</h3>
     <div class="chips">${items.map((it) => html`<button class="chip" data-n="${it.name}">${ic("plus", "xs")} ${it.name}</button>`)}</div>`) : html`<p class="c2">Les courses terminées apparaîtront ici. Un tap remet un article dans la liste.</p>`}</div>`);
-  openSheet({ title: "Historique des courses", body });
+  openSheet({ className: "u-cuisine", title: "Historique des courses", body });
   body.querySelectorAll("[data-n]").forEach((b) => b.onclick = () => { addItem(b.dataset.n); b.disabled = true; b.style.opacity = ".4"; toast(`${b.dataset.n} remis dans la liste`); });
 }
 
@@ -172,7 +172,7 @@ function openHistory() {
 export function renderCuisine() {
   const D = S.D();
   const view = el(html`<main class="screen">
-    <header class="head"><div><h1 class="t-large">Cuisine</h1></div>
+    <header class="head"><div><h1 class="t-large"><span class="pastille lg" aria-hidden="true">${ic("cuisine", "sm")}</span>Cuisine</h1></div>
       ${segment === "courses" ? html`<button class="icon-btn" data-hist aria-label="Historique">${ic("history")}</button>` : ""}</header>
     <div class="seg" role="group" aria-label="Section" style="margin-bottom:18px">
       <button data-seg="courses" aria-pressed="${segment === "courses"}">Courses</button>

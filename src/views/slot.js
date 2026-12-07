@@ -25,7 +25,7 @@ export function openSlot(day, kind) {
   const d = S.parseISO(day);
   const sd = S.schoolDay(day);
   const past = new Date(`${day}T${(S.slotOf(day, kind)?.time || defaultTime(day, kind))}:00`) < new Date();
-  const s = openSheet({ title: slotTitle(day, kind) });
+  const s = openSheet({ className: "u-school", title: slotTitle(day, kind) });
   const draw = () => {
     const slot = S.slotOf(day, kind);
     const w = S.who(slot);
