@@ -74,29 +74,33 @@ function kidView(day) {
 
 
 // Univers « À deux » et « Cuisine » : listes groupées, couleur d'accent propre à chaque univers.
-function groupHtml(cls, icon, title, rows) {
-  return html`<section class="grp ${cls}"><h2 class="grp-h">${ic(icon, "sm")}<span>${title}</span></h2><div class="card grp-card">${rows.map((r) => html`<button type="button" class="li grp-row pressable" ${r.attr}>${ic(r.icon)}<span class="grow"><b>${r.title}</b><small>${r.sub}</small></span>${ic("right", "sm chev")}</button>`)}</div></section>`;
+const UNI = { swap: "school", clock: "school", brush: "school", week: "school", people: "school", target: "couple", heart: "couple", box: "cuisine", bell: "other" };
+const uniOf = (icon) => UNI[icon] || "carnet";
+const HEAD = { school: ["school", "École"], couple: ["heart", "À deux"], cuisine: ["plate", "Cuisine"], carnet: ["carnet", "Carnet"] };
+function headHtml(u) { return html`<h2 class="grp-h"><span class="grp-ic">${ic(HEAD[u][0], "sm")}</span><span>${HEAD[u][1]}</span></h2>`; }
+function groupHtml(u, rows, extra = []) {
+  return html`<section class="grp ${u}">${headHtml(u)}${extra}${rows ? html`<div class="card grp-card">${rows.map((r) => html`<button type="button" class="li grp-row pressable" ${r.attr}>${ic(r.icon)}<span class="grow"><b>${r.title}</b><small>${r.sub}</small></span>${ic("right", "sm chev")}</button>`)}</div>` : ""}</section>`;
 }
-function coupleGroup(now) {
+function coupleGroup(now, extra) {
   const D = S.D();
   const sat = S.addDays(now, (6 - now.getDay() + 7) % 7), sun = S.addDays(sat, 1);
   const night = (D.dateNights || []).find((n) => n.day === S.iso(sat) || n.day === S.iso(sun));
   const wishes = (D.wishes || []).filter((w) => !w.done_on);
-  return { sat, night, html: groupHtml("couple", "heart", "À deux", [
+  return { sat, night, html: groupHtml("couple", [
     night
       ? { attr: `data-night="${night.id}"`, icon: "heart", title: `Soirée à deux ${fmt.jour(S.parseISO(night.day))}`, sub: `${night.time ? "à " + fmt.heure(night.time) : "à caler"}${night.note ? ", " + night.note : ""}` }
       : { attr: "data-newnight", icon: "heart", title: "Week-end sans programme", sub: `${fmt.jourC(sat)} ${sat.getDate()} et ${fmt.jourC(sun)} ${sun.getDate()}, prévoir une soirée` },
     { attr: "data-wishes", icon: "sparkle", title: "Nos envies", sub: wishes.length ? `${wishes.length} à tester${wishes[0] ? ", dont « " + wishes[0].title + " »" : ""}` : "Sorties, restos, films à tester ensemble" },
-  ]) };
+  ], extra) };
 }
-function cuisineGroup(todayIso) {
+function cuisineGroup(todayIso, extra) {
   const D = S.D();
   const meal = (D.meals || []).find((m) => m.day === todayIso);
   const toBuy = (D.shopping || []).filter((x) => !x.checked && !x.archived_at).length;
-  return groupHtml("cuisine", "plate", "Cuisine", [
+  return groupHtml("cuisine", [
     { attr: 'data-goto="repas"', icon: "plate", title: meal ? meal.title : "Rien de prévu ce soir", sub: meal ? (meal.cook_id ? `Cuisine : ${S.nameOf(meal.cook_id, { self: "toi" })}` : "Au menu ce soir") : "Choisir un repas" },
     { attr: 'data-goto="courses"', icon: "basket", title: "Courses", sub: toBuy ? `${toBuy} article${toBuy > 1 ? "s" : ""} à acheter` : "Liste vide" },
-  ]);
+  ], extra);
 }
 
 export function renderToday() {
@@ -121,7 +125,8 @@ export function renderToday() {
 
   const me = S.me();
   const tasks = buildTasks(now);
-  const couple = coupleGroup(now);
+  const of = (u) => tasks.filter((t) => t.uni === u);
+  const couple = coupleGroup(now, of("couple"));
   const view = el(html`<main class="screen">
     <div class="aura" style="--next:${auraVar}" aria-hidden="true"></div>
     <header class="head">
@@ -131,26 +136,22 @@ export function renderToday() {
     ${!S.state.online ? html`<div class="banner">${ic("cloudoff", "sm")}<span>Hors ligne : tes modifications ne seront pas enregistrées avant le retour du réseau.</span></div>` : ""}
     ${!isSchool ? html`<div class="banner">${ic(sdToday.type === "vacances" ? "suitcase" : sdToday.wednesday ? "ball" : "flag", "sm")}<span>Pas d'école aujourd'hui${sdToday.label && sdToday.type !== "weekend" ? ` : ${sdToday.label.toLowerCase()}` : ""}.</span></div>` : ""}
     <div class="stack stagger">
+      <section class="grp school">${headHtml("school")}
       ${focusIso ? html`<section class="card today-card" aria-label="${cardTitle}">
-        <div class="row" style="padding:10px 0 2px"><h2 class="t-3" style="flex:1"><span class="uni school">${ic("school", "sm")}École</span>${cardTitle}</h2><button class="btn ghost small" data-kid style="margin-right:-12px">Pour ${S.kidName()} ${ic("right", "xs")}</button></div>
+        <div class="row" style="padding:10px 0 2px"><h2 class="t-3" style="flex:1">${cardTitle}</h2><button class="btn ghost small" data-kid style="margin-right:-12px">Pour ${S.kidName()} ${ic("right", "xs")}</button></div>
         ${S.kindsOf(focusIso).map((k) => lineHtml(focusIso, k))}
         ${eveningHtml(focusIso)}
       </section>` : html`<section class="card"><p class="c2" style="margin:0">Aucun jour d'école à venir dans le calendrier.</p></section>`}
-      ${tasks.slice(0, 3)}
+      ${of("school")}</section>
+      ${of("carnet").length ? html`<section class="grp carnet">${headHtml("carnet")}${of("carnet")}</section>` : ""}
       ${couple.html}
-      ${cuisineGroup(todayIso)}
-      ${!tasks.length ? html`<section class="card art-card">${raw(artDawn())}<p class="t-head" style="margin:10px 0 2px;text-align:center">Tout est calé</p><p class="c2 t-sub" style="margin:0;text-align:center">Rien à traiter pour l'instant.</p></section>` : ""}
-      ${tasks.length > 3 ? html`<button class="btn ghost" data-more>${tasks.length - 3 === 1 ? "Voir la suivante" : `Voir les ${tasks.length - 3} suivantes`}</button>` : ""}
+      ${cuisineGroup(todayIso, of("cuisine"))}
+      ${of("other")}
     </div>
   </main>`);
   view.querySelector("[data-settings]").onclick = openSettings;
   view.querySelector("[data-kid]")?.addEventListener("click", () => kidView(focusIso));
   view.querySelectorAll(".today-line").forEach((b) => b.onclick = () => openSlot(b.dataset.day, b.dataset.kind));
-  view.querySelector("[data-more]")?.addEventListener("click", (e) => {
-    const rest = el(html`<div class="stack">${tasks.slice(3)}</div>`);
-    bindTasks(rest);
-    e.currentTarget.replaceWith(rest);
-  });
   view.querySelectorAll("[data-night]").forEach((b) => b.onclick = () => openDateNight((S.D().dateNights || []).find((n) => n.id === b.dataset.night)));
   view.querySelector("[data-newnight]")?.addEventListener("click", () => openDateNight(null, S.iso(couple.sat)));
   view.querySelector("[data-wishes]")?.addEventListener("click", () => openWishes());
@@ -167,12 +168,14 @@ function task({ icon, title, text, actions = [], key, cls = "" }) {
   handlers[id] = actions;
   const primaryHere = !primaryUsed && actions.length > 0;
   if (primaryHere) primaryUsed = true;
-  return html`<section class="card task ${cls}" data-task="${id}" ${key ? html`data-key="${key}"` : ""}>
+  const card = html`<section class="card task u-${uniOf(icon)} ${cls}" data-task="${id}" ${key ? html`data-key="${key}"` : ""}>
     <span class="kind-ic">${ic(icon, "sm")}</span>
     <div class="grow"><p class="t-head" style="margin:0">${title}</p>${text ? html`<p class="t-sub c2" style="margin:2px 0 0">${text.replace(/\.\.$/, ".")}</p>` : ""}
       ${actions.length ? html`<div class="actions">${actions.map((a, i) => html`<button class="btn small ${i === 0 && primaryHere ? "primary" : "secondary"}" data-a="${i}">${a.label}</button>`)}</div>` : ""}
     </div>
   </section>`;
+  card.uni = uniOf(icon);
+  return card;
 }
 function bindTasks(root) {
   root.querySelectorAll("[data-task]").forEach((card) => {

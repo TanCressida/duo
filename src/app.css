@@ -839,3 +839,9 @@ html:not([data-tab="cuisine"]) .ai-fab { transition: opacity 50ms linear, visibi
 .grp-row + .grp-row::before { content: ""; position: absolute; top: 0; left: 50px; right: 0; height: 1px; background: var(--sep); }
 .grp.couple .grp-card { background: linear-gradient(180deg, color-mix(in oklab, var(--u-couple) 9%, var(--surface)), var(--surface)); }
 .uni { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; font-size: 0.8125rem; font-weight: 700; color: var(--u-school); }
+.grp.school { --u: var(--u-school); } .grp.carnet { --u: var(--u-carnet); }
+.grp > .card + .card, .grp > .grp-card { margin-top: 10px; }
+.grp-ic { width: 22px; height: 22px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in oklab, var(--u) 16%, transparent); }
+.grp-h { font-size: 0.875rem; }
+.card.task.u-school .kind-ic, .card.task.u-couple .kind-ic, .card.task.u-carnet .kind-ic, .card.task.u-cuisine .kind-ic { color: var(--u); }
+.card.task.u-school { --u: var(--u-school); } .card.task.u-couple { --u: var(--u-couple); } .card.task.u-carnet { --u: var(--u-carnet); } .card.task.u-cuisine { --u: var(--u-cuisine); }
