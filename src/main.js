@@ -128,18 +128,33 @@ onChange((why) => {
   }
 });
 
+// Ouverture : le voile se lève une fois le 1er écran posé, après au moins 700 ms de relais.
+function reveal() {
+  const L = document.getElementById("launch");
+  const root = document.documentElement;
+  if (!L) { root.classList.remove("intro"); return; }
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = calm ? 0 : Math.max(0, 700 - performance.now());
+  setTimeout(() => {
+    root.classList.add("go");
+    L.classList.add("go");
+    setTimeout(() => { L.remove(); root.classList.remove("intro", "go"); }, 1600);
+  }, wait);
+}
+
 async function start() {
   state.session = await api.session();
   if (state.session) {
     loadCache();
     if (me()) applyTheme(me().theme);
     show(true);
+    reveal();
     startRealtime();
     try { await sync(); } catch { if (!state.data) app.innerHTML = '<div class="auth"><p class="c2">Connexion impossible. Vérifie le réseau puis rouvre Tandem.</p></div>'; }
     maybeOpenSundayPaint();
     refreshPush();
     try { navigator.storage?.persist?.(); } catch { /* non supporté */ }
-  } else show(true);
+  } else { show(true); reveal(); }
 }
 
 api.onAuth(async (ev, session) => {

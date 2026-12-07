@@ -1,4 +1,6 @@
 // Accueil : qui dépose et qui récupère, puis ce qui demande une action.
+import { avatarOf } from "../avatar.js";
+import { pillHtml } from "../pill.js";
 import * as S from "../store.js";
 import { el, html, ic, fmt, relTime, openSheet } from "../ui.js";
 import { openSlot, answerSwap, slotTitle } from "./slot.js";
@@ -29,7 +31,7 @@ function lineHtml(day, kind) {
   const target = at(day, time);
   const isToday = day === S.iso(new Date());
   const whoHtml = w.kind === "member" || w.kind === "helper"
-    ? html`<span class="who ${w.color}"><span class="mini">${w.initial}</span>${w.name}</span>`
+    ? pillHtml(w)
     : w.kind === "tbd" ? html`<span class="who none">À trouver</span>` : html`<span class="who none">À répartir</span>`;
   return html`<button class="today-line pressable" data-day="${day}" data-kind="${kind}">
     <span class="kind-ic">${ic(kind === "matin" ? "sun" : "moon", "sm")}</span>
@@ -93,7 +95,7 @@ export function renderToday() {
     <div class="aura" style="--next:${auraVar}" aria-hidden="true"></div>
     <header class="head">
       <div><h1 class="t-large">Aujourd'hui</h1><p class="sub c2 t-sub" style="margin:2px 0 0">${fmt.dateLong(now)}</p></div>
-      <button class="avatar av-${S.colorOf(S.meId())}" data-settings aria-label="Réglages">${(me?.display_name || "?").charAt(0)}</button>
+      <button class="avatar av-${S.colorOf(S.meId())}" style="${avatarOf(S.meId()).style}" data-settings aria-label="Réglages">${avatarOf(S.meId()).img ? html`<img src="${avatarOf(S.meId()).img}" alt="">` : (me?.display_name || "?").charAt(0)}</button>
     </header>
     ${!S.state.online ? html`<div class="banner">${ic("cloudoff", "sm")}<span>Hors ligne : tes modifications ne seront pas enregistrées avant le retour du réseau.</span></div>` : ""}
     ${!isSchool ? html`<div class="banner">${ic(sdToday.type === "vacances" ? "suitcase" : sdToday.wednesday ? "ball" : "flag", "sm")}<span>Pas d'école aujourd'hui${sdToday.label && sdToday.type !== "weekend" ? ` : ${sdToday.label.toLowerCase()}` : ""}.</span></div>` : ""}

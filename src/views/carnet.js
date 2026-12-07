@@ -2,6 +2,8 @@
 import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, fmt, openSheet, toast, swipeable, confirmSheet } from "../ui.js";
+import { avatarOf } from "../avatar.js";
+import { pillHtml } from "../pill.js";
 
 export const KINDS = {
   mot: { label: "Mot à signer", icon: "pen" },
@@ -29,7 +31,7 @@ export async function markDone(e, done) {
 
 function entryRow(e) {
   const k = KINDS[e.kind];
-  const ownerPill = e.owner_id ? html`<span class="who ${S.colorOf(e.owner_id)}" style="height:22px"><span class="mini" style="width:16px;height:16px;font-size:9px">${(S.members().find((m) => m.user_id === e.owner_id)?.display_name || "?").charAt(0)}</span>${S.nameOf(e.owner_id)}</span>` : html`<span class="c3">Les deux</span>`;
+  const ownerPill = e.owner_id ? pillHtml(S.who({ member_id: e.owner_id }), "", ";width:16px;height:16px;font-size:9px") : html`<span class="c3">Les deux</span>`;
   const row = el(html`<div class="entry ${e.done ? "done" : ""}" data-id="${e.id}">
     <button class="tick ${e.done ? "on" : ""}" aria-label="${e.done ? "Marquer à faire" : "Marquer fait"}" aria-pressed="${e.done}"><i>${ic("check", "xs")}</i></button>
     <button class="grow" style="text-align:left" data-open><span class="title" style="display:block">${e.title}</span>
@@ -90,6 +92,11 @@ export function renderCarnet() {
   return view;
 }
 
+function ownerChip(userId, label) {
+  const av = avatarOf(userId);
+  return html`<button type="button" class="chip p-${S.colorOf(userId)}" data-o="${userId}"><span class="mini-av" style="${av.style}">${av.img ? html`<img src="${av.img}" alt="">` : av.initial}</span>${label}</button>`;
+}
+
 export function openNewEntry(prefill) { return openEntry({ kind: "mot", owner_id: S.meId(), ...prefill }, true); }
 
 export function openEntry(e, isNew = false) {
@@ -115,10 +122,11 @@ export function openEntry(e, isNew = false) {
     </div>
     <div><p class="label">Qui s'en occupe</p>
       <div class="chips" data-owner>
-        <button type="button" class="chip p-${S.colorOf(S.meId())}" data-o="${S.meId()}">Moi</button>
-        ${o ? html`<button type="button" class="chip p-${S.colorOf(o.user_id)}" data-o="${o.user_id}">${o.display_name}</button>` : ""}
+        ${ownerChip(S.meId(), "Moi")}
+        ${o ? ownerChip(o.user_id, o.display_name) : ""}
         <button type="button" class="chip" data-o="">Les deux</button>
-      </div></div>
+      </div>
+      ${o ? html`<p class="t-note c2" style="margin:8px 4px 0" data-ownerhint></p>` : ""}</div>
     <div class="field" style="margin-top:16px"><label for="en">Note</label><textarea class="input" id="en" maxlength="500" placeholder="Pique-nique, tenue de sport">${e.notes || ""}</textarea></div>
   </form>`);
   const foot = el(html`<div class="stack"><button class="btn primary block" data-save>${isNew ? "Ajouter" : "Enregistrer"}</button>${!isNew ? html`<button class="btn ghost danger block" data-del>Supprimer</button>` : ""}</div>`);
@@ -134,6 +142,8 @@ export function openEntry(e, isNew = false) {
     lbl.textContent = due && !matched ? fmt.dateLong(S.parseISO(due)) : "Choisir";
     lbl.parentElement.classList.toggle("on", !!due && !matched);
     body.querySelectorAll("[data-o]").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.o || null) === owner));
+    const hint = body.querySelector("[data-ownerhint]");
+    if (hint) hint.textContent = o && owner === o.user_id ? `Une notification sera envoyée à ${o.display_name}.` : "";
   };
   body.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { kind = b.dataset.kind; refresh(); });
   body.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { due = b.dataset.d || null; refresh(); });
@@ -153,8 +163,11 @@ export function openEntry(e, isNew = false) {
       notes: body.querySelector("#en").value.trim() || null,
     };
     s.close();
-    if (isNew) await S.write(() => api.insert("liaison", row), (D) => D.liaison.push({ id: "tmp-" + Date.now(), done: false, ...row }));
-    else await S.write(() => api.update("liaison", { id: e.id }, row), (D) => Object.assign(D.liaison.find((x) => x.id === e.id) || {}, row));
+    const toOther = row.owner_id && row.owner_id !== S.meId() && row.owner_id !== e.owner_id;
+    let saved;
+    if (isNew) saved = await S.write(() => api.insert("liaison", row), (D) => D.liaison.push({ id: "tmp-" + Date.now(), done: false, ...row }));
+    else { await S.write(() => api.update("liaison", { id: e.id }, row), (D) => Object.assign(D.liaison.find((x) => x.id === e.id) || {}, row)); saved = [{ id: e.id }]; }
+    if (toOther && saved?.[0]?.id) api.notify({ mode: "entry", entry_id: saved[0].id });
     toast(isNew ? "Ajouté au carnet" : "Enregistré");
   }
   foot.querySelector("[data-save]").onclick = save;

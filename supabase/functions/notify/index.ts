@@ -194,6 +194,19 @@ Deno.serve(async (req) => {
       });
       return json({ sent });
     }
+    if (body.mode === "entry") {
+      // Carnet : une entrée confiée à l'autre membre le prévient.
+      const { data: en } = await admin.from("liaison").select("id, household_id, title, owner_id, kind, due_date").eq("id", String(body.entry_id ?? "")).maybeSingle();
+      if (!en || en.household_id !== meRow.household_id || !en.owner_id || en.owner_id === me) return json({ error: "entry" }, 404);
+      const { data: t } = await admin.from("members").select("notify_swaps").eq("user_id", en.owner_id).single();
+      if (!t?.notify_swaps) return json({ sent: 0 });
+      if (!(await once(`entry:${en.id}:${en.owner_id}:${Math.floor(Date.now() / 600000)}`))) return json({ sent: 0, dup: true });
+      const d = en.due_date ? parseISO(en.due_date) : null;
+      return json({ sent: await pushTo([en.owner_id], {
+        title: `${meRow.display_name} t'a confié une entrée du carnet`,
+        body: `${en.title}${d ? `, pour ${DAYS[d.getDay()]} ${d.getDate()}` : ""}.`, url: "#/carnet", tag: `entry-${en.id}`,
+      }) });
+    }
     if (body.mode === "swap") {
       const { data: s } = await admin.from("swaps").select("*").eq("id", String(body.swap_id ?? "")).single();
       if (!s || s.household_id !== meRow.household_id) return json({ error: "swap" }, 404);

@@ -4,6 +4,8 @@ export const THEMES = [
   { id: "ardoise", name: "Ardoise", bg: "#F4F5F7", s: "#FFFFFF", acc: "#17181D" },
   { id: "sauge", name: "Sauge", bg: "#F1F4F1", s: "#FFFFFF", acc: "#2F6A4F" },
   { id: "sable", name: "Sable", bg: "#F7F3EC", s: "#FFFDF9", acc: "#4A3426" },
+  { id: "cobalt", name: "Cobalt", bg: "linear-gradient(135deg,#0B1236,#3A3FB8)", s: "#121A44", acc: "linear-gradient(90deg,#4F7BFF,#7A5CFF)" },
+  { id: "lagon", name: "Lagon", bg: "linear-gradient(135deg,#D3EEF0,#7FDDD6)", s: "#FFFFFF", acc: "linear-gradient(90deg,#07786F,#0C8FB4)" },
   { id: "minuit", name: "Minuit", bg: "#0B1113", s: "#151D20", acc: "#74C7A5" },
   { id: "graphite", name: "Graphite", bg: "#000000", s: "#121214", acc: "#ECECF1" },
 ];

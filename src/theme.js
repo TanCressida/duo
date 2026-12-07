@@ -5,7 +5,8 @@
   var dark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
   if (t === "auto") t = dark ? "minuit" : "ardoise";
   document.documentElement.dataset.theme = t;
-  var isDark = t === "minuit" || t === "graphite";
+  document.documentElement.classList.add("intro");
+  var isDark = t === "minuit" || t === "graphite" || t === "cobalt";
   // Thème sombre : contenu sous la barre d'état (symboles blancs). Thème clair : barre standard (symboles noirs).
   document.write('<meta name="apple-mobile-web-app-status-bar-style" content="' + (isDark ? "black-translucent" : "default") + '">');
 })();

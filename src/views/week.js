@@ -1,4 +1,5 @@
 // Semaine : consulter, ajuster, lancer la répartition, équilibre du mois.
+import { pillHtml } from "../pill.js";
 import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, fmt, openSheet, toast } from "../ui.js";
@@ -17,7 +18,7 @@ function defaultMonday() {
 function whoPill(slot, day, kind) {
   const w = S.who(slot, { self: "Moi" });
   const pend = S.pendingSwapFor(day, kind);
-  if (w.kind === "member" || w.kind === "helper") return html`<span class="who ${w.color}"><span class="mini">${w.initial}</span>${w.name}${pend ? html` <span class="c3 t-cap2">à confirmer</span>` : ""}</span>`;
+  if (w.kind === "member" || w.kind === "helper") return pillHtml(w, pend ? html` <span class="c3 t-cap2">à confirmer</span>` : "");
   if (w.kind === "tbd") return html`<span class="who none">À trouver</span>`;
   return html`<span class="who none">À répartir</span>`;
 }

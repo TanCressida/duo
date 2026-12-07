@@ -26,14 +26,22 @@
 <link rel="apple-touch-startup-image" href="icons/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="icons/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="icons/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
-<link rel="stylesheet" href="app.css?v=202612071320">
-<script src="theme.js?v=202612071320"></script>
+<link rel="stylesheet" href="app.css?v=202612071529">
+<script src="theme.js?v=202612071529"></script>
 </head>
 <body>
+<div id="launch" aria-hidden="true">
+  <svg class="mark" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F222A"/><stop offset="1" stop-color="#0B0C10"/></linearGradient></defs>
+    <rect width="1024" height="1024" fill="url(#lbg)"/>
+    <line class="c1" x1="258" y1="690" x2="560" y2="388" stroke="#3D6BF0" stroke-width="176" stroke-linecap="round"/>
+    <line class="c2" x1="464" y1="636" x2="766" y2="334" stroke="#F2A93B" stroke-width="176" stroke-linecap="round"/>
+  </svg>
+</div>
 <div id="app" aria-live="off"></div>
 <div id="sheets"></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <noscript>Tandem a besoin de JavaScript.</noscript>
-<script type="module" src="app.js?v=202612071320"></script>
+<script type="module" src="app.js?v=202612071529"></script>
 </body>
 </html>

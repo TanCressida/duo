@@ -6,6 +6,7 @@ import { THEMES, applyTheme } from "../themes.js";
 import { notifState, openNotifSheet } from "./notifs.js";
 import { enablePush, dropPush } from "../push.js";
 import { openHelperSheet } from "./helpers.js";
+import { AV_COLORS, avatarOf, photoToAvatar } from "../avatar.js";
 
 export function openSettings() {
   const s = openSheet({ title: "Réglages", full: true });
@@ -18,12 +19,27 @@ export function openSettings() {
     const ns = notifState();
     const otherPush = S.state.pushStatus.find((p) => p.user_id === o?.user_id);
     const mem = S.members();
+    const mav = avatarOf(S.meId());
     const myIsA = mem[0]?.user_id === S.meId();
     const myTarget = myIsA ? hh.target_a : 100 - hh.target_a;
     const body = el(html`<div>
       <section>
         <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Profil</h3>
-        <div class="list">
+        <div class="card avatar-edit">
+          <div class="row" style="gap:16px;align-items:center">
+            <div class="avatar big av-${S.colorOf(S.meId())}" style="${mav.style}" data-avprev>${mav.img ? html`<img src="${mav.img}" alt="">` : mav.initial}</div>
+            <div class="grow stack" style="gap:6px;align-items:flex-start">
+              <label class="btn secondary small" style="position:relative;overflow:hidden">${ic("camera", "sm")} ${mav.img ? "Changer la photo" : "Ajouter une photo"}<input type="file" accept="image/*" data-photo style="position:absolute;inset:0;opacity:0;font-size:16px;width:100%"></label>
+              ${mav.img ? html`<button class="link" data-photo-rm>Retirer la photo</button>` : ""}
+            </div>
+          </div>
+          <p class="label" style="margin:16px 0 8px">Couleur de fond</p>
+          <div class="swatches" role="radiogroup" aria-label="Couleur de fond de l'avatar">
+            <button class="swatch auto" role="radio" aria-checked="${!me.avatar_color}" data-avc="" aria-label="Couleur du thème"><i></i></button>
+            ${AV_COLORS.map((c) => html`<button class="swatch" role="radio" aria-checked="${me.avatar_color === c.id}" data-avc="${c.id}" aria-label="${c.name}" style="background:${c.bg}"><i></i></button>`)}
+          </div>
+        </div>
+        <div class="list" style="margin-top:12px">
           <label class="li plain"><span class="grow">Prénom</span><input class="input" data-f="display_name" value="${me.display_name}" maxlength="14" style="max-width:55%;min-height:40px;text-align:right;border:0;background:transparent;padding:0"></label>
           <label class="li plain"><span class="grow">${hh.child_name} t'appelle</span><input class="input" data-f="kid_label" value="${me.kid_label || ""}" placeholder="Papa, Maman" maxlength="20" style="max-width:55%;min-height:40px;text-align:right;border:0;background:transparent;padding:0"></label>
           <label class="li plain"><span class="grow">Téléphone</span><input class="input" data-f="phone" type="tel" value="${me.phone || ""}" placeholder="Pour le bouton Appeler" maxlength="20" style="max-width:55%;min-height:40px;text-align:right;border:0;background:transparent;padding:0"></label>
@@ -86,6 +102,15 @@ export function openSettings() {
       await S.write(() => api.update("members", { user_id: S.meId() }, { [f]: v }), (D) => { D.members.find((m) => m.user_id === S.meId())[f] = v; });
       toast("Enregistré");
     }));
+    const saveAvatar = (patch) => S.write(() => api.update("members", { user_id: S.meId() }, patch), (D) => Object.assign(D.members.find((m) => m.user_id === S.meId()), patch)).then(() => draw());
+    body.querySelectorAll("[data-avc]").forEach((b) => b.onclick = () => saveAvatar({ avatar_color: b.dataset.avc || null }));
+    body.querySelector("[data-photo]").onchange = async (ev) => {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      try { await saveAvatar({ avatar_img: await photoToAvatar(f) }); toast("Photo enregistrée"); }
+      catch { toast("Cette photo ne peut pas être lue"); }
+    };
+    body.querySelector("[data-photo-rm]")?.addEventListener("click", () => saveAvatar({ avatar_img: null }));
     body.querySelectorAll("[data-theme-id]").forEach((b) => b.onclick = async () => {
       const id = b.dataset.themeId;
       applyTheme(id, true);
