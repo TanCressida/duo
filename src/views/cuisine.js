@@ -2,6 +2,7 @@
 import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, fmt, openSheet, toast, swipeable, esc } from "../ui.js";
+import { renderFrigo } from "./frigo.js";
 
 let segment = localStorage.getItem("tandem-cuisine") || "courses";
 
@@ -175,6 +176,7 @@ export function renderCuisine() {
       ${segment === "courses" ? html`<button class="icon-btn" data-hist aria-label="Historique">${ic("history")}</button>` : ""}</header>
     <div class="seg" role="group" aria-label="Section" style="margin-bottom:18px">
       <button data-seg="courses" aria-pressed="${segment === "courses"}">Courses</button>
+      <button data-seg="frigo" aria-pressed="${segment === "frigo"}">Frigo</button>
       <button data-seg="repas" aria-pressed="${segment === "repas"}">Repas</button>
     </div>
     <div data-body></div>
@@ -227,6 +229,8 @@ export function renderCuisine() {
       toast("Courses terminées, rangées dans l'historique");
     });
     bodyEl.append(block);
+  } else if (segment === "frigo") {
+    bodyEl.append(renderFrigo());
   } else {
     const days = Array.from({ length: 7 }, (_, i) => S.addDays(new Date(), i));
     const box = D.meals.filter((m) => m.source === "hellofresh" && m.box_month === monthKey(new Date()));

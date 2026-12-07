@@ -8,7 +8,7 @@ export const VAPID_PUBLIC = "BE_bSPsz-QnQcdwkESVuXKHpNAVo4yDiIQbfeSqrAReT42eeN20
 
 export const DEMO = new URLSearchParams(location.search).has("demo");
 
-const TABLES = ["members", "helpers", "slots", "day_overrides", "swaps", "liaison", "meals", "shopping", "date_nights"];
+const TABLES = ["members", "helpers", "slots", "day_overrides", "swaps", "liaison", "meals", "shopping", "date_nights", "pantry"];
 
 /* ---------------- Supabase ---------------- */
 function realBackend() {
@@ -52,9 +52,10 @@ function realBackend() {
     recoveryLink: () => fn("account", { action: "recovery" }, true),
     deleteMe: () => fn("account", { action: "delete_me" }, true),
     notify: (body) => fn("notify", body, true).catch(() => null),
+    recipes: (wish) => fn("recipes", { wish }, true),
     async loadAll() {
       const from = iso(addDays(new Date(), -190));
-      const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights] = await Promise.all([
+      const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry] = await Promise.all([
         sb.from("households").select("*").single().then(must),
         sb.from("members").select("*").order("created_at").then(must),
         sb.from("helpers").select("*").order("created_at").then(must),
@@ -65,8 +66,9 @@ function realBackend() {
         sb.from("meals").select("*").order("created_at", { ascending: false }).limit(200).then(must),
         sb.from("shopping").select("*").order("created_at", { ascending: false }).limit(300).then(must),
         sb.from("date_nights").select("*").order("day").then(must),
+        sb.from("pantry").select("*").order("created_at", { ascending: false }).limit(300).then(must),
       ]);
-      return { household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights };
+      return { household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry };
     },
     subscribe(onChange) {
       const ch = sb.channel("tandem-db");
@@ -134,6 +136,10 @@ function demoBackend() {
       { id: uid(), name: "Pommes", qty: "1 kg", checked: false, added_by: ME, created_at: new Date().toISOString() },
       { id: uid(), name: "Pain de mie", qty: null, checked: true, checked_by: HER, checked_at: new Date().toISOString(), added_by: ME, created_at: new Date().toISOString() },
     ],
+    pantry: [
+      ["Œufs", "6", "frigo", 5], ["Lait demi-écrémé", "1 L", "frigo", 3], ["Courgettes", "2", "frigo", 2], ["Poulet (blancs)", "400 g", "frigo", 1],
+      ["Fromage râpé", null, "frigo", null], ["Pâtes", "1 kg", "placard", null], ["Riz", null, "placard", null], ["Tomates concassées", "2 boîtes", "placard", null], ["Petits pois", null, "congelo", null],
+    ].map(([name, qty, zone, d]) => ({ id: uid(), household_id: HH, name, qty, zone, expires_on: d == null ? null : iso(addDays(today, d)), added_by: ME, created_at: new Date().toISOString() })),
     dateNights: [{ id: uid(), day: iso(addDays(today, 9)), time: "20:00", title: "Dîner au restaurant", helper_id: "h-soeur", note: null }],
   };
   // Semaine passée répartie, semaine en cours à moitié, semaine suivante vide.
@@ -178,6 +184,14 @@ function demoBackend() {
     async activate() { await wait(500); return { email: "sam@example.com" }; },
     async recoveryLink() { await wait(300); return { link: location.origin + location.pathname + "#/activer/demo", display_name: "Sam" }; },
     async notify() { return { sent: 0 }; },
+    async recipes() {
+      await wait(1400);
+      return { recipes: [
+        { title: "Gratin de pâtes aux courgettes", minutes: 30, uses: ["Pâtes", "Courgettes", "Lait demi-écrémé", "Fromage râpé"], missing: [], steps: ["Cuire les pâtes 8 minutes.", "Faire revenir les courgettes en rondelles 6 minutes.", "Mélanger avec le lait et le fromage, gratiner 10 minutes."], tip: "Les courgettes sont à finir cette semaine." },
+        { title: "Poulet à la tomate et riz", minutes: 35, uses: ["Poulet (blancs)", "Tomates concassées", "Riz"], missing: ["Oignon"], steps: ["Dorer le poulet en dés.", "Ajouter les tomates et laisser mijoter 15 minutes.", "Servir avec le riz."], tip: "" },
+        { title: "Omelette garnie", minutes: 15, uses: ["Œufs", "Fromage râpé", "Petits pois"], missing: [], steps: ["Battre 6 œufs.", "Cuire à feu moyen avec les petits pois.", "Parsemer de fromage et plier."], tip: "" },
+      ] };
+    },
     async deleteMe() { await wait(300); },
     async loadAll() { await wait(250); return structuredClone(db); },
     subscribe(cb) { listener = cb; return () => (listener = null); },

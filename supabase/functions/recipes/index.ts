@@ -1,0 +1,87 @@
+// Idées de recettes à partir du frigo et du placard. La clé de l'API Anthropic reste dans app_secrets (anthropic_key).
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const MODEL = "claude-haiku-5-5";
+const DAILY_LIMIT = 20;
+
+async function secret(key: string) {
+  const { data } = await admin.from("app_secrets").select("value").eq("key", key).maybeSingle();
+  return (data?.value as string) || "";
+}
+const str = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+const list = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v : []).map((x) => str(x, max)).filter(Boolean).slice(0, n);
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  let body: Record<string, unknown> = {};
+  try { body = await req.json(); } catch { /* vide */ }
+  try {
+    const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
+    const { data: caller } = await admin.auth.getUser(jwt);
+    if (!caller?.user) return json({ error: "auth" }, 401);
+    const { data: me } = await admin.from("members").select("household_id").eq("user_id", caller.user.id).maybeSingle();
+    if (!me) return json({ error: "auth" }, 401);
+
+    const apiKey = await secret("anthropic_key");
+    if (!apiKey) return json({ error: "no_key" }, 503);
+
+    const { data: items } = await admin.from("pantry").select("name, qty, zone, expires_on").eq("household_id", me.household_id).order("zone").limit(120);
+    if (!items || items.length < 3) return json({ error: "empty" }, 422);
+
+    const day = new Date().toISOString().slice(0, 10);
+    const { count } = await admin.from("notif_log").select("key", { count: "exact", head: true }).like("key", `recipes:${me.household_id}:${day}:%`);
+    if ((count ?? 0) >= DAILY_LIMIT) return json({ error: "limit" }, 429);
+    await admin.from("notif_log").insert({ key: `recipes:${me.household_id}:${day}:${crypto.randomUUID()}` });
+
+    const today = new Date(day + "T12:00:00Z").getTime();
+    const stock = items.map((i) => {
+      let s = `- ${i.name}${i.qty ? ` (${i.qty})` : ""} [${i.zone}]`;
+      if (i.expires_on) {
+        const d = Math.round((new Date(i.expires_on + "T12:00:00Z").getTime() - today) / 864e5);
+        s += d < 0 ? " (date dépassée)" : d <= 3 ? ` (à consommer sous ${d} jour${d > 1 ? "s" : ""})` : "";
+      }
+      return s;
+    }).join("\n");
+    const wish = str(body.wish, 80);
+
+    const system = "Tu es un cuisinier de famille pragmatique. Tu proposes des recettes réalisables avec le stock indiqué. " +
+      "Règles : au plus 5 recettes, classées de la plus complète à celle qui demande le plus d'achats. Priorité aux produits à consommer vite. " +
+      "Tu peux supposer présents : sel, poivre, huile, eau. Tout autre ingrédient absent du stock va dans « missing ». " +
+      "Repas pour 2 adultes et 1 enfant de 7 ans, 40 minutes maximum, étapes courtes et concrètes, en français, sans emoji. " +
+      "Ne jamais inventer un ingrédient en stock. Réponds uniquement par un objet JSON valide, sans texte autour, de la forme : " +
+      '{"recipes":[{"title":"","minutes":0,"uses":[""],"missing":[""],"steps":[""],"tip":""}]}';
+    const user = `Stock actuel :\n${stock}\n${wish ? `\nEnvie du moment : ${wish}\n` : ""}\nPropose jusqu'à 5 recettes.`;
+
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: MODEL, max_tokens: 2200, system, messages: [{ role: "user", content: user }] }),
+    });
+    if (!r.ok) { console.error("anthropic", r.status, (await r.text()).slice(0, 300)); return json({ error: "upstream" }, 502); }
+    const out = await r.json();
+    const text: string = (out.content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
+    const m = text.match(/\{[\s\S]*\}/);
+    let parsed: { recipes?: unknown[] } = {};
+    try { parsed = JSON.parse(m ? m[0] : "{}"); } catch { return json({ error: "format" }, 502); }
+    const recipes = (Array.isArray(parsed.recipes) ? parsed.recipes : []).slice(0, 5).map((x) => {
+      const o = x as Record<string, unknown>;
+      return {
+        title: str(o.title, 90), minutes: Math.max(5, Math.min(90, Number(o.minutes) || 30)),
+        uses: list(o.uses, 12, 50), missing: list(o.missing, 10, 50), steps: list(o.steps, 8, 220), tip: str(o.tip, 160),
+      };
+    }).filter((x) => x.title && x.steps.length);
+    if (!recipes.length) return json({ error: "format" }, 502);
+    return json({ recipes });
+  } catch (e) {
+    console.error(e);
+    return json({ error: "server" }, 500);
+  }
+});

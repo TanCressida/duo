@@ -647,3 +647,20 @@ html.intro.go .tabbar { animation: rise 640ms var(--ease-spring) 300ms both; }
 }
 .chip[aria-pressed="true"] .mini-av { box-shadow: 0 0 0 1.5px rgb(255 255 255 / .9); }
 .chip[aria-pressed="true"] .mini-av:not([style*="background"]) { background: rgb(0 0 0 / .22); color: #fff; }
+
+/* ---------- Frigo et recettes ---------- */
+.ai-btn { margin-top: 16px; background: var(--accent-bg, var(--accent)); gap: 8px; }
+.dlc { font-size: 0.765rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--inset); color: var(--text2); white-space: nowrap; }
+.dlc.soon { background: var(--b-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--b-line); }
+.tagrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.tagc { display: inline-flex; align-items: center; gap: 4px; font-size: 0.765rem; font-weight: 500; padding: 4px 10px; border-radius: 999px; background: var(--inset); color: var(--text2); }
+.tagc.warn { background: var(--b-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--b-line); }
+.recipe summary { cursor: pointer; font-size: 0.882rem; font-weight: 600; color: var(--text2); padding: 6px 0; }
+.recipe .steps { margin: 6px 0 0; padding-left: 20px; font-size: 0.9rem; line-height: 1.45; color: var(--text); }
+.recipe .steps li { margin: 0 0 6px; }
+.rise-in { animation: rise 520ms var(--ease-out) both; }
+.skeleton { display: flex; flex-direction: column; gap: 10px; }
+.skeleton i { display: block; height: 14px; border-radius: 7px; width: 100%; background: linear-gradient(90deg, var(--inset) 25%, color-mix(in oklab, var(--inset) 60%, var(--surface)) 50%, var(--inset) 75%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+.skeleton i:first-child { width: 70%; height: 18px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton i { animation: none; } .rise-in { animation: none; } }
