@@ -7,7 +7,7 @@ import { THEMES, applyTheme } from "../themes.js";
 import { notifState, openNotifSheet } from "./notifs.js";
 import { enablePush, dropPush } from "../push.js";
 import { openHelperSheet } from "./helpers.js";
-import { AV_COLORS, avatarOf, photoToAvatar } from "../avatar.js";
+import { avatarOf, photoToAvatar } from "../avatar.js";
 
 export function openSettings() {
   const s = openSheet({ title: "Réglages", full: true });
@@ -34,11 +34,7 @@ export function openSettings() {
               ${mav.img ? html`<button class="link" data-photo-rm>Retirer la photo</button>` : ""}
             </div>
           </div>
-          <p class="label" style="margin:16px 0 8px">Couleur de fond</p>
-          <div class="swatches" role="radiogroup" aria-label="Couleur de fond de l'avatar">
-            <button class="swatch auto" role="radio" aria-checked="${!me.avatar_color}" data-avc="" aria-label="Couleur du thème"><i></i></button>
-            ${AV_COLORS.map((c) => html`<button class="swatch" role="radio" aria-checked="${me.avatar_color === c.id}" data-avc="${c.id}" aria-label="${c.name}" style="background:${c.bg}"><i></i></button>`)}
-          </div>
+          ${mav.img ? html`<p class="t-note c3" style="margin:12px 0 0">La couleur de fond se règle toute seule d'après ta photo.</p>` : ""}
         </div>
         <div class="list" style="margin-top:12px">
           <label class="li plain"><span class="grow">Prénom</span><input class="input" data-f="display_name" value="${me.display_name}" maxlength="14" style="max-width:55%;min-height:40px;text-align:right;border:0;background:transparent;padding:0"></label>
@@ -112,14 +108,13 @@ export function openSettings() {
       toast("Enregistré");
     }));
     const saveAvatar = (patch) => S.write(() => api.update("members", { user_id: S.meId() }, patch), (D) => Object.assign(D.members.find((m) => m.user_id === S.meId()), patch)).then(() => draw());
-    body.querySelectorAll("[data-avc]").forEach((b) => b.onclick = () => saveAvatar({ avatar_color: b.dataset.avc || null }));
     body.querySelector("[data-photo]").onchange = async (ev) => {
       const f = ev.target.files?.[0];
       if (!f) return;
-      try { await saveAvatar({ avatar_img: await photoToAvatar(f) }); toast("Photo enregistrée"); }
+      try { const p = await photoToAvatar(f); await saveAvatar({ avatar_img: p.img, avatar_color: p.color }); toast("Photo enregistrée"); }
       catch { toast("Cette photo ne peut pas être lue"); }
     };
-    body.querySelector("[data-photo-rm]")?.addEventListener("click", () => saveAvatar({ avatar_img: null }));
+    body.querySelector("[data-photo-rm]")?.addEventListener("click", () => saveAvatar({ avatar_img: null, avatar_color: null }));
     body.querySelectorAll("[data-theme-id]").forEach((b) => b.onclick = async () => {
       const id = b.dataset.themeId;
       applyTheme(id, true);

@@ -2,7 +2,7 @@
 import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, fmt, openSheet, toast, swipeable, esc } from "../ui.js";
-import { renderFrigo } from "./frigo.js";
+import { renderFrigo, openRecipes, pantry } from "./frigo.js";
 
 let segment = localStorage.getItem("tandem-cuisine") || "courses";
 
@@ -188,6 +188,15 @@ export function renderCuisine() {
   view.querySelector("[data-hist]")?.addEventListener("click", openHistory);
   view.querySelector("[data-addmeal]")?.addEventListener("click", () => openMealSheet(null));
   const bodyEl = view.querySelector("[data-body]");
+  const ready = pantry().length >= 3;
+  const fab = el(html`<button class="ai-fab ${ready ? "ready" : ""}" type="button" aria-label="Idées de recettes avec l'IA"><span class="ai-fab-glow" aria-hidden="true"></span>${ic("sparkle", "sm")}<span>Recettes IA</span>${ready ? "" : html`<small>${pantry().length}/3</small>`}</button>`);
+  fab.onclick = () => {
+    if (ready) return openRecipes();
+    if (segment !== "frigo") { segment = "frigo"; localStorage.setItem("tandem-cuisine", segment); document.getElementById("app").replaceChildren(renderCuisine()); }
+    toast("Ajoute au moins 3 produits à ton stock pour lancer les recettes");
+  };
+  document.querySelector(".ai-fab")?.remove();
+  document.body.append(fab);
 
   if (segment === "courses") {
     const live = D.shopping.filter((x) => !x.archived_at);

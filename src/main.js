@@ -2,7 +2,8 @@
 import { api, DEMO } from "./api.js";
 import { state, onChange, sync, loadCache, clearCache, startRealtime, stopRealtime, me, D, liveSwap } from "./store.js";
 import { el, html, ic, closeAllSheets, sheetsOpen, clearToasts } from "./ui.js";
-import { applyTheme } from "./themes.js";
+import { applyTheme, THEMES } from "./themes.js";
+import { ensureAvatarColor } from "./avatar.js";
 import { renderLogin, renderActivation } from "./views/auth.js";
 import { renderToday } from "./views/today.js";
 import { renderWeek } from "./views/week.js";
@@ -112,6 +113,7 @@ function show(force = false) {
     scroller.scrollTop = y;
     if (changed) app.firstElementChild?.classList.add("enter");
   }
+  if (tab.id !== "cuisine") document.querySelector(".ai-fab")?.remove();
   renderTabbar(tab.id);
 }
 
@@ -119,7 +121,7 @@ addEventListener("hashchange", () => show());
 onChange((why) => {
   if (why === "theme") return;
   if (["data", "local", "push"].includes(why)) {
-    if (me()) applyTheme(me().theme);
+    syncTheme();
     show(true);
   }
   if (why === "syncing" || why === "synced" || why === "data" || why === "net") {
@@ -127,6 +129,22 @@ onChange((why) => {
     if (why === "syncing" && state.data) document.body.append(el('<div class="progress-line" aria-hidden="true"></div>'));
   }
 });
+
+// Thème : le choix local (cet appareil) fait foi et est renvoyé vers la base ; sans choix local, la base s'applique.
+let pushingTheme = null;
+function syncTheme() {
+  const m = me();
+  if (!m) return;
+  let local = null;
+  try { local = localStorage.getItem("tandem-theme"); } catch { /* privé */ }
+  if (local && THEMES.some((t) => t.id === local)) {
+    applyTheme(local);
+    if (m.theme !== local && pushingTheme !== local) {
+      pushingTheme = local;
+      api.update("members", { user_id: m.user_id }, { theme: local }).then(() => { m.theme = local; }, () => { pushingTheme = null; });
+    }
+  } else applyTheme(m.theme);
+}
 
 // Ouverture : le voile se lève une fois le 1er écran posé, après au moins 700 ms de relais.
 function reveal() {
@@ -160,11 +178,12 @@ async function boot() {
   state.session = await api.session();
   if (state.session) {
     loadCache();
-    if (me()) applyTheme(me().theme);
+    syncTheme();
     show(true);
     reveal();
     startRealtime();
     try { await sync(); } catch { if (!state.data) app.innerHTML = '<div class="auth"><p class="c2">Connexion impossible. Vérifie le réseau puis rouvre Tandem.</p></div>'; }
+    ensureAvatarColor();
     maybeOpenSundayPaint();
     refreshPush();
     try { navigator.storage?.persist?.(); } catch { /* non supporté */ }
