@@ -1,7 +1,8 @@
 // Cuisine : liste de courses partagée et repas (box HelloFresh du mois, plats maison).
 import { api } from "../api.js";
 import * as S from "../store.js";
-import { el, html, ic, fmt, openSheet, toast, swipeable, esc } from "../ui.js";
+import { el, html, ic, fmt, openSheet, toast, swipeable, esc, raw } from "../ui.js";
+import { artBasket, artTable } from "../art.js";
 import { renderFrigo, openRecipes, pantry } from "./frigo.js";
 
 let segment = localStorage.getItem("tandem-cuisine") || "courses";
@@ -163,7 +164,7 @@ function openHistory() {
   const byDay = new Map();
   for (const it of old) { const k = it.archived_at.slice(0, 10); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(it); }
   const body = el(html`<div>${byDay.size ? [...byDay.entries()].slice(0, 12).map(([d, items]) => html`<h3 class="t-cap c2 upper" style="margin:16px 4px 8px">${fmt.dateLong(S.parseISO(d))}</h3>
-    <div class="chips">${items.map((it) => html`<button class="chip" data-n="${it.name}">${ic("plus", "xs")} ${it.name}</button>`)}</div>`) : html`<p class="c2">Les courses terminées apparaîtront ici. Un tap remet un article dans la liste.</p>`}</div>`);
+    <div class="chips">${items.map((it) => html`<button class="chip" data-n="${it.name}">${ic("plus", "xs")} ${it.name}</button>`)}</div>`) : html`<div style="text-align:center;padding:8px 0 4px"><div class="art-wrap">${raw(artBasket())}</div><p class="c2" style="margin:12px 0 0">Les courses terminées apparaîtront ici. Un tap remet un article dans la liste.</p></div>`}</div>`);
   openSheet({ className: "u-cuisine", title: "Historique des courses", body });
   body.querySelectorAll("[data-n]").forEach((b) => b.onclick = () => { addItem(b.dataset.n); b.disabled = true; b.style.opacity = ".4"; toast(`${b.dataset.n} remis dans la liste`); });
 }
@@ -195,7 +196,7 @@ export function renderCuisine() {
     const block = el(html`<div>
       <form class="add-row" novalidate><input class="input" name="item" placeholder="Ajouter un article, ex. 2 lait" autocomplete="off" enterkeyhint="enter" aria-label="Ajouter un article"><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button></form>
       <div class="suggest" data-sug></div>
-      ${todo.length ? html`<h2 class="section-title t-cap c2 upper">À acheter <span>${todo.length}</span></h2>` : html`<section class="card" style="text-align:center;margin-top:16px;padding:24px"><p class="t-head" style="margin:0 0 4px">La liste est vide</p><p class="c2 t-sub" style="margin:0">Tape un article, il apparaît chez vous deux.</p></section>`}
+      ${todo.length ? html`<h2 class="section-title t-cap c2 upper">À acheter <span>${todo.length}</span></h2>` : html`<section class="card" style="text-align:center;margin-top:16px;padding:20px"><div class="art-wrap">${raw(artBasket())}</div><p class="t-head" style="margin:12px 0 4px">La liste est vide</p><p class="c2 t-sub" style="margin:0">Tape un article, il apparaît chez vous deux.</p></section>`}
       <div class="list" data-todo ${todo.length ? "" : "hidden"}></div>
       ${cart.length ? html`<h2 class="section-title t-cap c2 upper">Dans le panier <span>${cart.length}</span></h2><div class="list" data-cart></div>
         <button class="btn secondary block" data-finish style="margin-top:14px">${ic("basket", "sm")} Terminer les courses</button>` : ""}
@@ -244,7 +245,7 @@ export function renderCuisine() {
       })}</div>
       <h2 class="section-title t-cap c2 upper">Box du mois <button class="link t-sub" data-box style="text-transform:none;letter-spacing:0">${box.length ? "Ajouter" : "Saisir"}</button></h2>
       ${box.length ? html`<div class="list">${box.map((m) => html`<button class="li" data-meal="${m.id}">${ic("box")}<span class="grow"><span class="ellipsis" style="display:block;font-weight:500">${m.title}</span><span class="t-note c2">${m.day ? `${fmt.jourC(S.parseISO(m.day))} ${fmt.date(S.parseISO(m.day))} · ${cookLabel(m)}` : "À placer sur un soir"}</span></span>${ic("right", "sm chev")}</button>`)}</div>`
-        : html`<section class="card"><p class="c2 t-sub" style="margin:0">Les 2 plats HelloFresh du mois arrivent le 1er dimanche. Une carte te le rappellera sur l'accueil.</p></section>`}
+        : html`<section class="card" style="text-align:center;padding:18px"><div class="art-wrap">${raw(artTable())}</div><p class="c2 t-sub" style="margin:12px 0 0">Les 2 plats HelloFresh du mois arrivent le 1er dimanche. Une carte te le rappellera sur l'accueil.</p></section>`}
     </div>`);
     block.querySelectorAll("[data-meal]").forEach((b) => b.onclick = () => openMealSheet(D.meals.find((m) => m.id === b.dataset.meal)));
     block.querySelectorAll(".li[data-day]:not([data-meal])").forEach((b) => b.onclick = () => openMealSheet(null, b.dataset.day));

@@ -947,3 +947,7 @@ input[type="range"] { min-height: 44px; }
 .grp-n { margin-left: auto; font-size: .75rem; font-weight: 600; color: var(--text2); background: var(--surface); border-radius: 999px; padding: 2px 9px; }
 .search-field .input:focus-visible { outline: none; }
 .search-field:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+
+/* Les illustrations prennent la couleur de l'univers dans lequel elles s'affichent. */
+:is(.u-school, .u-couple, .u-cuisine, .u-carnet) .art { --accent: var(--u); }
+.art-wrap .art { max-width: 280px; }

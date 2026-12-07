@@ -39,3 +39,34 @@ export const artWishes = () => wrap(`
   <rect width="240" height="120" rx="22" fill="url(#aw)"/>
   <path d="M120 98s-34-19-34-44a17 17 0 0 1 34-6 17 17 0 0 1 34 6c0 25-34 44-34 44z" fill="var(--accent)" opacity=".9"/>
   <path d="M40 40l4 8 8 4-8 4-4 8-4-8-8-4 8-4zM196 70l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="var(--accent)"/>`, "Un cœur et des étoiles");
+
+// Panier de courses vide : panier, feuille et pomme.
+export const artBasket = () => wrap(`
+  <rect width="240" height="120" rx="22" fill="var(--inset)"/>
+  <path d="M78 54h84l-9 46a8 8 0 0 1-8 6H95a8 8 0 0 1-8-6z" fill="var(--accent)" opacity=".85"/>
+  <path d="M96 54c0-18 10-30 24-30s24 12 24 30" fill="none" stroke="var(--text)" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"/>
+  <path d="M100 66v28M120 66v28M140 66v28" stroke="var(--surface)" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="188" cy="86" r="12" fill="var(--accent)" opacity=".5"/><path d="M188 74c0-5 2-8 6-9" stroke="var(--text)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M40 78c8-14 20-14 26 0-10 4-20 4-26 0z" fill="var(--accent)" opacity=".4"/>
+  <circle cx="206" cy="38" r="3" fill="var(--accent)"/><circle cx="34" cy="36" r="2.4" fill="var(--accent)"/>`, "Un panier de courses vide");
+
+// Chemin de l'école : maison, chemin, école et soleil.
+export const artSchool = () => wrap(`
+  <defs><linearGradient id="as" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".2"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+  <rect width="240" height="120" rx="22" fill="url(#as)"/>
+  <circle cx="198" cy="28" r="12" fill="var(--accent)" opacity=".85"/>
+  <path d="M0 98c50-8 100-4 140-2s70 2 100-4v28H0z" fill="var(--surface)"/>
+  <path d="M40 104c30-10 60-8 90-14s50-4 74-2" fill="none" stroke="var(--accent)" stroke-opacity=".5" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <path d="M24 86V62l18-14 18 14v24z" fill="var(--accent)" opacity=".8"/><rect x="36" y="70" width="12" height="16" rx="2" fill="var(--surface)"/>
+  <path d="M168 88V56h40v32z" fill="var(--accent)" opacity=".55"/><path d="M164 56l24-16 24 16z" fill="var(--accent)" opacity=".9"/>
+  <rect x="182" y="68" width="12" height="20" rx="2" fill="var(--surface)"/><path d="M188 40v-10l8 3-8 3" fill="var(--text)" opacity=".8"/>
+  <g fill="var(--text)"><circle cx="100" cy="82" r="4"/><path d="M95 98c0-10 2-15 5-15s5 5 5 15z"/><circle cx="116" cy="86" r="3.2"/><path d="M112 98c0-8 2-12 4-12s4 4 4 12z"/></g>`, "Un chemin entre la maison et l'école");
+
+// Table dressée pour deux, vue de dessus : le bandeau de la cuisine.
+export const artTable = () => wrap(`
+  <rect width="240" height="120" rx="22" fill="var(--inset)"/>
+  <circle cx="86" cy="62" r="34" fill="var(--surface)" stroke="var(--text)" stroke-opacity=".6" stroke-width="2"/><circle cx="86" cy="62" r="20" fill="var(--accent)" opacity=".35"/>
+  <circle cx="160" cy="62" r="34" fill="var(--surface)" stroke="var(--text)" stroke-opacity=".6" stroke-width="2"/><circle cx="160" cy="62" r="20" fill="var(--accent)" opacity=".35"/>
+  <path d="M38 36v52M32 36v14a6 6 0 0 0 12 0V36" stroke="var(--text)" stroke-opacity=".7" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M206 36c-7 8-7 22 0 28v24" stroke="var(--text)" stroke-opacity=".7" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M112 30c8 4 14 10 14 22" stroke="var(--accent)" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M122 98c-2-10 4-16 10-18-1 8-4 14-10 18z" fill="var(--accent)" opacity=".7"/>`, "Une table dressée pour deux");

@@ -39,7 +39,7 @@ setZone("A"); assert.ok(hol("2027-02-24")); assert.ok(!hol("2027-02-10"));
 setZone("B"); assert.ok(hol("2027-02-24")); assert.ok(!hol("2027-02-10")); assert.ok(hol("2027-03-03"));
 setZone("C"); assert.ok(hol("2027-02-10")); assert.ok(!hol("2027-02-24"));
 assert.ok(hol("2027-05-07")); // pont de l'Ascension 2027
-assert.equal(dayInfo("2027-04-05")?.type, "ferie"); // lundi de Pâques 2027
+assert.equal(dayInfo("2027-03-29")?.type, "ferie"); // lundi de Pâques 2027
 // Jour d'école forcé malgré les vacances : le rappel redevient possible
 const noel2 = [{ day: "2026-12-21", kind: "matin", member_id: "u1", time: "08:30" }];
 assert.equal(dueTrips({ slots: noel2, prefs, onDays: new Set(["2026-12-21"]), now: { date: "2026-12-20", hour: 20, minute: 1 } }).length, 1);

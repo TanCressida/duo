@@ -104,6 +104,7 @@ function cuisineGroup(todayIso, extra) {
   ], extra);
 }
 
+const inDays = (d) => { const n = Math.round((S.parseISO(S.iso(d)) - S.parseISO(S.iso(new Date()))) / 864e5); return n <= 0 ? "aujourd'hui" : n === 1 ? "demain" : `dans ${n} jours`; };
 export function renderToday() {
   const now = new Date();
   const todayIso = S.iso(now);
@@ -235,7 +236,7 @@ function buildTasks(now) {
     const k = KINDS[e.kind];
     const d = S.parseISO(e.due_date);
     const late = e.due_date < S.iso(now);
-    out.push(task({ icon: k.icon, title: e.title, text: `${k.label}, ${late ? "en retard depuis " : ""}${e.due_date === S.iso(now) ? "aujourd'hui" : e.due_date === S.iso(S.addDays(now, 1)) ? "demain" : fmt.dateLong(d)}${e.amount_cents ? `, ${fmt.euros(e.amount_cents)}` : ""}${e.owner_id ? `, pour ${S.nameOf(e.owner_id, { self: "toi" })}` : ""}.`, actions: [{ label: "Fait", run: async () => { const { markDone } = await import("./carnet.js"); markDone(e, true); } }, { label: "Ouvrir", run: () => openEntry(e) }] }));
+    out.push(task({ icon: k.icon, title: e.title, text: `${k.label}, ${late ? "en retard depuis " : ""}${e.due_date === S.iso(now) ? "aujourd'hui" : e.due_date === S.iso(S.addDays(now, 1)) ? "demain" : `${fmt.dateLong(d)}, ${inDays(d)}`}${e.amount_cents ? `, ${fmt.euros(e.amount_cents)}` : ""}${e.owner_id ? `, pour ${S.nameOf(e.owner_id, { self: "toi" })}` : ""}.`, actions: [{ label: "Fait", run: async () => { const { markDone } = await import("./carnet.js"); markDone(e, true); } }, { label: "Ouvrir", run: () => openEntry(e) }] }));
   }
   // 6. Soirées à deux dans les 7 jours.
   for (const n of D.dateNights.filter((x) => x.day >= S.iso(now) && soon(x.day, 7))) {

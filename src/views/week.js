@@ -3,7 +3,8 @@ import { pillHtml } from "../pill.js";
 import { avatarOf } from "../avatar.js";
 import { api } from "../api.js";
 import * as S from "../store.js";
-import { el, html, ic, fmt, openSheet, toast } from "../ui.js";
+import { el, html, ic, fmt, openSheet, toast, raw } from "../ui.js";
+import { artSchool } from "../art.js";
 import { openSlot } from "./slot.js";
 import { openPaint, segGradient } from "./paint.js";
 import { KINDS, openEntry, openNewEntry } from "./carnet.js";
@@ -81,7 +82,7 @@ export function renderWeek({ fresh } = {}) {
           <p class="t-note c2" style="margin:2px 0 0">${st.complete ? "Chaque trajet a quelqu'un." : "Deux minutes à deux, au pinceau."}</p></div>
           <button class="btn ${st.complete ? "secondary" : "primary"} small" data-paint>${st.complete ? "Modifier" : "Répartir"}</button></div>
         <div class="segbar ${st.complete ? "done" : ""}" aria-hidden="true">${st.segs.map((c) => html`<i class="${c}"></i>`)}<span class="cont" style="background:${segGradient(st)}"></span></div>
-      </section>` : S.holidayInWeek(mon) ? "" : html`<section class="card"><p class="t-head" style="margin:0">Pas d'école cette semaine</p><p class="t-note c2" style="margin:2px 0 0">Aucun trajet à prévoir.</p></section>`}
+      </section>` : S.holidayInWeek(mon) ? "" : html`<section class="card" style="text-align:center;padding:20px"><div class="art-wrap">${raw(artSchool())}</div><p class="t-head" style="margin:12px 0 0">Pas d'école cette semaine</p><p class="t-note c2" style="margin:2px 0 0">Aucun trajet à prévoir.</p></section>`}
       ${[0, 1, 2, 3, 4].map((i) => dayCard(S.addDays(mon, i)))}
       <section class="card day-card">
         <div class="dh"><b>Week-end</b><span class="t-note c2">${sat.getDate()} et ${sun.getDate()}</span></div>
