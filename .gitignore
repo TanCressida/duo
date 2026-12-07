@@ -1,0 +1,5 @@
+node_modules/
+secrets/
+test-results/
+*.log
+design/

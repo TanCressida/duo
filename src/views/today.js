@@ -1,0 +1,200 @@
+// Accueil : qui dépose et qui récupère, puis ce qui demande une action.
+import * as S from "../store.js";
+import { el, html, ic, fmt, relTime, openSheet } from "../ui.js";
+import { openSlot, answerSwap, slotTitle } from "./slot.js";
+import { openPaint, segGradient } from "./paint.js";
+import { openSettings } from "./settings.js";
+import { KINDS, openEntry } from "./carnet.js";
+import { openBoxSheet, boxCardVisible } from "./cuisine.js";
+import { openDateNight } from "./datenight.js";
+import { notifState, openNotifSheet } from "./notifs.js";
+
+const at = (day, time) => new Date(`${day}T${time}:00`);
+
+// Prochain jour d'école à partir de d (inclus)
+function nextSchoolDay(from) {
+  for (let i = 0; i < 120; i++) {
+    const d = S.addDays(from, i);
+    const sd = S.schoolDay(S.iso(d));
+    if (sd.school || (sd.wednesday && sd.on)) return d;
+  }
+  return null;
+}
+
+function lineHtml(day, kind) {
+  const slot = S.slotOf(day, kind);
+  const w = S.who(slot, { self: "Toi" });
+  const time = slot?.time || (kind === "matin" ? "08:30" : "16:30");
+  const pend = S.pendingSwapFor(day, kind);
+  const target = at(day, time);
+  const isToday = day === S.iso(new Date());
+  const whoHtml = w.kind === "member" || w.kind === "helper"
+    ? html`<span class="who ${w.color}"><span class="mini">${w.initial}</span>${w.name}</span>`
+    : w.kind === "tbd" ? html`<span class="who none">À trouver</span>` : html`<span class="who none">Personne</span>`;
+  return html`<button class="today-line pressable" data-day="${day}" data-kind="${kind}">
+    <span class="kind-ic">${ic(kind === "matin" ? "sun" : "moon", "sm")}</span>
+    <span class="lbl"><b class="rounded num">${kind === "matin" ? "Dépôt" : "Récupération"} ${fmt.heure(time)}</b>
+      <span class="t-note c2">${pend ? `En attente de ${S.nameOf(pend.to_user, { self: "toi" })}` : isToday ? relTime(target) : ""}</span></span>
+    ${whoHtml}
+  </button>`;
+}
+
+function eveningHtml(day) {
+  const meal = (S.D().meals || []).find((m) => m.day === day);
+  const night = (S.D().dateNights || []).find((n) => n.day === day);
+  if (!meal && !night) return "";
+  return html`<div class="day-extra" style="border-top:1px solid var(--sep);padding:12px 0 6px">
+    ${ic("plate", "sm")}<span style="flex:1">${meal ? html`${meal.title}${meal.cook_id ? html` <span class="c3">· ${S.nameOf(meal.cook_id, { self: "toi" })}</span>` : ""}` : "Ce soir"}</span>
+    ${night ? html`<span class="tag">${ic("heart", "xs")} Soirée à deux</span>` : ""}
+  </div>`;
+}
+
+function kidView(day) {
+  const d = S.parseISO(day);
+  const label = (slot) => {
+    const w = S.who(slot);
+    if (w.kind === "member") return S.members().find((m) => m.user_id === w.id)?.kid_label || w.name;
+    if (w.kind === "helper") return w.name;
+    return "on ne sait pas encore";
+  };
+  const m = S.slotOf(day, "matin"), s = S.slotOf(day, "soir");
+  const today = day === S.iso(new Date());
+  const body = el(html`<div style="padding:12px 4px 24px">
+    <p class="t-head c2" style="margin:0 0 18px">${today ? "Aujourd'hui" : fmt.dateLong(d)}</p>
+    <p style="font-size:2rem;line-height:1.25;font-weight:700;margin:0" class="rounded">Le matin, c'est ${label(m)}.</p>
+    <p style="font-size:2rem;line-height:1.25;font-weight:700;margin:18px 0 0" class="rounded">Le soir, ${label(s)} ${s ? `à ${fmt.heure(s.time)}` : ""}.</p>
+  </div>`);
+  openSheet({ title: `Pour ${S.kidName()}`, body });
+}
+
+export function renderToday() {
+  const now = new Date();
+  const todayIso = S.iso(now);
+  const sdToday = S.schoolDay(todayIso);
+  const isSchool = sdToday.school || (sdToday.wednesday && sdToday.on);
+  // Après le dernier créneau du jour, la carte bascule sur le prochain jour d'école.
+  let focusDay = now;
+  if (isSchool) {
+    const last = S.slotOf(todayIso, "soir")?.time || "18:30";
+    if (at(todayIso, last) < now) focusDay = nextSchoolDay(S.addDays(now, 1));
+  } else focusDay = nextSchoolDay(now);
+  const focusIso = focusDay ? S.iso(focusDay) : null;
+  const tomorrow = S.iso(S.addDays(now, 1));
+  const cardTitle = !focusIso ? "" : focusIso === todayIso ? "Trajets du jour" : focusIso === tomorrow ? "Demain" : fmt.dateLong(focusDay).replace(/^./, (c) => c.toUpperCase());
+
+  // Couleur de l'aura : la personne du prochain trajet.
+  let next = null;
+  if (focusIso) for (const k of ["matin", "soir"]) { const s = S.slotOf(focusIso, k); if (s && at(focusIso, s.time) > now) { next = S.who(s); break; } }
+  const auraVar = next?.color ? `var(--${next.color})` : "var(--accent)";
+
+  const me = S.me();
+  const tasks = buildTasks(now);
+  const view = el(html`<main class="screen">
+    <div class="aura" style="--next:${auraVar}" aria-hidden="true"></div>
+    <header class="head">
+      <div><h1 class="t-large">Aujourd'hui</h1><p class="sub c2 t-sub" style="margin:2px 0 0">${fmt.dateLong(now)}</p></div>
+      <button class="avatar av-${S.colorOf(S.meId())}" data-settings aria-label="Réglages">${(me?.display_name || "?").charAt(0)}</button>
+    </header>
+    ${!S.state.online ? html`<div class="banner">${ic("cloudoff", "sm")}<span>Hors ligne. Tes modifications partiront au retour du réseau.</span></div>` : ""}
+    ${!isSchool ? html`<div class="banner">${ic(sdToday.type === "vacances" ? "suitcase" : sdToday.wednesday ? "ball" : "flag", "sm")}<span>Pas d'école aujourd'hui${sdToday.label && sdToday.type !== "weekend" ? ` : ${sdToday.label.toLowerCase()}` : ""}.</span></div>` : ""}
+    <div class="stack stagger">
+      ${focusIso ? html`<section class="card today-card" aria-label="${cardTitle}">
+        <button class="row" data-kid style="width:100%;padding:10px 0 2px;text-align:left"><h2 class="t-3" style="flex:1">${cardTitle}</h2><span class="t-note c3">Vue ${S.kidName()}</span></button>
+        ${lineHtml(focusIso, "matin")}
+        ${lineHtml(focusIso, "soir")}
+        ${eveningHtml(focusIso)}
+      </section>` : html`<section class="card"><p class="c2" style="margin:0">Aucun jour d'école à venir dans le calendrier.</p></section>`}
+      ${tasks.slice(0, 3)}
+      ${tasks.length > 3 ? html`<button class="btn ghost" data-more>${tasks.length - 3 === 1 ? "Voir la suivante" : `Voir les ${tasks.length - 3} suivantes`}</button>` : ""}
+    </div>
+  </main>`);
+  view.querySelector("[data-settings]").onclick = openSettings;
+  view.querySelector("[data-kid]")?.addEventListener("click", () => kidView(focusIso));
+  view.querySelectorAll(".today-line").forEach((b) => b.onclick = () => openSlot(b.dataset.day, b.dataset.kind));
+  view.querySelector("[data-more]")?.addEventListener("click", (e) => {
+    const rest = el(html`<div class="stack">${tasks.slice(3)}</div>`);
+    bindTasks(rest);
+    e.currentTarget.replaceWith(rest);
+  });
+  bindTasks(view);
+  return view;
+}
+
+/* ---------- Cartes « À traiter » ---------- */
+let handlers = {};
+function task({ icon, title, text, actions = [], key }) {
+  const id = Math.random().toString(36).slice(2);
+  handlers[id] = actions;
+  return html`<section class="card task" data-task="${id}" ${key ? html`data-key="${key}"` : ""}>
+    <span class="kind-ic">${ic(icon, "sm")}</span>
+    <div class="grow"><p class="t-head" style="margin:0">${title}</p>${text ? html`<p class="t-sub c2" style="margin:2px 0 0">${text.replace(/\.\.$/, ".")}</p>` : ""}
+      ${actions.length ? html`<div class="actions">${actions.map((a, i) => html`<button class="btn small ${i === 0 ? "primary" : "secondary"}" data-a="${i}">${a.label}</button>`)}</div>` : ""}
+    </div>
+  </section>`;
+}
+function bindTasks(root) {
+  root.querySelectorAll("[data-task]").forEach((card) => {
+    const acts = handlers[card.dataset.task] || [];
+    card.querySelectorAll("[data-a]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); acts[Number(b.dataset.a)].run(card); });
+  });
+}
+
+function buildTasks(now) {
+  handlers = {};
+  const out = [];
+  const D = S.D();
+  const me = S.meId();
+  // 1. Créneaux confiés à moi, à confirmer.
+  for (const sw of D.swaps.filter((s) => s.status === "pending" && s.to_user === me)) {
+    const d = S.parseISO(sw.day);
+    out.push(task({
+      icon: "swap",
+      title: `${S.nameOf(sw.from_user)} te confie ${fmt.jour(d)} ${sw.kind === "matin" ? "matin" : "soir"}${sw.time ? " à " + fmt.heure(sw.time) : ""}`,
+      text: sw.message ? `« ${sw.message} »` : "Confirme pour qu'il ou elle sache que c'est pris.",
+      actions: [{ label: "Vu, je m'en occupe", run: () => answerSwap(sw, true) }, { label: "Je ne peux pas", run: () => answerSwap(sw, false) }],
+    }));
+  }
+  // 2. Mes demandes en attente.
+  for (const sw of D.swaps.filter((s) => s.status === "pending" && s.from_user === me)) {
+    out.push(task({ icon: "clock", title: `En attente de ${S.nameOf(sw.to_user)}`, text: `${slotTitle(sw.day, sw.kind)}. Tu restes en charge tant que ce n'est pas confirmé.`, actions: [{ label: "Voir", run: () => openSlot(sw.day, sw.kind) }] }));
+  }
+  // 3. Semaine à répartir : la semaine en cours si incomplète, la suivante à partir du jeudi.
+  const thisMon = S.mondayOf(now);
+  const nextMon = S.addDays(thisMon, 7);
+  const cur = S.weekStatus(thisMon);
+  const remainingThisWeek = cur.school.filter((d) => d >= S.iso(now));
+  const curMissing = remainingThisWeek.reduce((n, d) => n + ["matin", "soir"].filter((k) => { const w = S.who(S.slotOf(d, k)); return !(w.kind === "member" || w.kind === "helper"); }).length, 0);
+  if (curMissing) out.push(task({ icon: "brush", title: "Cette semaine n'est pas complète", text: `Il reste ${curMissing} créneau${curMissing > 1 ? "x" : ""} sans personne.`, actions: [{ label: "Répartir", run: () => openPaint(thisMon) }] }));
+  const wd = now.getDay();
+  if (wd === 0 || wd >= 4) {
+    const nx = S.weekStatus(nextMon);
+    if (nx.total && !nx.complete) out.push(task({ icon: "week", title: `La semaine du ${fmt.date(nextMon)} n'est pas encore répartie`, text: `Il reste ${nx.total - nx.filled} créneau${nx.total - nx.filled > 1 ? "x" : ""}.`, actions: [{ label: "Répartir", run: () => openPaint(nextMon) }] }));
+  }
+  // 4. Créneaux « À trouver ».
+  for (const s of D.slots.filter((x) => x.tbd && x.day >= S.iso(now) && x.day < S.iso(S.addDays(nextMon, 7)))) {
+    const d = S.parseISO(s.day);
+    const days = Math.round((d - new Date(S.iso(now) + "T12:00")) / 864e5);
+    out.push(task({ icon: "people", title: `${fmt.jourCap(d)} ${s.kind === "matin" ? "matin" : "soir"} : personne de vous deux`, text: days > 0 ? `${days} jour${days > 1 ? "s" : ""} pour trouver une solution.` : "C'est aujourd'hui.", actions: [{ label: "Choisir", run: () => openSlot(s.day, s.kind) }] }));
+  }
+  // 5. Carnet : échéances proches.
+  const soon = (iso, n) => iso && iso <= S.iso(S.addDays(now, n));
+  for (const e of D.liaison.filter((x) => !x.done && x.due_date && x.due_date >= S.iso(S.addDays(now, -7)))) {
+    const window = e.kind === "sortie" ? 3 : 2;
+    if (!soon(e.due_date, window)) continue;
+    const k = KINDS[e.kind];
+    const d = S.parseISO(e.due_date);
+    const late = e.due_date < S.iso(now);
+    out.push(task({ icon: k.icon, title: e.title, text: `${k.label}, ${late ? "en retard depuis " : ""}${e.due_date === S.iso(now) ? "aujourd'hui" : e.due_date === S.iso(S.addDays(now, 1)) ? "demain" : fmt.dateLong(d)}${e.amount_cents ? `, ${fmt.euros(e.amount_cents)}` : ""}${e.owner_id ? `, pour ${S.nameOf(e.owner_id, { self: "toi" })}` : ""}.`, actions: [{ label: "Fait", run: async () => { const { markDone } = await import("./carnet.js"); markDone(e, true); } }, { label: "Ouvrir", run: () => openEntry(e) }] }));
+  }
+  // 6. Soirées à deux dans les 7 jours.
+  for (const n of D.dateNights.filter((x) => x.day >= S.iso(now) && soon(x.day, 7))) {
+    const h = n.helper_id && S.helperById(n.helper_id);
+    out.push(task({ icon: "heart", title: `Soirée à deux ${fmt.dateLong(S.parseISO(n.day))}${n.time ? " à " + fmt.heure(n.time) : ""}`, text: h ? `${S.kidName()} avec ${h.name}.` : `Qui garde ${S.kidName()} ? À décider.`, actions: [{ label: "Ouvrir", run: () => openDateNight(n) }] }));
+  }
+  // 7. Box HelloFresh.
+  if (boxCardVisible(now)) out.push(task({ icon: "box", title: "La box du mois est arrivée ?", text: "Ajoute les 2 plats, en deux mots.", actions: [{ label: "Ajouter", run: () => openBoxSheet() }] }));
+  // 8. Notifications.
+  if (notifState() === "default") out.push(task({ icon: "bell", title: "Active les notifications", text: "Pour le rappel du dimanche et les trajets qu'on te confie.", actions: [{ label: "Activer", run: () => openNotifSheet() }] }));
+  return out;
+}
+export { segGradient };

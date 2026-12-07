@@ -1,0 +1,160 @@
+// Point d'entrée : service worker, authentification, routeur, barre d'onglets.
+import { api, DEMO } from "./api.js";
+import { state, onChange, sync, loadCache, startRealtime, stopRealtime, me, D } from "./store.js";
+import { el, html, ic, closeAllSheets, sheetsOpen } from "./ui.js";
+import { applyTheme } from "./themes.js";
+import { renderLogin, renderActivation } from "./views/auth.js";
+import { renderToday } from "./views/today.js";
+import { renderWeek } from "./views/week.js";
+import { renderCarnet } from "./views/carnet.js";
+import { renderCuisine } from "./views/cuisine.js";
+import { openSettings } from "./views/settings.js";
+import { maybeOpenSundayPaint } from "./views/paint.js";
+import { updateBadge, refreshPush } from "./push.js";
+
+const app = document.getElementById("app");
+const TABS = [
+  { id: "", label: "Aujourd'hui", icon: "today", render: renderToday },
+  { id: "semaine", label: "Semaine", icon: "week", render: renderWeek },
+  { id: "carnet", label: "Carnet", icon: "carnet", render: renderCarnet },
+  { id: "cuisine", label: "Cuisine", icon: "cuisine", render: renderCuisine },
+];
+
+// Service worker : mise à jour vérifiée à chaque retour au premier plan, appliquée en arrière-plan.
+if ("serviceWorker" in navigator && !DEMO && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") reg.update().catch(() => {});
+      else if (reg.waiting && !sheetsOpen()) reg.waiting.postMessage("apply");
+    });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (document.visibilityState === "hidden") location.reload();
+  });
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data?.type === "navigate") location.hash = e.data.url;
+  });
+}
+
+// Clavier iOS : la barre d'onglets s'efface pendant la saisie, la page revient en place ensuite.
+if (window.visualViewport) {
+  const vv = window.visualViewport, root = document.documentElement;
+  vv.addEventListener("resize", () => {
+    const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
+    root.style.setProperty("--kb", kb + "px");
+    root.classList.toggle("kb-open", kb > 120);
+  });
+}
+addEventListener("focusout", () => setTimeout(() => {
+  if (!document.activeElement?.matches?.("input, textarea") && document.documentElement.classList.contains("kb-open") === false) window.scrollTo({ top: window.scrollY });
+}, 60));
+
+function route() {
+  const h = location.hash.replace(/^#\/?/, "");
+  const [name, ...rest] = h.split("/");
+  return { name, arg: rest.join("/") };
+}
+
+let current = null; // onglet affiché
+let tabbar = null;
+
+function renderTabbar(active) {
+  if (!tabbar) {
+    tabbar = el(html`<nav class="tabbar glass no-select" aria-label="Navigation">
+      <span class="pill" aria-hidden="true"></span>
+      ${TABS.map((t) => html`<a class="tab" href="#/${t.id}" data-tab="${t.id}">${ic(t.icon)}<span>${t.label}</span></a>`)}
+    </nav>`);
+    document.body.append(tabbar);
+  }
+  const tabs = [...tabbar.querySelectorAll(".tab")];
+  tabs.forEach((a) => a.toggleAttribute("aria-current", false));
+  const act = tabs.find((a) => a.dataset.tab === active);
+  if (act) {
+    act.setAttribute("aria-current", "page");
+    const pill = tabbar.querySelector(".pill");
+    pill.style.width = act.offsetWidth + "px";
+    pill.style.transform = `translateX(${act.offsetLeft - 6}px)`;
+    pill.style.left = "6px";
+  }
+  const pending = (D()?.swaps || []).filter((s) => s.status === "pending" && s.to_user === state.session?.userId).length;
+  const todayTab = tabbar.querySelector('[data-tab=""]');
+  todayTab.querySelector(".badge")?.remove();
+  if (pending) todayTab.append(el(`<span class="badge" aria-label="${pending} à confirmer">${pending}</span>`));
+  updateBadge(pending);
+}
+
+function show(force = false) {
+  if (state.hold) return;
+  const r = route();
+  if (r.name === "activer") { tabbar?.remove(); tabbar = null; current = null; return renderActivation(app, r.arg); }
+  if (!state.session) { tabbar?.remove(); tabbar = null; return renderLogin(app); }
+  if (!state.data) { app.innerHTML = '<div class="splash"><img class="logo" src="icons/icon-192.png" alt=""></div>'; return; }
+  if (r.name === "reglages") { history.replaceState(null, "", "#/"); setTimeout(openSettings, 50); return show(); }
+  const tab = TABS.find((t) => t.id === r.name) || TABS[0];
+  const changed = current !== tab.id;
+  if (!changed && force) {
+    // Ne jamais remplacer l'écran pendant une saisie : on attend la sortie du champ.
+    const a = document.activeElement;
+    if (a && app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
+      a.addEventListener("blur", () => setTimeout(() => show(true), 0), { once: true });
+      renderTabbar(tab.id);
+      return;
+    }
+  }
+  if (changed || force) {
+    if (changed && sheetsOpen()) closeAllSheets();
+    current = tab.id;
+    const scroller = document.scrollingElement;
+    const y = changed ? 0 : scroller.scrollTop;
+    app.replaceChildren(tab.render({ fresh: changed }));
+    scroller.scrollTop = y;
+    if (changed) app.firstElementChild?.classList.add("enter");
+  }
+  renderTabbar(tab.id);
+}
+
+addEventListener("hashchange", () => show());
+onChange((why) => {
+  if (why === "theme") return;
+  if (["data", "local", "push"].includes(why)) {
+    if (me()) applyTheme(me().theme);
+    show(true);
+  }
+  if (why === "syncing" || why === "synced" || why === "net") {
+    document.querySelector(".progress-line")?.remove();
+    if (why === "syncing" && state.data) document.body.append(el('<div class="progress-line" aria-hidden="true"></div>'));
+  }
+});
+
+async function start() {
+  state.session = await api.session();
+  if (state.session) {
+    loadCache();
+    if (me()) applyTheme(me().theme);
+    show(true);
+    startRealtime();
+    try { await sync(); } catch { if (!state.data) app.innerHTML = '<div class="auth"><p class="c2">Connexion impossible. Vérifie le réseau puis rouvre Tandem.</p></div>'; }
+    maybeOpenSundayPaint();
+    refreshPush();
+    try { navigator.storage?.persist?.(); } catch { /* non supporté */ }
+  } else show(true);
+}
+
+api.onAuth(async (ev, session) => {
+  if (ev === "SIGNED_IN" && !state.session && session) {
+    state.session = session;
+    loadCache();
+    show(true);
+    startRealtime();
+    await sync();
+    location.hash = "#/";
+  }
+  if (ev === "SIGNED_OUT") {
+    state.session = null; state.data = null; current = null;
+    stopRealtime();
+    closeAllSheets();
+    show(true);
+  }
+});
+
+start();

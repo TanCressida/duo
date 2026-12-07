@@ -1,0 +1,235 @@
+// Couche de données : Supabase en production, mémoire locale en mode démo (tests et revues design).
+import { createClient } from "@supabase/supabase-js";
+import { addDays, iso } from "./calendar.js";
+
+export const SUPABASE_URL = "https://zjzvkrfncjdnbywuwhdh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_RlrfZ7RQsypXBTPUTKl29A_VLaj87CR";
+export const VAPID_PUBLIC = "BE_bSPsz-QnQcdwkESVuXKHpNAVo4yDiIQbfeSqrAReT42eeN20SN0ckkiWRwIxeif2Sch_NGzqhX7Ssu9e4bjY";
+
+export const DEMO = new URLSearchParams(location.search).has("demo");
+
+const TABLES = ["members", "helpers", "slots", "day_overrides", "swaps", "liaison", "meals", "shopping", "date_nights"];
+
+/* ---------------- Supabase ---------------- */
+function realBackend() {
+  const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: "tandem-auth" },
+  });
+  const fn = async (name, body, auth = false) => {
+    const headers = { "Content-Type": "application/json", apikey: SUPABASE_KEY };
+    if (auth) {
+      const { data } = await sb.auth.getSession();
+      if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+    }
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: "POST", headers, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || "server"), { code: j.error || "server" });
+    return j;
+  };
+  const must = ({ data, error }) => {
+    if (error) throw error;
+    return data;
+  };
+  return {
+    async session() {
+      const { data } = await sb.auth.getSession();
+      return data.session ? { userId: data.session.user.id, email: data.session.user.email } : null;
+    },
+    onAuth(cb) {
+      sb.auth.onAuthStateChange((ev, s) => cb(ev, s ? { userId: s.user.id, email: s.user.email } : null));
+    },
+    async signIn(email, password) {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    },
+    signOut: () => sb.auth.signOut(),
+    async changePassword(password) {
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) throw error;
+    },
+    checkToken: (token) => fn("account", { action: "check", token }),
+    activate: (token, password) => fn("account", { action: "activate", token, password }),
+    recoveryLink: () => fn("account", { action: "recovery" }, true),
+    deleteMe: () => fn("account", { action: "delete_me" }, true),
+    notify: (body) => fn("notify", body, true).catch(() => null),
+    async loadAll() {
+      const from = iso(addDays(new Date(), -70));
+      const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights] = await Promise.all([
+        sb.from("households").select("*").single().then(must),
+        sb.from("members").select("*").order("created_at").then(must),
+        sb.from("helpers").select("*").order("created_at").then(must),
+        sb.from("slots").select("*").gte("day", from).then(must),
+        sb.from("day_overrides").select("*").gte("day", from).then(must),
+        sb.from("swaps").select("*").order("created_at", { ascending: false }).limit(50).then(must),
+        sb.from("liaison").select("*").order("due_date", { ascending: true, nullsFirst: false }).then(must),
+        sb.from("meals").select("*").order("created_at", { ascending: false }).limit(200).then(must),
+        sb.from("shopping").select("*").order("created_at", { ascending: false }).limit(300).then(must),
+        sb.from("date_nights").select("*").order("day").then(must),
+      ]);
+      return { household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights };
+    },
+    subscribe(onChange) {
+      const ch = sb.channel("tandem-db");
+      for (const t of TABLES) ch.on("postgres_changes", { event: "*", schema: "public", table: t }, () => onChange(t));
+      ch.subscribe();
+      return () => sb.removeChannel(ch);
+    },
+    upsert: (table, row, onConflict) =>
+      sb.from(table).upsert(row, onConflict ? { onConflict } : undefined).select().then(must),
+    insert: (table, row) => sb.from(table).insert(row).select().then(must),
+    update: (table, match, patch) => {
+      let q = sb.from(table).update(patch);
+      for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
+      return q.select().then(must);
+    },
+    remove: (table, match) => {
+      let q = sb.from(table).delete();
+      for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
+      return q.then(must);
+    },
+    rpc: (name, args) => sb.rpc(name, args).then(must),
+    async savePush(sub) {
+      const j = sub.toJSON();
+      await sb.from("push_subscriptions").upsert(
+        { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 200) },
+        { onConflict: "endpoint" },
+      );
+    },
+  };
+}
+
+/* ---------------- Démo en mémoire ---------------- */
+function demoBackend() {
+  const uid = () => crypto.randomUUID();
+  const ME = "u-leroy", HER = "u-elle", HH = "hh-1";
+  const today = new Date();
+  const monday = addDays(today, -((today.getDay() + 6) % 7));
+  const db = {
+    household: { id: HH, child_name: "Guddu", target_a: 50 },
+    members: [
+      { user_id: ME, household_id: HH, display_name: "Leroy", theme: "ardoise", share_target: 50, notify_sunday: true, notify_swaps: true, onboarded: true },
+      { user_id: HER, household_id: HH, display_name: "Elle", theme: "ardoise", share_target: 50, notify_sunday: true, notify_swaps: true, onboarded: true },
+    ],
+    helpers: [
+      { id: "h-soeur", household_id: HH, name: "Sa sœur", relation: "Tante", archived: false },
+      { id: "h-voisine", household_id: HH, name: "La voisine", relation: "Voisine du dessous", archived: false },
+    ],
+    slots: [],
+    overrides: [],
+    swaps: [],
+    liaison: [
+      { id: uid(), kind: "sortie", title: "Sortie au musée des Arts et Métiers", due_date: iso(addDays(today, 3)), due_time: null, amount_cents: null, owner_id: null, done: false, notes: "Prévoir un pique-nique" },
+      { id: uid(), kind: "mot", title: "Signer l'autorisation de sortie", due_date: iso(addDays(today, 1)), owner_id: ME, done: false },
+      { id: uid(), kind: "argent", title: "Coopérative scolaire", due_date: iso(addDays(today, 6)), amount_cents: 1500, owner_id: HER, done: false },
+      { id: uid(), kind: "rdv", title: "Pédiatre, vaccin", due_date: iso(addDays(today, 12)), due_time: "17:45", owner_id: HER, done: false },
+    ],
+    meals: [
+      { id: uid(), title: "Poulet teriyaki et riz jasmin", source: "hellofresh", day: iso(addDays(today, 1)), cook_id: ME, box_month: iso(new Date(today.getFullYear(), today.getMonth(), 1)) },
+      { id: uid(), title: "Risotto aux champignons", source: "hellofresh", day: null, cook_id: null, box_month: iso(new Date(today.getFullYear(), today.getMonth(), 1)) },
+    ],
+    shopping: [
+      { id: uid(), name: "Lait demi-écrémé", qty: "2 L", checked: false, added_by: HER, created_at: new Date().toISOString() },
+      { id: uid(), name: "Pommes", qty: "1 kg", checked: false, added_by: ME, created_at: new Date().toISOString() },
+      { id: uid(), name: "Pain de mie", qty: null, checked: true, checked_by: HER, checked_at: new Date().toISOString(), added_by: ME, created_at: new Date().toISOString() },
+    ],
+    dateNights: [{ id: uid(), day: iso(addDays(today, 9)), time: "20:00", title: "Dîner au restaurant", helper_id: "h-soeur", note: null }],
+  };
+  // Semaine passée répartie, semaine en cours à moitié, semaine suivante vide.
+  const prev = addDays(monday, -7);
+  const pattern = [[ME, HER], [HER, ME], null, [ME, "h-voisine"], [HER, HER]];
+  for (const base of [prev, monday]) {
+    pattern.forEach((p, i) => {
+      if (!p) return;
+      const d = iso(addDays(base, i));
+      if (base === monday && i > 1) return;
+      const mk = (kind, who, time) => ({
+        id: uid(), household_id: HH, day: d, kind, time,
+        member_id: who.startsWith("u-") ? who : null, helper_id: who.startsWith("h-") ? who : null,
+        updated_by: ME, updated_at: new Date().toISOString(),
+      });
+      db.slots.push(mk("matin", p[0], "08:30"), mk("soir", p[1], i === 4 ? "17:30" : "16:30"));
+    });
+  }
+  const tableKey = { day_overrides: "overrides", date_nights: "dateNights" };
+  const key = (t) => tableKey[t] || t;
+  let listener = null;
+  const emit = (t) => setTimeout(() => listener && listener(t), 0);
+  const matches = (row, m) => Object.entries(m).every(([k, v]) => row[k] === v);
+  const conflictKeys = { slots: ["day", "kind"], day_overrides: ["day"], members: ["user_id"] };
+  const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
+  let session = localStorage.getItem("tandem-demo-session") === "out" ? null : { userId: ME, email: "leroy@example.com" };
+  let authCb = null;
+  return {
+    demo: true,
+    async session() { return session; },
+    onAuth(cb) { authCb = cb; },
+    async signIn(email, password) {
+      await wait(500);
+      if (password !== "demo1234") throw new Error("Invalid login credentials");
+      session = { userId: ME, email };
+      localStorage.removeItem("tandem-demo-session");
+      authCb && authCb("SIGNED_IN", session);
+    },
+    async signOut() { session = null; localStorage.setItem("tandem-demo-session", "out"); authCb && authCb("SIGNED_OUT", null); },
+    async changePassword() { await wait(400); },
+    async checkToken(token) { await wait(300); return token === "demo-token-valide-pour-les-tests-0000" ? { valid: true, kind: "activation", email: "elle@example.com", display_name: "Elle" } : { valid: false }; },
+    async activate() { await wait(500); return { email: "elle@example.com" }; },
+    async recoveryLink() { await wait(300); return { link: location.origin + location.pathname + "#/activer/demo", display_name: "Elle" }; },
+    async notify() { return { sent: 0 }; },
+    async deleteMe() { await wait(300); },
+    async loadAll() { await wait(250); return structuredClone(db); },
+    subscribe(cb) { listener = cb; return () => (listener = null); },
+    async upsert(table, row) {
+      await wait(60);
+      const arr = db[key(table)];
+      const ck = conflictKeys[table] || ["id"];
+      const i = arr.findIndex((r) => ck.every((k) => r[k] === row[k]));
+      const full = { id: uid(), household_id: HH, updated_by: ME, updated_at: new Date().toISOString(), ...(i >= 0 ? arr[i] : {}), ...row };
+      if (i >= 0) arr[i] = full; else arr.push(full);
+      emit(table);
+      return [full];
+    },
+    async insert(table, row) {
+      await wait(60);
+      const rows = (Array.isArray(row) ? row : [row]).map((r) => ({ id: uid(), household_id: HH, created_at: new Date().toISOString(), created_by: ME, added_by: ME, from_user: table === "swaps" ? ME : undefined, status: table === "swaps" ? "pending" : undefined, ...r }));
+      db[key(table)].push(...rows);
+      emit(table);
+      return rows;
+    },
+    async update(table, m, patch) {
+      await wait(60);
+      if (table === "households") { Object.assign(db.household, patch); emit(table); return [db.household]; }
+      const out = [];
+      db[key(table)].forEach((r, i, a) => { if (matches(r, m)) { a[i] = { ...r, ...patch }; out.push(a[i]); } });
+      emit(table);
+      return out;
+    },
+    async remove(table, m) {
+      await wait(60);
+      const k = key(table);
+      db[k] = db[k].filter((r) => !matches(r, m));
+      emit(table);
+    },
+    async rpc(name, args) {
+      await wait(100);
+      if (name === "answer_swap") {
+        const s = db.swaps.find((x) => x.id === args.p_id);
+        s.status = args.p_accept ? "accepted" : "declined";
+        if (args.p_accept) {
+          const slot = db.slots.find((x) => x.day === s.day && x.kind === s.kind);
+          if (slot) Object.assign(slot, { member_id: s.to_user, helper_id: null });
+        }
+        emit("swaps"); emit("slots");
+      }
+    },
+    async savePush() {},
+    // Outils de test : simuler une demande d'échange reçue.
+    _receiveSwap(day, kind) {
+      db.swaps.push({ id: uid(), household_id: HH, day, kind, from_user: HER, to_user: ME, message: "Réunion tardive", status: "pending", created_at: new Date().toISOString() });
+      emit("swaps");
+    },
+  };
+}
+
+export const api = DEMO ? demoBackend() : realBackend();
+if (DEMO) window.__api = api;

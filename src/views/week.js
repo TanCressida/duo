@@ -1,0 +1,193 @@
+// Semaine : consulter, ajuster, lancer la répartition, équilibre du mois.
+import { api } from "../api.js";
+import * as S from "../store.js";
+import { el, html, ic, fmt, openSheet, toast } from "../ui.js";
+import { openSlot } from "./slot.js";
+import { openPaint, segGradient } from "./paint.js";
+import { KINDS, openEntry, openNewEntry } from "./carnet.js";
+import { openDateNight } from "./datenight.js";
+import { openMealSheet } from "./cuisine.js";
+
+let monday = null;
+function defaultMonday() {
+  const now = new Date();
+  return now.getDay() === 0 ? S.addDays(S.mondayOf(now), 7) : S.mondayOf(now);
+}
+
+function whoPill(slot, day, kind) {
+  const w = S.who(slot, { self: "Moi" });
+  const pend = S.pendingSwapFor(day, kind);
+  if (w.kind === "member" || w.kind === "helper") return html`<span class="who ${w.color}"><span class="mini">${w.initial}</span>${w.name}${pend ? html` <span class="c3 t-cap2">à confirmer</span>` : ""}</span>`;
+  if (w.kind === "tbd") return html`<span class="who none">À trouver</span>`;
+  return html`<span class="who none">Personne</span>`;
+}
+
+export function renderWeek({ fresh } = {}) {
+  if (!monday) monday = defaultMonday();
+  const mon = monday;
+  const now = new Date();
+  const st = S.weekStatus(mon);
+  const D = S.D();
+  const isCurrent = S.iso(mon) === S.iso(S.mondayOf(now));
+  const label = isCurrent ? "Cette semaine" : S.iso(mon) === S.iso(S.addDays(S.mondayOf(now), 7)) ? "Semaine prochaine" : `Semaine du ${fmt.date(mon)}`;
+  const month = now;
+
+  const dayCard = (d) => {
+    const day = S.iso(d);
+    const sd = S.schoolDay(day);
+    const meal = D.meals.find((m) => m.day === day);
+    const night = D.dateNights.find((n) => n.day === day);
+    const entries = D.liaison.filter((e) => e.due_date === day && !e.done);
+    const isToday = day === S.iso(now);
+    const school = sd.school || (sd.wednesday && sd.on);
+    const tag = sd.school ? "" : sd.wednesday ? (sd.on ? "Centre" : "") : sd.type === "vacances" ? "Vacances" : sd.type === "ferie" ? "Férié" : "Sans école";
+    if (sd.wednesday && !sd.on && !meal && !night && !entries.length) {
+      return html`<section class="card day-card off" data-day="${day}"><div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b><span class="t-note c2">Centre de loisirs</span><button class="btn ghost small" data-wed="${day}" style="margin-left:auto">Activer</button></div></section>`;
+    }
+    return html`<section class="card day-card ${school ? "" : "off"}" data-day="${day}">
+      <div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b>${isToday ? html`<span class="tag" style="background:var(--accent);color:var(--on-accent)">Aujourd'hui</span>` : ""}${tag ? html`<span class="tag">${tag}</span>` : ""}</div>
+      ${school ? ["matin", "soir"].map((k) => {
+        const slot = S.slotOf(day, k);
+        const time = slot?.time || (k === "matin" ? "08:30" : d.getDay() === 3 ? "17:00" : "16:30");
+        return html`<button class="slot-row pressable" data-slot="${day}|${k}"><span class="when"><b class="num">${fmt.heure(time)}</b><span>${k === "matin" ? (d.getDay() === 3 ? "Aller" : "Dépôt") : d.getDay() === 3 ? "Retour" : "Récupération"}</span></span><span class="grow">${whoPill(slot, day, k)}</span></button>`;
+      }) : !sd.wednesday ? html`<div class="day-extra" style="border:0">${ic(sd.type === "vacances" ? "suitcase" : "flag", "sm")}<span>${sd.label}</span></div>` : ""}
+      ${meal ? html`<button class="day-extra" data-meal="${meal.id}" style="width:100%;text-align:left">${ic("plate", "sm")}<span style="flex:1">${meal.title}</span>${meal.cook_id ? html`<span class="c3">${S.nameOf(meal.cook_id)}</span>` : ""}</button>` : ""}
+      ${night ? html`<button class="day-extra" data-night="${night.id}" style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Soirée à deux${night.time ? " à " + fmt.heure(night.time) : ""}</span>${night.helper_id ? html`<span class="c3">${S.helperById(night.helper_id)?.name || ""}</span>` : ""}</button>` : ""}
+      ${entries.map((e) => html`<button class="day-extra" data-entry="${e.id}" style="width:100%;text-align:left">${ic(KINDS[e.kind].icon, "sm")}<span style="flex:1">${e.title}</span></button>`)}
+    </section>`;
+  };
+
+  const sat = S.addDays(mon, 5), sun = S.addDays(mon, 6);
+  const weMeals = D.meals.filter((m) => m.day === S.iso(sat) || m.day === S.iso(sun));
+  const weNights = D.dateNights.filter((n) => n.day === S.iso(sat) || n.day === S.iso(sun));
+
+  const view = el(html`<main class="screen">
+    <header class="head">
+      <div style="min-width:0"><h1 class="t-1" style="white-space:nowrap">${label}</h1><p class="sub c2 t-sub" style="margin:2px 0 0">du ${fmt.date(mon)} au ${fmt.date(S.addDays(mon, 4))}</p></div>
+      <div class="week-nav">
+        <button class="icon-btn" data-prev aria-label="Semaine précédente">${ic("left")}</button>
+        <button class="icon-btn" data-next aria-label="Semaine suivante">${ic("right")}</button>
+        <button class="icon-btn" data-add aria-label="Ajouter">${ic("plus")}</button>
+      </div>
+    </header>
+    <div class="stack stagger" data-list style="touch-action:pan-y">
+      ${st.total ? html`<section class="card completion">
+        <div class="row"><div style="flex:1"><p class="t-head" style="margin:0">${st.complete ? "Semaine bouclée" : `${st.total - st.filled} créneau${st.total - st.filled > 1 ? "x" : ""} à répartir`}</p>
+          <p class="t-note c2" style="margin:2px 0 0">${st.complete ? "Chaque trajet a quelqu'un." : "Deux minutes à deux, au pinceau."}</p></div>
+          <button class="btn ${st.complete ? "secondary" : "primary"} small" data-paint>${st.complete ? "Modifier" : "Répartir"}</button></div>
+        <div class="segbar ${st.complete ? "done" : ""}" aria-hidden="true">${st.segs.map((c) => html`<i class="${c}"></i>`)}<span class="cont" style="background:${segGradient(st)}"></span></div>
+      </section>` : html`<section class="card"><p class="t-head" style="margin:0">Pas d'école cette semaine</p><p class="t-note c2" style="margin:2px 0 0">Aucun trajet à prévoir.</p></section>`}
+      ${[0, 1, 2, 3, 4].map((i) => dayCard(S.addDays(mon, i)))}
+      <section class="card day-card">
+        <div class="dh"><b>Week-end</b><span class="t-note c2">${sat.getDate()} et ${sun.getDate()}</span></div>
+        ${weMeals.map((m) => html`<button class="day-extra" data-meal="${m.id}" style="width:100%;text-align:left">${ic("plate", "sm")}<span style="flex:1">${m.title}</span><span class="c3">${fmt.jourC(S.parseISO(m.day))}</span></button>`)}
+        ${weNights.map((n) => html`<button class="day-extra" data-night="${n.id}" style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Soirée à deux</span><span class="c3">${fmt.jourC(S.parseISO(n.day))}</span></button>`)}
+        <button class="day-extra" data-newnight style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Prévoir une soirée à deux</span>${ic("plus", "sm")}</button>
+      </section>
+      <button class="card li pressable" data-balance style="padding:14px 16px">${ic("target")}<span class="grow">Équilibre de ${fmt.mois(month)}</span>${ic("right", "sm chev")}</button>
+    </div>
+  </main>`);
+
+  const go = (n) => { monday = S.addDays(monday, 7 * n); const app = document.getElementById("app"); app.replaceChildren(renderWeek({ fresh: false })); app.firstElementChild.classList.add("enter"); };
+  view.querySelector("[data-prev]").onclick = () => go(-1);
+  view.querySelector("[data-next]").onclick = () => go(1);
+  view.querySelector("[data-paint]")?.addEventListener("click", () => openPaint(mon));
+  view.querySelectorAll("[data-slot]").forEach((b) => b.onclick = () => { const [d, k] = b.dataset.slot.split("|"); openSlot(d, k); });
+  view.querySelectorAll("[data-meal]").forEach((b) => b.onclick = () => openMealSheet(D.meals.find((m) => m.id === b.dataset.meal)));
+  view.querySelectorAll("[data-night]").forEach((b) => b.onclick = () => openDateNight(D.dateNights.find((n) => n.id === b.dataset.night)));
+  view.querySelectorAll("[data-entry]").forEach((b) => b.onclick = () => openEntry(D.liaison.find((e) => e.id === b.dataset.entry)));
+  view.querySelector("[data-newnight]").onclick = () => openDateNight(null, S.iso(sat));
+  view.querySelector("[data-balance]").onclick = openBalance;
+  view.querySelectorAll("[data-wed]").forEach((b) => b.onclick = () => setDay(b.dataset.wed, { wednesday_on: true }));
+  view.querySelector("[data-add]").onclick = () => addMenu(mon);
+
+  // Appui long sur un jour : options du jour.
+  view.querySelectorAll(".day-card[data-day]").forEach((c) => {
+    let t = null;
+    c.addEventListener("contextmenu", (e) => e.preventDefault());
+    c.addEventListener("pointerdown", () => { t = setTimeout(() => dayMenu(c.dataset.day), 480); });
+    ["pointerup", "pointercancel", "pointermove"].forEach((ev) => c.addEventListener(ev, (e) => { if (ev !== "pointermove" || Math.abs(e.movementX) + Math.abs(e.movementY) > 4) clearTimeout(t); }));
+  });
+
+  // Balayage horizontal pour changer de semaine (verrouillage d'axe à 10 px).
+  const list = view.querySelector("[data-list]");
+  let x0 = null, y0 = 0, lock = null, t0 = 0;
+  list.addEventListener("pointerdown", (e) => { if (e.clientX < 20) return; x0 = e.clientX; y0 = e.clientY; lock = null; t0 = performance.now(); });
+  list.addEventListener("pointermove", (e) => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (!lock && Math.hypot(dx, dy) > 10) lock = Math.abs(dx) > Math.abs(dy) * 1.3 ? "x" : "y";
+    if (lock === "x") list.style.transform = `translateX(${dx * 0.5}px)`;
+  });
+  const end = (e) => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0, v = Math.abs(dx) / Math.max(1, performance.now() - t0);
+    list.style.transition = "transform 260ms var(--ease-out)"; list.style.transform = "";
+    setTimeout(() => (list.style.transition = ""), 270);
+    if (lock === "x" && (Math.abs(dx) > innerWidth * 0.3 || v > 0.5)) go(dx < 0 ? 1 : -1);
+    x0 = null;
+  };
+  list.addEventListener("pointerup", end);
+  list.addEventListener("pointercancel", () => { x0 = null; list.style.transform = ""; });
+  return view;
+}
+
+async function setDay(day, patch) {
+  await S.write(() => api.upsert("day_overrides", { day, ...patch }, "household_id,day"), (D) => {
+    const o = D.overrides.find((x) => x.day === day);
+    o ? Object.assign(o, patch) : D.overrides.push({ day, no_school: false, wednesday_on: false, ...patch });
+  });
+}
+
+function dayMenu(day) {
+  const d = S.parseISO(day);
+  const o = S.overrideOf(day);
+  const body = el(html`<div class="list">
+    ${d.getDay() === 3 ? html`<button class="li plain" data-a="wed">${ic("ball")}<span class="grow">${o?.wednesday_on ? "Désactiver le mercredi" : "Activer le mercredi"}</span></button>` : html`<button class="li plain" data-a="school">${ic("flag")}<span class="grow">${o?.no_school ? "Remettre en jour d'école" : "Marquer sans école (grève, journée pédagogique)"}</span></button>`}
+    <button class="li plain" data-a="night">${ic("heart")}<span class="grow">Bloquer une soirée à deux</span></button>
+    <button class="li plain" data-a="entry">${ic("carnet")}<span class="grow">Ajouter au carnet</span></button>
+  </div>`);
+  const s = openSheet({ title: `${fmt.jourCap(d)} ${fmt.date(d)}`, body });
+  body.querySelector('[data-a="wed"]')?.addEventListener("click", () => { setDay(day, { wednesday_on: !o?.wednesday_on }); s.close(); });
+  body.querySelector('[data-a="school"]')?.addEventListener("click", () => { setDay(day, { no_school: !o?.no_school }); s.close(); toast(o?.no_school ? "Jour d'école rétabli" : "Jour marqué sans école"); });
+  body.querySelector('[data-a="night"]').onclick = () => { s.close(); setTimeout(() => openDateNight(null, day), 320); };
+  body.querySelector('[data-a="entry"]').onclick = () => { s.close(); setTimeout(() => openNewEntry({ due_date: day }), 320); };
+}
+
+function addMenu(mon) {
+  const body = el(html`<div class="list">
+    <button class="li plain" data-a="night">${ic("heart")}<span class="grow">Soirée à deux</span></button>
+    <button class="li plain" data-a="entry">${ic("carnet")}<span class="grow">Entrée du carnet</span></button>
+    <button class="li plain" data-a="meal">${ic("plate")}<span class="grow">Repas</span></button>
+  </div>`);
+  const s = openSheet({ title: "Ajouter", body });
+  body.querySelector('[data-a="night"]').onclick = () => { s.close(); setTimeout(() => openDateNight(null, S.iso(S.addDays(mon, 4))), 320); };
+  body.querySelector('[data-a="entry"]').onclick = () => { s.close(); setTimeout(() => openNewEntry({}), 320); };
+  body.querySelector('[data-a="meal"]').onclick = () => { s.close(); setTimeout(() => openMealSheet(null), 320); };
+}
+
+export function openBalance() {
+  const now = new Date();
+  const mem = S.members();
+  const targetA0 = S.D().household?.target_a ?? 50;
+  const months = [5, 4, 3, 2, 1, 0].map((i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
+  const cur = S.balance(now.getFullYear(), now.getMonth());
+  const tot = cur.a + cur.b;
+  // Cible exprimée du point de vue du 1er membre (bleu).
+  const targetA = targetA0;
+  const expectedA = Math.round((tot * targetA) / 100);
+  const gap = Math.abs(cur.a - expectedA);
+  const nameA = S.nameOf(mem[0]?.user_id, { self: "Toi" }), nameB = S.nameOf(mem[1]?.user_id, { self: "Toi" });
+  const body = el(html`<div>
+    <p class="t-sub c2" style="margin:0">Créneaux des lundis, mardis, jeudis et vendredis d'école. Les tiers et le mercredi sont comptés à part.</p>
+    <div class="balance-bar" role="img" aria-label="${nameA} ${cur.a}, ${nameB} ${cur.b}">
+      <div class="a" style="width:${tot ? (cur.a / tot) * 100 : 50}%"></div><div class="b" style="flex:1"></div>
+      <span class="mark" style="left:${targetA}%"></span>
+    </div>
+    <div class="row t-sub"><span class="row" style="gap:6px"><i class="dot a"></i>${nameA} ${cur.a}</span><span class="spacer"></span><span class="row" style="gap:6px">${nameB} ${cur.b}<i class="dot b"></i></span></div>
+    <p class="t-head" style="margin-top:16px">${!tot ? "Pas encore de trajet ce mois-ci" : gap <= 2 ? "Vous êtes dans votre cible" : `Écart de ${gap} créneaux avec votre cible ce mois-ci`}</p>
+    <p class="t-note c2" style="margin-top:4px">Cible ${targetA}/${100 - targetA}${cur.t ? `. Tiers : ${cur.t} créneau${cur.t > 1 ? "x" : ""}` : ""}. Elle se règle dans les réglages.</p>
+    <div class="mini-bars">${months.map((m) => { const b = S.balance(m.getFullYear(), m.getMonth()); const t = b.a + b.b; return html`<div class="m"><div class="bb"><span style="background:var(--a);width:${t ? (b.a / t) * 100 : 0}%"></span><span style="background:var(--b);flex:1;${t ? "" : "opacity:0"}"></span></div><span class="t-cap2 c2">${fmt.mois(m).slice(0, 4)}</span></div>`; })}</div>
+  </div>`);
+  openSheet({ title: `Équilibre de ${fmt.mois(now)}`, body });
+}
