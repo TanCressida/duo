@@ -1,5 +1,6 @@
 // Semaine : consulter, ajuster, lancer la répartition, équilibre du mois.
 import { pillHtml } from "../pill.js";
+import { avatarOf } from "../avatar.js";
 import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, fmt, openSheet, toast } from "../ui.js";
@@ -88,7 +89,7 @@ export function renderWeek({ fresh } = {}) {
         <button class="day-extra" data-newnight style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Prévoir une soirée à deux</span>${ic("plus", "sm")}</button>
       </section>
       <button class="card li pressable" data-ritual style="padding:14px 16px">${ic("target")}<span class="grow">Le point de la semaine</span>${ritualOpen() ? html`<span class="tag">${ritualOpen()} à caler</span>` : ""}${ic("right", "sm chev")}</button>
-      <button class="card li pressable" data-balance style="padding:14px 16px">${ic("target")}<span class="grow">Équilibre de ${fmt.mois(month)}</span>${ic("right", "sm chev")}</button>
+      <button class="card li pressable" data-balance style="padding:14px 16px">${ic("target")}<span class="grow">Récap de ${fmt.mois(month)}</span>${ic("right", "sm chev")}</button>
     </div>
   </main>`);
 
@@ -172,27 +173,43 @@ function addMenu(mon) {
 }
 
 export function openBalance() {
-  const now = new Date();
   const mem = S.members();
-  const targetA0 = S.D().household?.target_a ?? 50;
-  const months = [5, 4, 3, 2, 1, 0].map((i) => new Date(now.getFullYear(), now.getMonth() - i, 1));
-  const cur = S.balance(now.getFullYear(), now.getMonth());
-  const tot = cur.a + cur.b;
-  // Cible exprimée du point de vue du 1er membre (bleu).
-  const targetA = targetA0;
-  const expectedA = Math.round((tot * targetA) / 100);
-  const gap = Math.abs(cur.a - expectedA);
+  const targetA = S.D().household?.target_a ?? 50;
   const nameA = S.nameOf(mem[0]?.user_id, { self: "Toi" }), nameB = S.nameOf(mem[1]?.user_id, { self: "Toi" });
-  const body = el(html`<div>
-    <p class="t-sub c2" style="margin:0">Créneaux des lundis, mardis, jeudis et vendredis d'école. Les tiers et le mercredi sont comptés à part.</p>
-    <div class="balance-bar" role="img" aria-label="${nameA} ${cur.a}, ${nameB} ${cur.b}">
-      <div class="a" style="width:${tot ? (cur.a / tot) * 100 : 50}%"></div><div class="b" style="flex:1"></div>
-      <span class="mark" style="left:${targetA}%"></span>
-    </div>
-    <div class="row t-sub"><span class="row" style="gap:6px"><i class="dot a"></i>${nameA} ${cur.a}</span><span class="spacer"></span><span class="row" style="gap:6px">${nameB} ${cur.b}<i class="dot b"></i></span></div>
-    <p class="t-head" style="margin-top:16px">${!tot ? "Pas encore de trajet ce mois-ci" : gap <= 2 ? "Vous êtes dans votre cible" : `Écart de ${gap} créneaux avec votre cible ce mois-ci`}</p>
-    <p class="t-note c2" style="margin-top:4px">Cible ${targetA}/${100 - targetA}${cur.t ? `. Tiers : ${cur.t} créneau${cur.t > 1 ? "x" : ""}` : ""}. Elle se règle dans les réglages.</p>
-    <div class="mini-bars">${months.map((m) => { const b = S.balance(m.getFullYear(), m.getMonth()); const t = b.a + b.b; return html`<div class="m"><div class="bb"><span style="background:var(--a);width:${t ? (b.a / t) * 100 : 0}%"></span><span style="background:var(--b);flex:1;${t ? "" : "opacity:0"}"></span></div><span class="t-cap2 c2">${fmt.mois(m).slice(0, 4)}</span></div>`; })}</div>
-  </div>`);
-  openSheet({ className: "u-school", title: `Équilibre de ${fmt.mois(now)}`, body });
+  let ref = new Date(); ref = new Date(ref.getFullYear(), ref.getMonth(), 1);
+  const body = el(html`<div></div>`);
+  const sh = openSheet({ className: "u-school", title: "Récap du mois", body });
+  const ring = (a, b) => {
+    const t = a + b, R = 52, C = 2 * Math.PI * R, la = t ? (a / t) * C : 0;
+    return html`<svg viewBox="0 0 140 140" class="recap-ring" role="img" aria-label="${nameA} ${t ? Math.round((a / t) * 100) : 0} pour cent, ${nameB} ${t ? 100 - Math.round((a / t) * 100) : 0} pour cent">
+      <circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--inset)" stroke-width="16"/>
+      ${t ? html`<circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--b)" stroke-width="16"/>
+      <circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--a)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${Math.max(la - 4, 0)} ${C}" transform="rotate(-90 70 70)"/>` : ""}
+      <text x="70" y="68" text-anchor="middle" class="rr-n">${t}</text><text x="70" y="88" text-anchor="middle" class="rr-l">trajets</text></svg>`;
+  };
+  const draw = () => {
+    const y = ref.getFullYear(), m = ref.getMonth();
+    const r = S.recap(y, m);
+    const A = r.a.matin + r.a.soir, B = r.b.matin + r.b.soir, tot = A + B;
+    const pa = tot ? Math.round((A / tot) * 100) : 0, pb = tot ? 100 - pa : 0;
+    const expectedA = Math.round((tot * targetA) / 100), gap = Math.abs(A - expectedA);
+    const months = [5, 4, 3, 2, 1, 0].map((i) => new Date(y, m - i, 1));
+    const isNow = y === new Date().getFullYear() && m === new Date().getMonth();
+    const row = (name, k, cls, p, x) => html`<div class="recap-row"><span class="who ${cls}"><span class="mini"></span><span class="nm">${name}</span></span><div class="rr-v"><b class="num">${p}%</b><span class="c2 t-sub">${x.matin} dépôt${x.matin > 1 ? "s" : ""}, ${x.soir} récupération${x.soir > 1 ? "s" : ""}</span></div></div>`;
+    body.replaceChildren(el(html`<div>
+      <div class="recap-nav"><button class="icon-btn" data-prev aria-label="Mois précédent">${ic("left")}</button><b class="t-head">${fmt.mois(ref)} ${y}</b><button class="icon-btn" data-next aria-label="Mois suivant" ${isNow ? "disabled" : ""}>${ic("right")}</button></div>
+      <div class="recap-top">${ring(A, B)}<div class="recap-rows">${row(nameA, "a", "a", pa, r.a)}${row(nameB, "b", "b", pb, r.b)}</div></div>
+      <p class="t-head" style="margin:14px 0 2px">${!tot ? "Pas encore de trajet ce mois-ci" : gap <= 2 ? "Vous êtes dans votre cible" : `Écart de ${gap} créneau${gap > 1 ? "x" : ""} avec votre cible`}</p>
+      <p class="t-note c2" style="margin:0 0 14px">Cible ${targetA}/${100 - targetA}, réglable dans les réglages. Lundis, mardis, jeudis et vendredis d'école.</p>
+      <div class="recap-chips">
+        <div class="rc"><b class="num">${r.wa + r.wb}</b><span>mercredi${r.wa + r.wb > 1 ? "s" : ""} couverts${r.wa + r.wb ? html`<small>${nameA} ${r.wa}, ${nameB} ${r.wb}</small>` : ""}</span></div>
+        <div class="rc"><b class="num">${r.t + r.wt}</b><span>confié${r.t + r.wt > 1 ? "s" : ""} à un tiers</span></div>
+      </div>
+      <div class="mini-bars">${months.map((mo) => { const b = S.balance(mo.getFullYear(), mo.getMonth()); const t = b.a + b.b; return html`<div class="m"><div class="bb"><span style="background:var(--a);width:${t ? (b.a / t) * 100 : 0}%"></span><span style="background:var(--b);flex:1;${t ? "" : "opacity:0"}"></span></div><span class="t-cap2 c2">${fmt.mois(mo).slice(0, 3) + "."}</span></div>`; })}</div>
+    </div>`));
+    body.querySelector("[data-prev]").onclick = () => { ref = new Date(y, m - 1, 1); draw(); };
+    body.querySelector("[data-next]").onclick = () => { ref = new Date(y, m + 1, 1); draw(); };
+    body.querySelectorAll(".recap-row .who .mini").forEach((e, i) => { const id = mem[i]?.user_id; const av = id ? avatarOf(id) : null; e.style.cssText = av?.style || ""; e.innerHTML = av?.img ? `<img src="${av.img}" alt="">` : (S.nameOf(id, { self: "Toi" })[0] || ""); });
+  };
+  draw();
 }

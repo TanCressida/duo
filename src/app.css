@@ -919,3 +919,17 @@ input[type="range"] { min-height: 44px; }
 .today-line .lbl b { white-space: nowrap; }
 .today-line .who { flex: 0 1 auto; min-width: 0; max-width: 42%; }
 .today-line .lbl .sub, .today-line .lbl small { white-space: nowrap; }
+/* récap mensuel */
+.recap-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.recap-nav .t-head { text-transform: capitalize; }
+.recap-nav .icon-btn[disabled] { opacity: .3; }
+.recap-top { display: flex; align-items: center; gap: 16px; }
+.recap-ring { width: 132px; height: 132px; flex: none; }
+.recap-ring .rr-n { font: 700 28px var(--font-rounded, inherit); fill: var(--text); } .recap-ring .rr-l { font-size: 11px; fill: var(--text2); }
+.recap-rows { flex: 1; min-width: 0; display: grid; gap: 14px; }
+.recap-row { display: grid; gap: 4px; }
+.recap-row .who { width: max-content; max-width: 100%; }
+.rr-v { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .rr-v b { font-size: 1.5rem; }
+.recap-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rc { background: var(--inset); border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+.rc b { font-size: 1.5rem; color: var(--u, var(--text)); } .rc span { font-size: .8125rem; line-height: 1.25; } .rc small { display: block; color: var(--text2); }

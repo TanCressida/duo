@@ -158,6 +158,25 @@ export function balance(year, month) {
   return { a, b, t };
 }
 
+// Récap détaillé d'un mois : dépôts et récupérations par personne, mercredis à part, tiers.
+export function recap(year, month) {
+  const mem = members();
+  const mk = () => ({ matin: 0, soir: 0 });
+  const r = { a: mk(), b: mk(), wa: 0, wb: 0, t: 0, wt: 0 };
+  for (const s of D()?.slots || []) {
+    const d = parseISO(s.day);
+    if (d.getFullYear() !== year || d.getMonth() !== month) continue;
+    const wed = d.getDay() === 3;
+    const sd = schoolDay(s.day);
+    if (wed ? !sd.on : !sd.school) continue;
+    if (s.helper_id) { if (wed) r.wt++; else r.t++; continue; }
+    const who = s.member_id === mem[0]?.user_id ? "a" : s.member_id === mem[1]?.user_id ? "b" : null;
+    if (!who) continue;
+    if (wed) r["w" + who]++; else r[who][s.kind === "matin" ? "matin" : "soir"]++;
+  }
+  return r;
+}
+
 /* ---------- Écritures optimistes ---------- */
 function failed(retry) {
   toast("Pas enregistré", { label: "Réessayer", run: retry });
