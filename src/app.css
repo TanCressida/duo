@@ -951,3 +951,6 @@ input[type="range"] { min-height: 44px; }
 /* Les illustrations prennent la couleur de l'univers dans lequel elles s'affichent. */
 :is(.u-school, .u-couple, .u-cuisine, .u-carnet) .art { --accent: var(--u); }
 .art-wrap .art { max-width: 280px; }
+/* Le document ne défile plus : la barre d'onglets fixe ne peut plus bouger (rubber-band iOS). Seul #app défile. */
+html, body { height: 100%; overflow: hidden; }
+#app { position: fixed; inset: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }

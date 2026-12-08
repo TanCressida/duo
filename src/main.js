@@ -70,7 +70,7 @@ addEventListener("pageshow", revive);
 addEventListener("focus", revive);
 addEventListener("focusout", () => setTimeout(() => {
   syncKeyboard();
-  if (!document.activeElement?.matches?.("input, textarea") && document.documentElement.classList.contains("kb-open") === false) window.scrollTo({ top: window.scrollY });
+  if (!document.activeElement?.matches?.("input, textarea") && document.documentElement.classList.contains("kb-open") === false) window.scrollTo(0, 0);
 }, 60));
 
 function route() {
@@ -130,7 +130,7 @@ function show(force = false) {
     if (changed && sheetsOpen()) closeAllSheets();
     if (changed) clearToasts();
     current = tab.id;
-    const scroller = document.scrollingElement;
+    const scroller = app;
     const y = changed ? 0 : scroller.scrollTop;
     app.replaceChildren(tab.render({ fresh: changed }));
     scroller.scrollTop = y;
