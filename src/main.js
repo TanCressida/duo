@@ -105,6 +105,10 @@ function renderTabbar(active) {
   const todayTab = tabbar.querySelector('[data-tab=""]');
   todayTab.querySelector(".badge")?.remove();
   if (pending) todayTab.append(el(`<span class="badge" aria-label="${pending} à confirmer">${pending}</span>`));
+  const toTidy = (D()?.pantry || []).filter((x) => x.needs_info).length;
+  const cuisineTab = tabbar.querySelector('[data-tab="cuisine"]');
+  cuisineTab?.querySelector(".badge")?.remove();
+  if (toTidy) cuisineTab?.append(el(`<span class="badge" aria-label="${toTidy} produit${toTidy > 1 ? "s" : ""} à ranger">${toTidy}</span>`));
   updateBadge(pending);
 }
 

@@ -3,7 +3,7 @@ import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, fmt, openSheet, toast, swipeable, esc, raw } from "../ui.js";
 import { artBasket, artTable } from "../art.js";
-import { renderFrigo, openRecipes, pantry } from "./frigo.js";
+import { renderFrigo, openRecipes, pantry, pending, boughtRow, openTidy } from "./frigo.js";
 
 let segment = localStorage.getItem("tandem-cuisine") || "courses";
 
@@ -139,8 +139,18 @@ async function addItem(text) {
 }
 async function toggleItem(it) {
   const checked = !it.checked;
-  await S.write(() => api.update("shopping", { id: it.id }, { checked, checked_by: checked ? S.meId() : null, checked_at: checked ? new Date().toISOString() : null }),
-    (D) => Object.assign(D.shopping.find((x) => x.id === it.id) || {}, { checked, checked_by: checked ? S.meId() : null }));
+  const bought = checked && !pantry().some((p) => p.from_shopping === it.id) ? boughtRow(it) : null;
+  await S.write(async () => {
+    await api.update("shopping", { id: it.id }, { checked, checked_by: checked ? S.meId() : null, checked_at: checked ? new Date().toISOString() : null });
+    // Acheté : le produit part au frigo, à compléter. Remis dans la liste : on retire ce qui n'a pas encore été complété.
+    if (bought) await api.insert("pantry", bought);
+    if (!checked) await api.remove("pantry", { from_shopping: it.id, needs_info: true });
+  }, (D) => {
+    Object.assign(D.shopping.find((x) => x.id === it.id) || {}, { checked, checked_by: checked ? S.meId() : null });
+    if (bought) (D.pantry ||= []).unshift({ id: "tmp" + Date.now(), added_by: S.meId(), created_at: new Date().toISOString(), ...bought });
+    if (!checked) D.pantry = (D.pantry || []).filter((p) => !(p.from_shopping === it.id && p.needs_info));
+  });
+  if (bought) toast(`${it.name} ajouté au frigo, à compléter`);
 }
 function suggestions(prefix, current) {
   const counts = new Map();
@@ -153,7 +163,7 @@ function itemRow(it) {
   const row = el(html`<div class="entry ${it.checked ? "done" : ""}">
     <button class="tick ${it.checked ? "on" : ""}" aria-label="${it.checked ? "Remettre dans la liste" : "Acheté"}" aria-pressed="${it.checked}"><i>${ic("check", "xs")}</i></button>
     <div class="grow"><span class="title">${it.name}</span>${it.qty ? html` <span class="c2 t-sub">${it.qty}</span>` : ""}
-      ${it.checked && it.checked_by ? html`<span class="meta">Par ${S.nameOf(it.checked_by, { self: "toi" })}</span>` : ""}</div>
+      ${it.checked ? html`<span class="meta">${it.checked_by ? `Par ${S.nameOf(it.checked_by, { self: "toi" })}, ` : ""}rangé au frigo</span>` : ""}</div>
   </div>`);
   row.querySelector(".tick").onclick = () => { row.querySelector(".tick").classList.toggle("on"); row.classList.add("leaving"); setTimeout(() => toggleItem(it), 280); };
   return swipeable(row, { label: "Supprimer", onAction: () => S.write(() => api.remove("shopping", { id: it.id }), (D) => { D.shopping = D.shopping.filter((x) => x.id !== it.id); }) });
@@ -177,7 +187,7 @@ export function renderCuisine() {
       ${segment === "courses" ? html`<button class="icon-btn" data-hist aria-label="Historique">${ic("history")}</button>` : ""}</header>
     <div class="seg" role="group" aria-label="Section" style="margin-bottom:18px">
       <button data-seg="courses" aria-pressed="${segment === "courses"}">Courses</button>
-      <button data-seg="frigo" aria-pressed="${segment === "frigo"}">Frigo</button>
+      <button data-seg="frigo" aria-pressed="${segment === "frigo"}">Frigo${pending().length ? html` <span class="count">${pending().length}</span>` : ""}</button>
       <button data-seg="repas" aria-pressed="${segment === "repas"}">Repas</button>
     </div>
     <div data-body></div>
@@ -227,6 +237,7 @@ export function renderCuisine() {
       await S.write(async () => { for (const id of ids) await api.update("shopping", { id }, { archived_at: at }); },
         (DD) => DD.shopping.forEach((x) => { if (ids.includes(x.id)) x.archived_at = at; }));
       toast("Courses terminées, rangées dans l'historique");
+      if (pending().length) setTimeout(openTidy, 350);
     });
     bodyEl.append(block);
   } else if (segment === "frigo") {

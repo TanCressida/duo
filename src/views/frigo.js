@@ -31,6 +31,20 @@ function dlc(it) {
   return { label, soon: d <= 2 };
 }
 
+/* ---------- Courses achetées : arrivée automatique au frigo, infos à compléter ---------- */
+const FREEZER = /surgel|glace|sorbet|nuggets|petits pois/i;
+const CUPBOARD = /pâtes|pates|riz\b|farine|sucre|huile|vinaigre|conserve|boîte|boite|café|cafe|céréales|biscuit|semoule|lentilles|chips|compote|concassées/i;
+export function guessZone(name) {
+  const k = name.trim().toLowerCase();
+  const seen = pantry().find((p) => p.name.toLowerCase() === k && p.zone);
+  if (seen) return seen.zone;
+  if (FREEZER.test(k)) return "congelo";
+  if (CUPBOARD.test(k)) return "placard";
+  return "frigo";
+}
+export const pending = () => pantry().filter((x) => x.needs_info);
+export const boughtRow = (it) => ({ name: it.name, qty: it.qty || null, zone: guessZone(it.name), expires_on: null, needs_info: true, from_shopping: it.id });
+
 /* ---------- Date limite : demandée pour chaque produit, saisie rapide ou lue sur photo ---------- */
 const isoOf = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return S.iso(d); };
 const PRESETS = {
@@ -141,6 +155,44 @@ async function openScan(files, zone, done) {
   };
 }
 
+// « Ranger les courses » : quantité, rangement et date limite de tous les produits en attente, sur un seul écran.
+export function openTidy() {
+  const rows = pending().map((x) => ({ id: x.id, name: x.name, qty: x.qty || "", zone: x.zone || "frigo", expires_on: x.expires_on || null }));
+  if (!rows.length) return;
+  const body = el(html`<div><div data-out></div></div>`);
+  const foot = el(html`<div class="stack"><button class="btn primary block" data-ok></button><button class="btn ghost block" data-later>Plus tard</button></div>`);
+  const s = openSheet({ className: "u-cuisine", title: "Ranger les courses", body, foot, full: true });
+  const out = body.querySelector("[data-out]");
+  const draw = () => {
+    out.replaceChildren(el(html`<div>
+      <p class="c2 t-sub" style="margin:0 0 12px">Complète ce que tu veux : la quantité, où c'est rangé et la date limite. Une date vide reste modifiable plus tard.</p>
+      ${rows.map((r, i) => html`<div class="card" style="margin-bottom:10px;padding:14px" data-i="${i}">
+        <div class="row" style="gap:10px;align-items:center"><span class="title grow">${r.name}</span><input class="input" data-qty value="${r.qty}" maxlength="30" placeholder="Qté" style="width:84px;min-height:40px" aria-label="Quantité"></div>
+        <div class="seg flat" style="margin-top:10px">${ZONES.map((z) => html`<button type="button" data-z="${z.id}" aria-pressed="${z.id === r.zone}">${z.label}</button>`)}</div>
+        <div class="chips" style="margin-top:10px">${(PRESETS[r.zone] || PRESETS.frigo).map(([l, n]) => html`<button type="button" class="chip" data-n="${n}" aria-pressed="${isoOf(n) === r.expires_on}">${l}</button>`)}</div>
+        <div class="row" style="gap:10px;margin-top:10px;align-items:center"><label class="t-note c2" style="flex:none">À consommer avant</label><input class="input" data-date type="date" value="${r.expires_on || ""}" style="flex:1;min-height:40px"></div>
+      </div>`)}
+    </div>`));
+    out.querySelectorAll("[data-i]").forEach((c) => {
+      const r = rows[Number(c.dataset.i)];
+      c.querySelector("[data-qty]").oninput = (e) => { r.qty = e.target.value; };
+      c.querySelector("[data-date]").onchange = (e) => { r.expires_on = e.target.value || null; draw(); };
+      c.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { r.zone = b.dataset.z; draw(); });
+      c.querySelectorAll("[data-n]").forEach((b) => b.onclick = () => { const v = isoOf(Number(b.dataset.n)); r.expires_on = r.expires_on === v ? null : v; draw(); });
+    });
+    foot.querySelector("[data-ok]").textContent = rows.length > 1 ? `Ranger ${rows.length} produits` : "Ranger ce produit";
+  };
+  draw();
+  foot.querySelector("[data-later]").onclick = () => s.close();
+  foot.querySelector("[data-ok]").onclick = async () => {
+    const patches = rows.map((r) => ({ id: r.id, patch: { qty: String(r.qty).trim() || null, zone: r.zone, expires_on: r.expires_on || null, needs_info: false } }));
+    s.close();
+    await S.write(async () => { for (const p of patches) await api.update("pantry", { id: p.id }, p.patch); },
+      (D) => patches.forEach((p) => Object.assign((D.pantry || []).find((x) => x.id === p.id) || {}, p.patch)));
+    toast(patches.length > 1 ? "Courses rangées" : "Produit rangé");
+  };
+}
+
 function openItem(it) {
   const m = { ...it };
   const body = el(html`<form novalidate>
@@ -174,8 +226,8 @@ function openItem(it) {
 
 function row(it) {
   const d = dlc(it);
-  const r = el(html`<button class="li plain stock-row" style="text-align:left"><span class="grow"><span class="title">${it.name}</span>${it.qty ? html` <span class="c2 t-sub">${it.qty}</span>` : ""}</span>${d ? html`<span class="dlc ${d.soon ? "soon" : ""}">${d.label}</span>` : html`<span class="dlc none">Ajouter la date</span>`}</button>`);
-  r.onclick = () => openItem(it);
+  const r = el(html`<button class="li plain stock-row" style="text-align:left"><span class="grow"><span class="title">${it.name}</span>${it.qty ? html` <span class="c2 t-sub">${it.qty}</span>` : ""}</span>${it.needs_info ? html`<span class="dlc todo">À compléter</span>` : d ? html`<span class="dlc ${d.soon ? "soon" : ""}">${d.label}</span>` : html`<span class="dlc none">Ajouter la date</span>`}</button>`);
+  r.onclick = () => (it.needs_info ? openTidy() : openItem(it));
   return swipeable(r, { label: "Retirer", onAction: () => S.write(() => api.remove("pantry", { id: it.id }), (D) => { D.pantry = D.pantry.filter((x) => x.id !== it.id); }) });
 }
 
@@ -248,7 +300,9 @@ export function openRecipes() {
 export function renderFrigo() {
   const all = pantry();
   const soon = all.filter((x) => { const d = daysLeft(x.expires_on); return d != null && d <= 2; });
+  const todo = pending();
   const block = el(html`<div>
+    ${todo.length ? html`<button class="li tidy-card" data-tidy>${ic("basket", "sm")}<span class="grow"><span class="title">${todo.length} produit${todo.length > 1 ? "s" : ""} à ranger</span><span class="t-note c2" style="display:block">Quantité, rangement et date limite à compléter</span></span><span class="dlc todo">Compléter</span></button>` : ""}
     <form class="add-row" novalidate><input class="input" name="item" placeholder="Ajouter au stock, ex. 6 œufs" autocomplete="off" enterkeyhint="enter" aria-label="Ajouter au stock"><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button></form>
     <div class="scan-row">${raw(photoBtn(`${ic("camera", "sm").s} Scanner des produits ou une date`, "btn secondary block scan-btn"))}</div>
     <div class="seg flat" data-zone role="group" aria-label="Rangé dans" style="margin-top:6px">${ZONES.map((z) => html`<button type="button" data-z="${z.id}" aria-pressed="${z.id === addZone}">${z.label}</button>`)}</div>
@@ -266,7 +320,7 @@ export function renderFrigo() {
       const items = cur.filter((x) => (x.zone || "frigo") === z.id);
       if (!items.length) continue;
       const sec = el(html`<section><h2 class="section-title t-cap c2 upper">${z.label} <span>${items.length}</span></h2><div class="list"></div></section>`);
-      items.slice().sort((a, b) => (a.expires_on || "9999").localeCompare(b.expires_on || "9999")).forEach((it) => sec.querySelector(".list").append(row(it)));
+      items.slice().sort((a, b) => (b.needs_info ? 1 : 0) - (a.needs_info ? 1 : 0) || (a.expires_on || "9999").localeCompare(b.expires_on || "9999")).forEach((it) => sec.querySelector(".list").append(row(it)));
       zonesEl.append(sec);
     }
   };
@@ -288,5 +342,6 @@ export function renderFrigo() {
   scanIn.multiple = true;
   scanIn.onchange = (ev) => { const fs = [...ev.target.files].slice(0, 6); ev.target.value = ""; if (fs.length) openScan(fs, addZone, () => { drawZones(); drawSug(); }); };
   block.querySelector("[data-ai]")?.addEventListener("click", () => openRecipes());
+  block.querySelector("[data-tidy]")?.addEventListener("click", () => openTidy());
   return block;
 }
