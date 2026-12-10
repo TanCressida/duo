@@ -98,9 +98,12 @@ function cuisineGroup(todayIso, extra) {
   const D = S.D();
   const meal = (D.meals || []).find((m) => m.day === todayIso);
   const toBuy = (D.shopping || []).filter((x) => !x.checked && !x.archived_at).length;
+  const soonItems = (D.pantry || []).filter((x) => { if (!x.expires_on) return false; const t = new Date(); t.setHours(12, 0, 0, 0); return Math.round((S.parseISO(x.expires_on) - t) / 864e5) <= 2; });
+  const soonNames = soonItems.slice(0, 3).map((x) => x.name.toLowerCase().replace(/\s*\(.*\)/, "")).join(", ") + (soonItems.length > 3 ? ", etc." : "");
   return groupHtml("cuisine", [
     { attr: 'data-goto="repas"', icon: "plate", title: meal ? meal.title : "Rien de prévu ce soir", sub: meal ? (meal.cook_id ? `Cuisine : ${S.nameOf(meal.cook_id, { self: "toi" })}` : "Au menu ce soir") : "Choisir un repas" },
     { attr: 'data-goto="courses"', icon: "basket", title: "Courses", sub: toBuy ? `${toBuy} article${toBuy > 1 ? "s" : ""} à acheter` : "Liste vide" },
+    ...(soonItems.length ? [{ attr: 'data-goto="frigo"', icon: "clock", title: "À consommer vite", sub: soonNames }] : []),
   ], extra);
 }
 

@@ -195,11 +195,19 @@ function demoBackend() {
     async recipes(wish) {
       await wait(1400);
       if (/météo|capitale|bitcoin|politique|code|impôt|foot/i.test(wish || "")) return { off_topic: true, message: "Moi, je suis fait pour le frigo et les casseroles, pas pour ça. Demande-moi plutôt ce qu'on fait des courgettes." };
-      return { recipes: [
-        { title: "Gratin de pâtes aux courgettes", minutes: 30, uses: ["Pâtes", "Courgettes", "Lait demi-écrémé", "Fromage râpé"], missing: [], steps: ["Cuire les pâtes 8 minutes.", "Faire revenir les courgettes en rondelles 6 minutes.", "Mélanger avec le lait et le fromage, gratiner 10 minutes."], tip: "Les courgettes sont à finir cette semaine." },
-        { title: "Poulet à la tomate et riz", minutes: 35, uses: ["Poulet (blancs)", "Tomates concassées", "Riz"], missing: ["Oignon"], steps: ["Dorer le poulet en dés.", "Ajouter les tomates et laisser mijoter 15 minutes.", "Servir avec le riz."], tip: "" },
-        { title: "Omelette garnie", minutes: 15, uses: ["Œufs", "Fromage râpé", "Petits pois"], missing: [], steps: ["Battre 6 œufs.", "Cuire à feu moyen avec les petits pois.", "Parsemer de fromage et plier."], tip: "" },
-      ] };
+      const POOL = [
+        { title: "Gratin de pâtes aux courgettes", emoji: "🧀", image_query: "gratin de pâtes aux courgettes", servings: 3, tags: "pâtes gratin courgette", minutes: 30, uses: ["Pâtes", "Courgettes", "Lait demi-écrémé", "Fromage râpé"], missing: [], steps: ["Cuire les pâtes 8 minutes.", "Faire revenir les courgettes en rondelles 6 minutes.", "Mélanger avec le lait et le fromage, gratiner 10 minutes."], tip: "Les courgettes sont à finir cette semaine." },
+        // Sans emoji, sans requête d'image ni portions : le client doit s'en sortir seul.
+        { title: "Poulet à la tomate et riz", tags: "poulet riz viande", minutes: 35, uses: ["Poulet (blancs)", "Tomates concassées", "Riz"], missing: ["Oignon"], steps: ["Dorer le poulet en dés.", "Ajouter les tomates et laisser mijoter 15 minutes.", "Servir avec le riz."], tip: "" },
+        { title: "Omelette garnie", emoji: "🍳", image_query: "omelette au fromage et petits pois", servings: 3, tags: "léger rapide oeuf omelette", minutes: 15, uses: ["Œufs", "Fromage râpé", "Petits pois"], missing: [], steps: ["Battre 6 œufs.", "Cuire à feu moyen avec les petits pois.", "Parsemer de fromage et plier."], tip: "" },
+        { title: "Salade tiède de pâtes et petits pois", emoji: "🥗", image_query: "salade de pâtes petits pois", servings: 3, tags: "léger coloré frais pâtes salade", minutes: 20, uses: ["Pâtes", "Petits pois", "Tomates concassées"], missing: ["Citron", "Basilic"], steps: ["Cuire les pâtes 8 minutes, ajouter les petits pois pour les 3 dernières minutes.", "Égoutter et laisser tiédir.", "Mélanger avec les tomates, un jus de citron et du basilic."], tip: "Se garde 2 jours au frais." },
+        { title: "Riz sauté au porc et au miso", emoji: "🍚", image_query: "riz sauté porc miso", servings: 3, tags: "riz porc viande rapide", minutes: 35, uses: ["Porc haché", "Riz", "Sauce soja"], missing: ["Œuf", "3 cuillères à soupe de miso"], steps: ["Cuire le riz et le laisser refroidir.", "Faire revenir le porc 6 minutes.", "Ajouter le riz, le miso dilué et l'œuf, saisir 5 minutes."], tip: "Un riz de la veille donne un meilleur résultat." },
+        { title: "Soupe de courgettes au fromage", emoji: "🍲", image_query: "velouté de courgettes", servings: 3, tags: "léger soupe courgette chaud", minutes: 25, uses: ["Courgettes", "Pommes de terre", "Fromage râpé"], missing: [], steps: ["Couper les courgettes et les pommes de terre en cubes.", "Cuire 15 minutes dans l'eau salée.", "Mixer avec une poignée de fromage."], tip: "" },
+      ];
+      const w = (wish || "").toLowerCase();
+      const hit = POOL.filter((r) => w && w.split(/\s+/).some((k) => k.length > 2 && r.tags.includes(k.replace(/s$/, ""))));
+      const pick = (hit.length ? hit.concat(POOL.filter((r) => !hit.includes(r))) : POOL).slice(0, 3);
+      return { recipes: pick.map(({ tags, ...r }) => r) };
     },
     async scanPantry() {
       await wait(1300);

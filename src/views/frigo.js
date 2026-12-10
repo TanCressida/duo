@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, raw, openSheet, toast, swipeable, esc, fmt } from "../ui.js";
 import { artFridge } from "../art.js";
+import { foodEmoji, dishEmoji, imageSearchUrl } from "../food.js";
 
 const ZONES = [
   { id: "frigo", label: "Frigo", icon: "fridge" },
@@ -243,24 +244,34 @@ async function addMissing(list) {
 }
 export function openRecipes() {
   const body = el(html`<div>
-    <div data-out></div>
+    <p class="sr" role="status" aria-live="polite" data-live></p>
+    <div data-out aria-busy="false"></div>
     <form class="add-row" novalidate style="margin-top:18px"><input class="input" name="wish" maxlength="80" placeholder="Une envie ? ex. plutôt léger" autocomplete="off" enterkeyhint="go" aria-label="Une envie"><button class="btn secondary" aria-label="Relancer">${ic("sparkle")}</button></form>
     <p class="t-note c2" style="margin:10px 4px 0">Propositions générées par une IA à partir de votre stock : vérifiez les dates et les ingrédients avant de cuisiner.</p>
   </div>`);
   const s = openSheet({ className: "u-cuisine", title: "Idées de recettes", body, full: true });
   const out = body.querySelector("[data-out]");
+  const live = body.querySelector("[data-live]");
+  const say = (t) => { live.textContent = ""; setTimeout(() => { live.textContent = t; }, 60); };
   let seq = 0;
   async function run(wish) {
     const my = ++seq;
+    out.setAttribute("aria-busy", "true");
+    say("Recherche d'idées de recettes en cours.");
     out.innerHTML = [0, 1, 2].map(() => `<div class="card skeleton" style="margin-bottom:12px"><i></i><i></i><i style="width:60%"></i></div>`).join("");
     try {
       const r = await api.recipes(wish || "");
       if (my !== seq) return;
-      if (r.off_topic) { drawOff(r.message); return; }
+      out.setAttribute("aria-busy", "false");
+      if (r.off_topic) { drawOff(r.message); say(r.message || "Cette demande sort de la cuisine."); return; }
       draw(r.recipes || []);
+      say(`${(r.recipes || []).length} idée${(r.recipes || []).length > 1 ? "s" : ""} de recettes disponible${(r.recipes || []).length > 1 ? "s" : ""}.`);
     } catch (e) {
       if (my !== seq) return;
-      out.innerHTML = `<div class="card" style="text-align:center;padding:24px"><p class="t-head" style="margin:0 0 6px">Pas d'idées pour l'instant</p><p class="c2 t-sub" style="margin:0">${esc(ERRORS[e.code] || "Le service ne répond pas. Réessaie dans un instant.")}</p></div>`;
+      out.setAttribute("aria-busy", "false");
+      const msg = ERRORS[e.code] || "Le service ne répond pas. Réessaie dans un instant.";
+      out.innerHTML = `<div class="card" style="text-align:center;padding:24px"><p class="t-head" style="margin:0 0 6px">Pas d'idées pour l'instant</p><p class="c2 t-sub" style="margin:0">${esc(msg)}</p></div>`;
+      say(`Pas d'idées pour l'instant. ${msg}`);
     }
   }
   function drawOff(msg) {
@@ -271,15 +282,32 @@ export function openRecipes() {
     c.querySelector("[data-again]").onclick = () => { body.querySelector("[name=wish]").value = ""; run(""); };
     out.replaceChildren(c);
   }
+  function chips(names, kind) {
+    return html`<ul class="tagrow" aria-label="${kind === "ok" ? "Dans le stock" : "À acheter"}">${names.map((u) => {
+      const e = foodEmoji(u);
+      return html`<li class="tagc ${kind === "ok" ? "ok" : "warn"}"><span class="tagmark" aria-hidden="true">${ic(kind === "ok" ? "check" : "plus", "xs")}</span>${e ? html`<span class="tagemo" aria-hidden="true">${e}</span>` : ""}<span>${u}</span></li>`;
+    })}</ul>`;
+  }
   function draw(list) {
     out.replaceChildren(...list.map((r, i) => {
-      const card = el(html`<article class="card recipe" style="margin-bottom:12px">
-        <div class="row" style="align-items:baseline"><h3 class="t-head grow" style="margin:0">${r.title}</h3><span class="c2 t-sub num">${r.minutes} min</span></div>
-        <div class="tagrow">${r.uses.map((u) => html`<span class="tagc ok">${u}</span>`)}${r.missing.map((u) => html`<span class="tagc warn">${ic("plus", "xs")} ${u}</span>`)}</div>
-        <details><summary>Voir les étapes</summary><ol class="steps">${r.steps.map((st) => html`<li>${st}</li>`)}</ol>${r.tip ? html`<p class="t-note c2" style="margin:6px 0 0">${r.tip}</p>` : ""}</details>
-        <div class="row" style="margin-top:12px;gap:8px">${r.missing.length ? html`<button class="btn secondary small" data-shop>${ic("basket", "sm")} Aux courses</button>` : ""}<button class="btn primary small" data-cook>Ce soir</button></div>
+      const uses = r.uses || [], missing = r.missing || [], steps = r.steps || [];
+      const emoji = r.emoji || dishEmoji(r.title);
+      const q = r.image_query || r.title;
+      const card = el(html`<article class="card recipe" style="margin-bottom:12px" aria-labelledby="rt${i}">
+        <header class="r-hero">
+          <span class="r-dish" aria-hidden="true">${emoji}</span>
+          <div class="grow"><h3 class="t-head" id="rt${i}" style="margin:0">${r.title}</h3>
+            <div class="r-meta"><span class="rpill">${ic("clock", "xs")} <span>${r.minutes} min</span></span>${r.servings ? html`<span class="rpill"><span>${r.servings} portion${r.servings > 1 ? "s" : ""}</span></span>` : ""}<a class="rpill rlink" href="${imageSearchUrl(q)}" target="_blank" rel="noopener noreferrer" aria-label="Voir des photos : ${r.title} (nouvel onglet)">Photos <span aria-hidden="true">↗</span></a></div>
+          </div>
+        </header>
+        ${uses.length ? html`<p class="r-lab">Dans votre stock</p>${chips(uses, "ok")}` : ""}
+        ${missing.length ? html`<p class="r-lab">À acheter</p>${chips(missing, "warn")}` : html`<p class="r-lab r-all">Rien à acheter</p>`}
+        <details><summary>Voir les étapes <span class="c2">(${steps.length})</span></summary><ol class="rsteps">${steps.map((st) => html`<li>${st}</li>`)}</ol>${r.tip ? html`<p class="r-tip"><b>Astuce.</b> ${r.tip}</p>` : ""}</details>
+        <div class="r-actions">
+          ${missing.length ? html`<button class="btn secondary small" data-shop>${ic("basket", "sm")} Aux courses</button>` : ""}<button class="btn primary small" data-cook>Ce soir</button>
+        </div>
       </article>`);
-      card.querySelector("[data-shop]")?.addEventListener("click", async (ev) => { ev.currentTarget.disabled = true; await addMissing(r.missing); toast("Ajouté aux courses"); });
+      card.querySelector("[data-shop]")?.addEventListener("click", async (ev) => { ev.currentTarget.disabled = true; await addMissing(missing); toast("Ajouté aux courses"); });
       card.querySelector("[data-cook]").onclick = async (ev) => {
         ev.currentTarget.disabled = true;
         const row = { title: r.title, source: "maison", day: S.iso(new Date()), cook_id: S.meId(), together: false, box_month: null };
@@ -305,7 +333,7 @@ export function renderFrigo() {
     ${todo.length ? html`<button class="li tidy-card" data-tidy>${ic("basket", "sm")}<span class="grow"><span class="title">${todo.length} produit${todo.length > 1 ? "s" : ""} à ranger</span><span class="t-note c2" style="display:block">Quantité, rangement et date limite à compléter</span></span><span class="dlc todo">Compléter</span></button>` : ""}
     <form class="add-row" novalidate><input class="input" name="item" placeholder="Ajouter au stock, ex. 6 œufs" autocomplete="off" enterkeyhint="enter" aria-label="Ajouter au stock"><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button></form>
     <div class="scan-row">${raw(photoBtn(`${ic("camera", "sm").s} Scanner des produits ou une date`, "btn secondary block scan-btn"))}</div>
-    <div class="seg flat" data-zone role="group" aria-label="Rangé dans" style="margin-top:6px">${ZONES.map((z) => html`<button type="button" data-z="${z.id}" aria-pressed="${z.id === addZone}">${z.label}</button>`)}</div>
+    <div class="zone-pick" role="group" aria-label="Ajouter dans"><span class="zp-l" aria-hidden="true">Ajouter dans :</span>${ZONES.map((z) => html`<button type="button" class="chip" data-z="${z.id}" aria-pressed="${z.id === addZone}">${z.label}</button>`)}</div>
     <div class="suggest" data-sug></div>
     ${all.length >= 3 ? html`<button class="btn secondary block ai-btn" data-ai>${ic("sparkle", "sm")} Idées de recettes avec mon stock</button>` : ""}
     ${soon.length ? html`<div class="banner" style="margin-top:14px">${ic("clock", "sm")}<span>À consommer vite : ${soon.slice(0, 3).map((x) => x.name.toLowerCase().replace(/\s*\(.*\)/, "")).join(", ")}${soon.length > 3 ? ", etc." : ""}.</span></div>` : ""}

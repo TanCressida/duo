@@ -9,7 +9,9 @@ const cors = {
 };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const MODEL = "claude-haiku-5-5";
+const FALLBACK_MODEL = "claude-sonnet-5-5";
 const DAILY_LIMIT = 20;
+const TIMEOUT_MS = 45_000;
 
 async function secret(key: string) {
   const { data } = await admin.from("app_secrets").select("value").eq("key", key).maybeSingle();
@@ -17,6 +19,34 @@ async function secret(key: string) {
 }
 const str = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const list = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v : []).map((x) => str(x, max)).filter(Boolean).slice(0, n);
+// Un seul emoji de plat, ou rien.
+const oneEmoji = (v: unknown) => { const m = String(v ?? "").match(/\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}️?)*/u); return m ? m[0] : ""; };
+
+// Appel à l'API Anthropic : délai maximal, un essai de repli sur un autre modèle, journal détaillé. Renvoie le texte ou une erreur lisible.
+async function claude(apiKey: string, label: string, system: string, content: unknown, maxTokens: number): Promise<{ text?: string; err?: string }> {
+  for (const model of [MODEL, FALLBACK_MODEL]) {
+    const t0 = Date.now();
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content }] }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      const raw = await r.text();
+      console.log(`[${label}] ${model} -> ${r.status} en ${Date.now() - t0} ms`);
+      if (r.ok) {
+        const out = JSON.parse(raw);
+        return { text: (out.content ?? []).map((c: { text?: string }) => c.text ?? "").join("") };
+      }
+      console.error(`[${label}] ${model} erreur`, r.status, raw.slice(0, 400));
+      if (r.status === 401 || r.status === 403) return { err: `anthropic_${r.status}` };
+    } catch (e) {
+      console.error(`[${label}] ${model} exception après ${Date.now() - t0} ms`, String(e));
+    }
+  }
+  return { err: "upstream" };
+}
 
 const OFF = "Garde-fou : tu n'es conçu que pour la cuisine, le frigo et les repas. Si l'envie du moment demande autre chose (question générale, culture, code, météo, conseil perso, etc.), " +
   'ne propose rien et réponds uniquement {"off_topic":true,"message":"<une seule phrase courte, drôle et bienveillante en français, sans emoji, qui dit que tu es fait pour le frigo et les casseroles et pas pour ça>"}. ';
@@ -39,17 +69,11 @@ async function dateIdeas(household: string, apiKey: string, body: Record<string,
   const { data: wishes } = await admin.from("wishes").select("title, kind").eq("household_id", household).is("done_on", null).order("created_at", { ascending: false }).limit(25);
   const when = str(body.when, 40), wish = str(body.wish, 80);
   const user = `${when ? `Soirée prévue : ${when}.\n` : ""}${wish ? `Envie du moment : ${wish}.\n` : ""}Envies déjà notées par le couple :\n${(wishes ?? []).map((w) => `- ${w.title} (${w.kind})`).join("\n") || "(aucune)"}\n\nPropose jusqu'à 5 idées.`;
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 1600, system: DATE_SYSTEM, messages: [{ role: "user", content: user }] }),
-  });
-  if (!r.ok) { console.error("anthropic", r.status, (await r.text()).slice(0, 300)); return json({ error: "upstream" }, 502); }
-  const out = await r.json();
-  const text: string = (out.content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
-  const m = text.match(/\{[\s\S]*\}/);
+  const res = await claude(apiKey, "date", DATE_SYSTEM, user, 1600);
+  if (res.err) return json({ error: res.err }, 502);
+  const m = res.text!.match(/\{[\s\S]*\}/);
   let parsed: { ideas?: unknown[]; off_topic?: unknown; message?: unknown } = {};
-  try { parsed = JSON.parse(m ? m[0] : "{}"); } catch { return json({ error: "format" }, 502); }
+  try { parsed = JSON.parse(m ? m[0] : "{}"); } catch { console.error("[date] JSON illisible", res.text!.slice(0, 300)); return json({ error: "format" }, 502); }
   { const o = offTopic(parsed); if (o) return o; }
   const ideas = (Array.isArray(parsed.ideas) ? parsed.ideas : []).slice(0, 5).map((x) => {
     const o = x as Record<string, unknown>;
@@ -76,21 +100,12 @@ async function scan(household: string, apiKey: string, body: Record<string, unkn
   const { count } = await admin.from("notif_log").select("key", { count: "exact", head: true }).like("key", `scan:${household}:${day}:%`);
   if ((count ?? 0) >= SCAN_LIMIT) return json({ error: "limit" }, 429);
   await admin.from("notif_log").insert({ key: `scan:${household}:${day}:${crypto.randomUUID()}` });
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({
-      model: MODEL, max_tokens: 1200, system: SCAN_SYSTEM,
-      messages: [{ role: "user", content: [
-        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: m0[1] } },
-        { type: "text", text: `Nous sommes le ${day}. Lis cette photo.` },
-      ] }],
-    }),
-  });
-  if (!r.ok) { console.error("anthropic", r.status, (await r.text()).slice(0, 300)); return json({ error: "upstream" }, 502); }
-  const out = await r.json();
-  const text: string = (out.content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
-  const m = text.match(/\{[\s\S]*\}/);
+  const res = await claude(apiKey, "scan", SCAN_SYSTEM, [
+    { type: "image", source: { type: "base64", media_type: "image/jpeg", data: m0[1] } },
+    { type: "text", text: `Nous sommes le ${day}. Lis cette photo.` },
+  ], 1200);
+  if (res.err) return json({ error: res.err }, 502);
+  const m = res.text!.match(/\{[\s\S]*\}/);
   let parsed: { items?: unknown[] } = {};
   try { parsed = JSON.parse(m ? m[0] : "{}"); } catch { return json({ error: "format" }, 502); }
   const items = (Array.isArray(parsed.items) ? parsed.items : []).slice(0, 12).map((x) => {
@@ -115,6 +130,7 @@ Deno.serve(async (req) => {
 
     const apiKey = await secret("anthropic_key");
     if (!apiKey) return json({ error: "no_key" }, 503);
+    console.log(`[req] mode=${body.mode ?? "recipes"}`);
 
     if (body.mode === "scan") return await scan(me.household_id as string, apiKey, body);
     const mode = body.mode === "date" ? "date" : "recipes";
@@ -140,36 +156,34 @@ Deno.serve(async (req) => {
     const wish = str(body.wish, 80);
 
     const system = OFF + "Tu es un cuisinier de famille pragmatique. Tu proposes des recettes réalisables avec le stock indiqué. " +
-      "Règles : au plus 5 recettes, classées de la plus complète à celle qui demande le plus d'achats. Priorité aux produits à consommer vite. " +
+      "Règles : au plus 4 recettes, classées de la plus complète à celle qui demande le plus d'achats. Priorité aux produits à consommer vite. " +
       "Tu peux supposer présents : sel, poivre, huile, eau. Tout autre ingrédient absent du stock va dans « missing ». " +
-      "Repas pour 2 adultes et 1 enfant de 7 ans, 40 minutes maximum, étapes courtes et concrètes, en français, sans emoji. " +
+      "Repas pour 2 adultes et 1 enfant de 7 ans (servings vaut 3), 40 minutes maximum, au plus 5 étapes courtes et concrètes, en français. " +
+      "Aucun emoji dans les textes ; seul le champ emoji contient un unique emoji qui représente le plat. " +
+      "Le champ image_query est une requête de recherche d'image courte en français qui décrit le plat fini (ex. « gratin de pâtes aux courgettes »). " +
       "Ne jamais inventer un ingrédient en stock. Réponds uniquement par un objet JSON valide, sans texte autour, de la forme : " +
-      '{"recipes":[{"title":"","minutes":0,"uses":[""],"missing":[""],"steps":[""],"tip":""}]}';
-    const user = `Stock actuel :\n${stock}\n${wish ? `\nEnvie du moment : ${wish}\n` : ""}\nPropose jusqu'à 5 recettes.`;
+      '{"recipes":[{"title":"","emoji":"","image_query":"","servings":3,"minutes":0,"uses":[""],"missing":[""],"steps":[""],"tip":""}]}';
+    const user = `Stock actuel :\n${stock}\n${wish ? `\nEnvie du moment : ${wish}\n` : ""}\nPropose jusqu'à 4 recettes.`;
 
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 2200, system, messages: [{ role: "user", content: user }] }),
-    });
-    if (!r.ok) { console.error("anthropic", r.status, (await r.text()).slice(0, 300)); return json({ error: "upstream" }, 502); }
-    const out = await r.json();
-    const text: string = (out.content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
-    const m = text.match(/\{[\s\S]*\}/);
+    const res = await claude(apiKey, "recipes", system, user, 2800);
+    if (res.err) return json({ error: res.err }, 502);
+    const m = res.text!.match(/\{[\s\S]*\}/);
     let parsed: { recipes?: unknown[]; off_topic?: unknown; message?: unknown } = {};
-    try { parsed = JSON.parse(m ? m[0] : "{}"); } catch { return json({ error: "format" }, 502); }
+    try { parsed = JSON.parse(m ? m[0] : "{}"); } catch { console.error("[recipes] JSON illisible", res.text!.slice(0, 300)); return json({ error: "format" }, 502); }
     { const o = offTopic(parsed); if (o) return o; }
     const recipes = (Array.isArray(parsed.recipes) ? parsed.recipes : []).slice(0, 5).map((x) => {
       const o = x as Record<string, unknown>;
+      const sv = Math.round(Number(o.servings));
       return {
         title: str(o.title, 90), minutes: Math.max(5, Math.min(90, Number(o.minutes) || 30)),
+        emoji: oneEmoji(o.emoji), image_query: str(o.image_query, 80), servings: sv >= 1 && sv <= 12 ? sv : null,
         uses: list(o.uses, 12, 50), missing: list(o.missing, 10, 50), steps: list(o.steps, 8, 220), tip: str(o.tip, 160),
       };
     }).filter((x) => x.title && x.steps.length);
     if (!recipes.length) return json({ error: "format" }, 502);
     return json({ recipes });
   } catch (e) {
-    console.error(e);
+    console.error("[server]", String(e), (e as Error)?.stack ?? "");
     return json({ error: "server" }, 500);
   }
 });

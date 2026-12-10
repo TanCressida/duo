@@ -182,6 +182,7 @@ function openHistory() {
 /* ---------- Écran ---------- */
 export function renderCuisine() {
   const D = S.D();
+  document.documentElement.dataset.cseg = segment;
   const view = el(html`<main class="screen">
     <header class="head"><div><h1 class="t-large"><span class="pastille lg" aria-hidden="true">${ic("cuisine", "sm")}</span>Cuisine</h1></div>
       ${segment === "courses" ? html`<button class="icon-btn" data-hist aria-label="Historique">${ic("history")}</button>` : ""}</header>
