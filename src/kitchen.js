@@ -180,7 +180,7 @@ export async function insertMeal(m) {
 }
 export const iso = S.iso;
 
-// Heure à partir de laquelle on propose « Qu'avez-vous mangé ? ».
+// Heure à partir de laquelle on propose « Qu'a-t-on mangé ? ».
 export function mealPassed(m, now = new Date()) {
   if (!m.day) return false;
   const end = new Date(`${m.day}T${slotOfMeal(m) === "midi" ? "14:00" : "21:00"}:00`);

@@ -82,7 +82,7 @@ export function openSettings() {
           <button class="li plain" data-addh>${ic("plus")}<span class="grow">Ajouter un tiers</span></button></div>
       </section>
       <section>
-        <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Votre fils</h3>
+        <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Notre fils</h3>
         <div class="list"><label class="li plain"><span class="grow">Surnom dans l'appli</span><input class="input" data-kid value="${hh.child_name}" maxlength="20" style="max-width:55%;min-height:44px;text-align:right;border:0;background:transparent;padding:0"></label></div>
         <p class="t-note c2" style="margin:8px 4px 0">Le mercredi s'active jour par jour dans la semaine.</p>
       </section>

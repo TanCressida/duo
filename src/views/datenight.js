@@ -15,7 +15,7 @@ export function openIdeas({ when, onPick }) {
     const my = ++seq;
     if (load) load.stop();
     load = aiLoading({ mode: "date" });
-    s.body.replaceChildren(load.el, el(html`<p class="c2 t-note" style="margin:6px 4px 0;text-align:center">Propositions générées par une IA : vérifiez les horaires et les réservations.</p>`));
+    s.body.replaceChildren(load.el, el(html`<p class="c2 t-note" style="margin:6px 4px 0;text-align:center">Propositions générées par une IA : vérifie les horaires et les réservations.</p>`));
     try {
       const r = await api.dateIdeas(when, wish);
       if (my !== seq) return;
@@ -27,12 +27,12 @@ export function openIdeas({ when, onPick }) {
         return;
       }
       const body = el(html`<div>${(r.ideas || []).map((i) => html`<article class="card" style="margin-bottom:12px" data-idea>
-        <div class="row" style="align-items:baseline"><h3 class="t-head grow" style="margin:0">${i.title}</h3>${i.from_wish ? html`<span class="tag">${ic("heart", "xs")} Vos envies</span>` : ""}</div>
+        <div class="row" style="align-items:baseline"><h3 class="t-head grow" style="margin:0">${i.title}</h3>${i.from_wish ? html`<span class="tag">${ic("heart", "xs")} Nos envies</span>` : ""}</div>
         <div class="tagrow"><span class="tagc">${i.mood}</span><span class="tagc">${i.duration}</span><span class="tagc">${i.budget}</span></div>
         <p class="t-sub c2" style="margin:0 0 12px">${i.plan}</p>
         <button class="btn primary small" data-take>Retenir celle-ci</button></article>`)}
         <form class="add-row" novalidate style="margin-top:6px"><input class="input" name="wish" maxlength="80" placeholder="Une envie ? ex. plutôt calme" autocomplete="off" enterkeyhint="go"><button class="btn secondary" aria-label="Relancer">${ic("sparkle")}</button></form>
-        <p class="c2 t-note" style="margin:10px 4px 0">Propositions générées par une IA : vérifiez les horaires et les réservations.</p></div>`);
+        <p class="c2 t-note" style="margin:10px 4px 0">Propositions générées par une IA : vérifie les horaires et les réservations.</p></div>`);
       body.querySelectorAll("[data-take]").forEach((b, k) => b.onclick = () => { s.close(); onPick(r.ideas[k]); });
       body.querySelector("form").onsubmit = (e) => { e.preventDefault(); run(e.target.wish.value.trim()); };
       s.body.replaceChildren(body);
@@ -57,7 +57,7 @@ export function openDateNight(night, defaultDay) {
   const n = night ? { ...night } : { day: defaultDay || S.iso(upcoming(5)), time: "20:00", helper_id: S.helpers()[0]?.id || null, note: "" };
   const fri = S.iso(upcoming(5)), sat = S.iso(upcoming(6));
   let alsoPickup = false;
-  const s = openSheet({ className: "u-couple", title: isNew ? "Soirée à deux" : "Votre soirée" });
+  const s = openSheet({ className: "u-couple", title: isNew ? "Soirée à deux" : "Notre soirée" });
   const draw = () => {
     const sd = S.schoolDay(n.day);
     const pickup = S.slotOf(n.day, "soir");

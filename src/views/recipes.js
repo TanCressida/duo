@@ -81,18 +81,22 @@ function card(r) {
 }
 // Plats déjà posés dans le programme et pas encore dans le carnet : un cœur les garde.
 function suggestions() {
-  const meals = K.unsavedMeals(5);
-  if (!meals.length) return el(html`<span hidden></span>`);
-  const box = el(html`<section class="rb-sugg" aria-labelledby="rbs"><h2 class="section-title t-cap c2 upper" id="rbs">Vos repas, à garder ?</h2>
-    <div class="list">${meals.map((m) => html`<div class="li rs-row" data-mid="${m.id}"><span class="r-dish sm" aria-hidden="true">${dishEmoji(m.title)}</span><span class="grow"><b class="title ellipsis" style="display:block">${m.title}</b><span class="t-note c2">${m.day ? `${K.SLOT_LABEL[K.slotOfMeal(m)]} ${fmt.date(S.parseISO(m.day))}` : "Pas encore placé"}${m.source === "hellofresh" ? " · HelloFresh" : ""}</span></span>
-      <button type="button" class="ms-act ms-fav" data-keep aria-pressed="false" aria-label="Garder ${m.title} dans mes recettes préférées">${ic("heart")}</button></div>`)}</div></section>`);
-  box.querySelectorAll("[data-keep]").forEach((b) => b.onclick = async () => {
-    if (b.disabled) return;
+  const every = K.unsavedMeals(40), first = every.slice(0, 5), rest = every.slice(5);
+  if (!first.length) return el(html`<span hidden></span>`);
+  const rowOf = (m) => html`<div class="li rs-row" data-mid="${m.id}"><span class="r-dish sm" aria-hidden="true">${dishEmoji(m.title)}</span><span class="grow"><b class="title ellipsis" style="display:block">${m.title}</b><span class="t-note c2">${m.day ? `${K.SLOT_LABEL[K.slotOfMeal(m)]} ${fmt.date(S.parseISO(m.day))}` : "Pas encore placé"}${m.source === "hellofresh" ? " · HelloFresh" : ""}</span></span>
+      <button type="button" class="ms-act ms-fav" data-keep aria-pressed="false" aria-label="Garder ${m.title} dans nos recettes préférées">${ic("heart")}</button></div>`;
+  const box = el(html`<section class="rb-sugg" aria-labelledby="rbs"><h2 class="section-title t-cap c2 upper" id="rbs">Nos repas, à garder ?</h2>
+    <p class="c2 t-note" style="margin:-2px 4px 8px">Touche le cœur pour garder un repas dans nos recettes.</p>
+    <div class="list" data-list>${first.map(rowOf)}</div>${rest.length ? html`<button type="button" class="btn ghost block" data-more>Voir les ${rest.length} autres</button>` : ""}</section>`);
+  box.querySelector("[data-more]")?.addEventListener("click", (ev) => { box.querySelector("[data-list]").append(...rest.map((m) => el(rowOf(m)))); ev.currentTarget.remove(); });
+  box.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-keep]");
+    if (!b || b.disabled) return;
     b.disabled = true; b.classList.add("on"); b.setAttribute("aria-pressed", "true");
     const row = b.closest("[data-mid]");
     const meal = (S.D().meals || []).find((x) => x.id === row.dataset.mid);
     if (meal) await K.toggleMealFavorite(meal);
-    toast("Ajoutée à vos recettes préférées");
+    toast("Ajoutée à nos recettes préférées");
   });
   return box;
 }
@@ -113,12 +117,12 @@ export function renderRecipes() {
     if (!all.length) {
       list.replaceChildren(el(html`<section class="card rb-empty"><div class="art-wrap">${raw(artTable())}</div>
         <p class="t-head" style="margin:12px 0 4px">Aucune recette gardée pour l'instant</p>
-        <p class="c2 t-sub" style="margin:0 0 16px">Touchez le cœur d'un repas ou d'une idée de l'IA pour le garder ici. Vous pouvez aussi photographier une carte HelloFresh.</p>
+        <p class="c2 t-sub" style="margin:0 0 16px">Touche le cœur d'un repas ou d'une idée de l'IA pour le garder ici. Tu peux aussi photographier une carte HelloFresh.</p>
         <button class="btn primary" data-add2>${ic("plus", "sm")} Ajouter une recette</button></section>`), suggestions());
       list.querySelector("[data-add2]").onclick = () => openAddRecipe();
       return;
     }
-    if (!rows.length) { list.replaceChildren(el(html`<section class="card rb-empty"><p class="t-head" style="margin:0 0 4px">Aucune recette ne correspond</p><p class="c2 t-sub" style="margin:0">Essayez un autre filtre ou un mot plus court.</p></section>`)); return; }
+    if (!rows.length) { list.replaceChildren(el(html`<section class="card rb-empty"><p class="t-head" style="margin:0 0 4px">Aucune recette ne correspond</p><p class="c2 t-sub" style="margin:0">Essaie un autre filtre ou un mot plus court.</p></section>`)); return; }
     list.replaceChildren(...rows.map(card), ...(filter === "all" && !query ? [suggestions()] : []));
   };
   const input = view.querySelector("input");
@@ -142,7 +146,7 @@ export function openRecipe(id) {
     <header class="r-hero"><span class="r-dish lg" aria-hidden="true">${emojiOf(r)}</span>
       <div class="grow"><h3 class="t-head" style="margin:0">${r.title}</h3>${metaPills(r)}</div>
       <button type="button" class="fav lg ${r.favorite ? "on" : ""}" data-fav aria-pressed="${!!r.favorite}" aria-label="Recette préférée : ${r.title}">${ic("heart")}</button></header>
-    <div class="rs-rate"><div><p class="r-lab" style="margin:0 0 4px">Votre note</p><span data-rate></span></div></div>
+    <div class="rs-rate"><div><p class="r-lab" style="margin:0 0 4px">Ta note</p><span data-rate></span></div></div>
     <p class="c2 t-sub" style="margin:8px 0 0">${r.times_cooked ? `Cuisinée ${r.times_cooked} fois${last ? `, dernière fois ${last}` : ""}.` : "Pas encore cuisinée."} <a class="rlink-inline" href="${imageSearchUrl(q)}" target="_blank" rel="noopener noreferrer" aria-label="Voir des photos (nouvel onglet)">Voir des photos <span aria-hidden="true">↗</span></a></p>
     ${ings.length ? html`${st.have.length ? html`<p class="r-lab">Au frigo</p>${stockChips(st.have, "ok")}` : ""}${st.buy.length ? html`<p class="r-lab">À acheter</p>${stockChips(st.buy, "warn")}` : html`<p class="r-lab r-all">Tout est au frigo</p>`}` : html`<p class="c2 t-sub">Aucun ingrédient noté.</p>`}
     ${(r.steps || []).length ? html`<p class="r-lab">Étapes</p><ol class="rsteps">${r.steps.map((s) => html`<li>${s}</li>`)}</ol>` : ""}
@@ -155,7 +159,7 @@ export function openRecipe(id) {
     <button class="btn ghost danger block" data-del>Supprimer cette recette</button></div>`);
   const s = openSheet({ className: "u-cuisine", title: "Recette", body, foot, full: true });
   const fav = body.querySelector("[data-fav]");
-  fav.onclick = () => { const on = !fav.classList.contains("on"); fav.classList.toggle("on", on); fav.setAttribute("aria-pressed", on); K.patchRecipe(r.id, { favorite: on }); toast(on ? "Ajoutée à vos recettes préférées" : "Retirée des préférées"); };
+  fav.onclick = () => { const on = !fav.classList.contains("on"); fav.classList.toggle("on", on); fav.setAttribute("aria-pressed", on); K.patchRecipe(r.id, { favorite: on }); toast(on ? "Ajoutée à nos recettes préférées" : "Retirée des préférées"); };
   foot.querySelector("[data-plan]").onclick = () => openPlanRecipe(K.recipeById(id) || r);
   foot.querySelector("[data-shop]")?.addEventListener("click", async (ev) => { ev.currentTarget.disabled = true; const n = (await K.addToShopping(st.buy.map((i) => K.ingredientLabel(i)))).length; toast(n ? "Ajouté aux courses" : "Déjà sur la liste"); });
   foot.querySelector("[data-edit]").onclick = () => { s.close(); setTimeout(() => openRecipeForm({ recipe: K.recipeById(id) || r }), 330); };
@@ -203,7 +207,7 @@ export function openPlanRecipe(r, { day = null, slot = "soir", onDone } = {}) {
     s.close();
     const meal = await K.insertMeal({ title: r.title, source: r.source === "hellofresh" ? "hellofresh" : "maison", day: m.day, slot: m.slot, cook_id: m.cook_id, together: m.together, ingredients: r.ingredients, recipe_id: r.id });
     if (m.shop && st.buy.length) await K.addToShopping(st.buy.map((i) => K.ingredientLabel(i)));
-    toast(`Planifié ${fmt.jour(S.parseISO(m.day))} ${m.slot === "midi" ? "midi" : "soir"}${m.together ? ", ensemble" : m.cook_id ? `, ${S.nameOf(m.cook_id, { self: "vous cuisinez" })}` : ""}`);
+    toast(`Planifié ${fmt.jour(S.parseISO(m.day))} ${m.slot === "midi" ? "midi" : "soir"}${m.together ? ", ensemble" : m.cook_id ? `, ${S.nameOf(m.cook_id, { self: "tu cuisines" })}` : ""}`);
     onDone?.(meal);
   };
   return s;
@@ -243,7 +247,7 @@ async function cardJpeg(file) {
 }
 export function openAddRecipe() {
   const body = el(html`<div>
-    <p class="c2 t-sub" style="margin:0 0 14px">Une photo de la carte HelloFresh suffit : l'IA lit les ingrédients et les étapes, vous vérifiez avant d'enregistrer.</p>
+    <p class="c2 t-sub" style="margin:0 0 14px">Une photo de la carte HelloFresh suffit : l'IA lit les ingrédients et les étapes, tu vérifies avant d'enregistrer.</p>
     <div class="list add-list">
       <label class="li pressable add-photo" style="position:relative">${ic("camera")}<span class="grow"><b>Photo d'une carte recette</b><small class="c2 t-note" style="display:block">HelloFresh ou autre, lecture par l'IA</small></span>${ic("right", "sm chev")}<input type="file" accept="image/*" data-photo aria-label="Photo d'une carte recette" style="position:absolute;inset:0;opacity:0;font-size:0;width:100%;height:100%"></label>
       <button type="button" class="li pressable" data-paste>${ic("copy")}<span class="grow"><b>Coller le texte d'une recette</b><small class="c2 t-note" style="display:block">Un site, un message, un document</small></span>${ic("right", "sm chev")}</button>
@@ -256,7 +260,7 @@ export function openAddRecipe() {
   return s;
 }
 function openPasteRecipe() {
-  const body = el(html`<form novalidate><div class="field"><label for="pt">Texte de la recette</label><textarea class="input" id="pt" rows="9" maxlength="6000" placeholder="Collez ici le titre, les ingrédients et les étapes"></textarea></div></form>`);
+  const body = el(html`<form novalidate><div class="field"><label for="pt">Texte de la recette</label><textarea class="input" id="pt" rows="9" maxlength="6000" placeholder="Colle ici le titre, les ingrédients et les étapes"></textarea></div></form>`);
   const foot = el(html`<div class="stack"><button class="btn primary block" data-ok>${ic("sparkle", "sm")} Lire avec l'IA</button><button class="btn ghost block" data-manual>Saisir à la main</button></div>`);
   const s = openSheet({ className: "u-cuisine", title: "Coller une recette", body, foot, focus: "#pt" });
   foot.querySelector("[data-ok]").onclick = () => { const t = body.querySelector("#pt").value.trim(); if (t.length < 40) { toast(CARD_ERRORS.too_short); return; } s.close(); setTimeout(() => readCard({ text: t }), 320); };
@@ -290,7 +294,7 @@ export function openRecipeForm({ recipe = null, prefill = null, review = false, 
   const r = { source: "manuel", ...base };
   const ingText = (K.normIngredients(base.ingredients) || []).map(K.ingredientLabel).join("\n") || "";
   const body = el(html`<form novalidate>
-    ${review ? html`<p class="banner" role="note">${ic("sparkle", "sm")}<span>Lue par l'IA : vérifiez les quantités et les étapes avant d'enregistrer.</span></p>` : ""}
+    ${review ? html`<p class="banner" role="note">${ic("sparkle", "sm")}<span>Lue par l'IA : vérifie les quantités et les étapes avant d'enregistrer.</span></p>` : ""}
     <div class="field"><label for="rt">Titre</label><input class="input" id="rt" maxlength="120" value="${base.title || ""}" autocomplete="off" placeholder="Poulet teriyaki et riz jasmin"></div>
     <div class="row" style="gap:12px;margin-top:14px">
       <div class="field" style="flex:1"><label for="rs">Portions</label><input class="input" id="rs" type="number" inputmode="numeric" min="1" max="24" value="${base.servings || ""}" placeholder="3"></div>
@@ -340,11 +344,11 @@ export function openKeepRecipe(mealId) {
   let rating = saved?.rating || 0;
   const body = el(html`<div style="text-align:center">
     <p class="t-head" style="margin:0 0 4px">${meal.title}</p>
-    <p class="c2 t-sub" style="margin:0 0 14px">${saved ? "Quelle note pour cette recette ?" : "Un plat à refaire ? Gardez-le dans votre répertoire avec une note."}</p>
+    <p class="c2 t-sub" style="margin:0 0 14px">${saved ? "Quelle note pour cette recette ?" : "Un plat à refaire ? Garde-le dans notre répertoire avec une note."}</p>
     <div class="rate-big" data-rate></div></div>`);
   body.querySelector("[data-rate]").append(ratingControl(rating, (v) => { rating = v; }));
   const foot = el(html`<div class="stack"><button class="btn primary block" data-ok>${saved ? "Enregistrer la note" : "Garder dans mes recettes"}</button><button class="btn ghost block" data-no>Plus tard</button></div>`);
-  const s = openSheet({ className: "u-cuisine", title: saved ? "Vous avez aimé ?" : "Garder cette recette ?", body, foot });
+  const s = openSheet({ className: "u-cuisine", title: saved ? "Tu as aimé ?" : "Garder cette recette ?", body, foot });
   foot.querySelector("[data-no]").onclick = () => s.close();
   foot.querySelector("[data-ok]").onclick = async () => {
     s.close();

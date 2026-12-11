@@ -225,7 +225,7 @@ function demoBackend() {
     async recipeCard({ image, text }) {
       await wait(2400);
       if (!image && (text || "").length < 20) throw Object.assign(new Error("format"), { code: "format" });
-      return { title: "Gratin dauphinois de courge et lardons", emoji: "🥔", image_query: "gratin de courge et lardons", servings: 2, minutes: 45, ingredients: [{ name: "Courge butternut", qty: "1" }, { name: "Lardons fumés", qty: "150 g" }, { name: "Crème fraîche", qty: "20 cl" }, { name: "Gruyère râpé", qty: "60 g" }, { name: "Oignon", qty: "1" }, { name: "Ail", qty: "2 gousses" }], steps: ["Préchauffer le four à 200 °C.", "Éplucher la courge, la couper en fines lamelles.", "Faire revenir l'oignon et les lardons 5 minutes.", "Disposer en couches avec la crème et l'ail.", "Parsemer de gruyère, enfourner 30 minutes."], tip: "Ajoutez de la noix de muscade dans la crème." };
+      return { title: "Gratin dauphinois de courge et lardons", emoji: "🥔", image_query: "gratin de courge et lardons", servings: 2, minutes: 45, ingredients: [{ name: "Courge butternut", qty: "1" }, { name: "Lardons fumés", qty: "150 g" }, { name: "Crème fraîche", qty: "20 cl" }, { name: "Gruyère râpé", qty: "60 g" }, { name: "Oignon", qty: "1" }, { name: "Ail", qty: "2 gousses" }], steps: ["Préchauffer le four à 200 °C.", "Éplucher la courge, la couper en fines lamelles.", "Faire revenir l'oignon et les lardons 5 minutes.", "Disposer en couches avec la crème et l'ail.", "Parsemer de gruyère, enfourner 30 minutes."], tip: "Ajoute de la noix de muscade dans la crème." };
     },
     async parseList(text) {
       await wait(1500);
@@ -246,7 +246,7 @@ function demoBackend() {
       await wait(1300);
       return { ideas: [
         { title: "Cocktails puis dîner tardif", mood: "Festive", plan: "Un bar à cocktails sans réservation vers 20h, puis un dîner tardif dans un quartier que vous ne connaissez pas.", duration: "3 h", budget: "60 à 90 €", from_wish: false },
-        { title: "Séance de cinéma en VO", mood: "Calme", plan: "Une séance en VO tirée de votre liste, suivie d'un verre pour en parler.", duration: "3 h", budget: "40 à 60 €", from_wish: true },
+        { title: "Séance de cinéma en VO", mood: "Calme", plan: "Une séance en VO tirée de notre liste, suivie d'un verre pour en parler.", duration: "3 h", budget: "40 à 60 €", from_wish: true },
         { title: "Atelier à faire ensemble", mood: "Active", plan: "Un atelier d'initiation (poterie, cuisine, escalade) réservé à l'avance, puis une crêpe sur le chemin du retour.", duration: "2 h 30", budget: "50 à 80 €", from_wish: false },
       ] };
     },

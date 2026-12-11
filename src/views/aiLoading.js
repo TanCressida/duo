@@ -4,7 +4,7 @@ import { el, html, raw } from "../ui.js";
 const KEY = "tandem-ai-ms";
 const DEFAULT_MS = { recipes: 12000, scan: 14000, card: 16000, date: 12000 };
 const MESSAGES = {
-  recipes: ["Je fouille le frigo", "J'interroge les yaourts sur leur date limite", "Je goûte pour vous, à distance", "Je mets les légumes en réunion", "Je réchauffe quelques idées", "Je règle la toque, ça aide à réfléchir"],
+  recipes: ["Je fouille le frigo", "J'interroge les yaourts sur leur date limite", "Je goûte pour toi, à distance", "Je mets les légumes en réunion", "Je réchauffe quelques idées", "Je règle la toque, ça aide à réfléchir"],
   scan: ["Je lis les étiquettes à la loupe", "Je déchiffre les dates, même les minuscules", "Je compte les yaourts, deux fois", "Je range tout ça par ordre de fraîcheur"],
   card: ["Je déchiffre la carte recette", "Je recopie les ingrédients sans y goûter", "Je numérote les étapes une par une", "Je vérifie que le four est bien chaud"],
   date: ["Je cherche une table imaginaire", "Je pèse le pour et le contre du cinéma", "Je réserve la lune pour deux", "Je prépare une soirée sans enfant"],

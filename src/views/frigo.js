@@ -254,7 +254,7 @@ export function openRecipes() {
     <p class="sr" role="status" aria-live="polite" data-live></p>
     <div data-out aria-busy="false"></div>
     <form class="add-row" novalidate style="margin-top:18px"><input class="input" name="wish" maxlength="80" placeholder="Une envie ? ex. plutôt léger" autocomplete="off" enterkeyhint="go" aria-label="Une envie"><button class="btn secondary" aria-label="Relancer">${ic("sparkle")}</button></form>
-    <p class="t-note c2" style="margin:10px 4px 0">Propositions générées par une IA à partir de votre stock : vérifiez les dates et les ingrédients avant de cuisiner.</p>
+    <p class="t-note c2" style="margin:10px 4px 0">Propositions générées par une IA à partir de notre stock : vérifie les dates et les ingrédients avant de cuisiner.</p>
   </div>`);
   const s = openSheet({ className: "u-cuisine", title: "Idées de recettes", body, full: true, onClose: () => load && load.stop() });
   const out = body.querySelector("[data-out]");
@@ -311,7 +311,7 @@ export function openRecipes() {
             <div class="r-meta"><span class="rpill">${ic("clock", "xs")} <span>${r.minutes} min</span></span>${r.servings ? html`<span class="rpill"><span>${r.servings} portion${r.servings > 1 ? "s" : ""}</span></span>` : ""}<a class="rpill rlink" href="${imageSearchUrl(q)}" target="_blank" rel="noopener noreferrer" aria-label="Voir des photos : ${r.title} (nouvel onglet)">Photos <span aria-hidden="true">↗</span></a></div>
           </div>
         </header>
-        ${uses.length ? html`<p class="r-lab">Dans votre stock</p>${chips(uses, "ok")}` : ""}
+        ${uses.length ? html`<p class="r-lab">Dans notre stock</p>${chips(uses, "ok")}` : ""}
         ${missing.length ? html`<p class="r-lab">À acheter</p>${chips(missing, "warn")}` : html`<p class="r-lab r-all">Rien à acheter</p>`}
         <details><summary>Voir les étapes <span class="c2">(${steps.length})</span></summary><ol class="rsteps">${steps.map((st) => html`<li>${st}</li>`)}</ol>${r.tip ? html`<p class="r-tip"><b>Astuce.</b> ${r.tip}</p>` : ""}</details>
         <div class="r-actions">
@@ -331,8 +331,8 @@ export function openRecipes() {
       paintKeep();
       keep.onclick = async () => {
         keep.disabled = true;
-        if (saved && !String(saved.id).startsWith("tmp")) { await K.deleteRecipe(saved.id); saved = null; toast("Retirée de vos recettes"); }
-        else if (!saved) { saved = await K.saveRecipe({ title: r.title, emoji: r.emoji, image_query: r.image_query, source: "ia", servings: r.servings, minutes: r.minutes, ingredients: asIngredients(r), steps: r.steps, tip: r.tip }); toast("Recette gardée dans vos recettes"); }
+        if (saved && !String(saved.id).startsWith("tmp")) { await K.deleteRecipe(saved.id); saved = null; toast("Retirée de nos recettes"); }
+        else if (!saved) { saved = await K.saveRecipe({ title: r.title, emoji: r.emoji, image_query: r.image_query, source: "ia", servings: r.servings, minutes: r.minutes, ingredients: asIngredients(r), steps: r.steps, tip: r.tip }); toast("Recette gardée dans nos recettes"); }
         keep.disabled = false; paintKeep();
       };
       card.style.animationDelay = `${i * 70}ms`;
@@ -352,13 +352,13 @@ export function renderFrigo() {
   const todo = pending();
   const block = el(html`<div>
     ${todo.length ? html`<button class="li tidy-card" data-tidy>${ic("basket", "sm")}<span class="grow"><span class="title">${todo.length} produit${todo.length > 1 ? "s" : ""} à ranger</span><span class="t-note c2" style="display:block">Quantité, rangement et date limite à compléter</span></span><span class="dlc todo">Compléter</span></button>` : ""}
+    ${soon.length ? html`<div class="banner" style="margin:0 0 14px">${ic("clock", "sm")}<span>À consommer vite : ${soon.slice(0, 3).map((x) => x.name.toLowerCase().replace(/\s*\(.*\)/, "")).join(", ")}${soon.length > 3 ? ", etc." : ""}.</span></div>` : ""}
     <form class="add-row" novalidate><input class="input" name="item" placeholder="Ajouter au stock, ex. 6 œufs" autocomplete="off" enterkeyhint="enter" aria-label="Ajouter au stock"><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button></form>
-    <div class="scan-row">${raw(photoBtn(`${ic("camera", "sm").s} Scanner des produits ou une date`, "btn secondary block scan-btn"))}</div>
+    <div class="scan-row">${raw(photoBtn(`${ic("camera", "sm").s} Scanner des produits ou une date`, "btn ghost block scan-btn"))}</div>
     <div class="zone-pick" role="group" aria-label="Ajouter dans"><span class="zp-l" aria-hidden="true">Ajouter dans :</span>${ZONES.map((z) => html`<button type="button" class="chip" data-z="${z.id}" aria-pressed="${z.id === addZone}">${z.label}</button>`)}</div>
     <div class="suggest" data-sug></div>
     ${all.length >= 3 ? html`<button class="btn secondary block ai-btn" data-ai>${ic("sparkle", "sm")} Idées de recettes avec mon stock</button>` : ""}
-    ${soon.length ? html`<div class="banner" style="margin-top:14px">${ic("clock", "sm")}<span>À consommer vite : ${soon.slice(0, 3).map((x) => x.name.toLowerCase().replace(/\s*\(.*\)/, "")).join(", ")}${soon.length > 3 ? ", etc." : ""}.</span></div>` : ""}
-    ${all.length ? "" : html`<section class="card" style="text-align:center;margin-top:16px;padding:20px"><div class="art-wrap">${raw(artFridge())}</div><p class="t-head" style="margin:12px 0 4px">Le stock est vide</p><p class="c2 t-sub" style="margin:0">Notez ce qu'il y a dans le frigo et le placard : l'assistant s'en sert pour proposer des recettes.</p></section>`}
+    ${all.length ? "" : html`<section class="card" style="text-align:center;margin-top:16px;padding:20px"><div class="art-wrap">${raw(artFridge())}</div><p class="t-head" style="margin:12px 0 4px">Le stock est vide</p><p class="c2 t-sub" style="margin:0">Note ce qu'il y a dans le frigo et le placard : l'assistant s'en sert pour proposer des recettes.</p></section>`}
     <div data-zones></div>
   </div>`);
   const zonesEl = block.querySelector("[data-zones]");

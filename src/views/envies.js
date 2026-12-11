@@ -28,7 +28,7 @@ export function openWishes({ onPick } = {}) {
     const open = list.filter((w) => !w.done_on);
     const done = list.filter((w) => w.done_on).slice(0, 5);
     const body = el(html`<div>
-      ${open.length || done.length ? "" : html`<div class="art-wrap">${raw(artWishes())}<p class="t-head" style="margin:10px 0 2px;text-align:center">Rien sur la liste</p><p class="c2 t-sub" style="margin:0;text-align:center">Un resto vu en passant, un film, une escapade : notez-le ici pour ne pas l'oublier.</p></div>`}
+      ${open.length || done.length ? "" : html`<div class="art-wrap">${raw(artWishes())}<p class="t-head" style="margin:10px 0 2px;text-align:center">Rien sur la liste</p><p class="c2 t-sub" style="margin:0;text-align:center">Un resto vu en passant, un film, une escapade : note-le ici pour ne pas l'oublier.</p></div>`}
       <form class="add-row" novalidate><input class="input" name="w" maxlength="100" placeholder="Une envie à deux" autocomplete="off" enterkeyhint="enter" aria-label="Nouvelle envie"><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button></form>
       <div class="chips" style="margin-top:10px">${Object.entries(KINDS).map(([k, v]) => html`<button type="button" class="chip" data-k="${k}" aria-pressed="${k === kind}">${v.label}</button>`)}</div>
       ${open.length ? html`<button class="btn secondary block" data-draw style="margin-top:16px">${ic("sparkle", "sm")} Tirer au sort</button>` : ""}

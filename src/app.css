@@ -1299,3 +1299,31 @@ html[data-tab="cuisine"][data-cseg="courses"] .ai-fab:active, html[data-tab="cui
 .wk-day.past.blank .mslot.empty .ms-add { border-color: transparent; background: none; min-height: 28px; }
 /* La note est en étoiles ambre ; le cœur rose désigne seulement le favori. */
 .rating .heart svg, .rate-big .heart svg { stroke-linejoin: round; }
+
+/* ----- Finitions Cuisine ----- */
+.cat-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cat-chips .chip { min-height: 44px; justify-content: flex-start; font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.soon { background: var(--b-soft); box-shadow: inset 0 0 0 1px var(--b-line); color: var(--text); }
+.suggest, .zone-pick { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+/* Créneaux vides du programme : discrets, la ligne et le mot suffisent. */
+.mslot.empty .ms-add { border-style: solid; border-color: transparent; background: none; font-weight: 500; color: var(--text3); padding: 0 6px; }
+.mslot.empty .ms-add svg { opacity: .7; }
+.wk-day.today .mslot.empty .ms-add, .wk-day:not(.past) .mslot.empty:hover .ms-add { color: var(--text2); }
+/* Revue de dictée : une ligne se déplie pour corriger le nom, la quantité ou le rayon. */
+.dq-main { flex: 1; min-width: 0; min-height: 44px; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; display: block; }
+.dq-edit { display: grid; grid-template-columns: 1fr 92px; gap: 8px; padding: 0 0 12px; }
+.dq-edit select { grid-column: 1 / -1; }
+.dq-edit .input { min-height: 44px; }
+.dq-item .dq-main::after { content: ""; }
+/* La pastille IA ne doit jamais coller au dernier bouton : le contenu garde de l'air en bas. */
+html[data-tab="cuisine"][data-cseg="courses"] .screen, html[data-tab="cuisine"][data-cseg="repas"] .screen { padding-bottom: calc(var(--tabbar-h) + var(--sab) + 104px); }
+
+/* ----- Carte « Ce soir » en haut d'Aujourd'hui ----- */
+.tonight { padding: 12px 14px 14px; }
+.tonight .tn-lab { margin: 0 0 6px; }
+.tn-row { display: flex; align-items: center; gap: 8px; }
+.tn-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; }
+.tn-main .title { font-size: 1.0625rem; line-height: 1.25; }
+.tn-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.tn-actions .btn { flex: 1 1 auto; min-height: 44px; }
+.tonight .ms-cook { flex: none; }

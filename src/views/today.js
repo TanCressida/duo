@@ -10,7 +10,9 @@ import { openSettings } from "./settings.js";
 import { openSearch } from "./search.js";
 import { KINDS, openEntry } from "./carnet.js";
 import { openBoxSheet, boxCardVisible } from "./cuisine.js";
-import { upcomingSpecials, goToWeek } from "./meals.js";
+import { upcomingSpecials, goToWeek, openMealSheet } from "./meals.js";
+import { cookBadge, cookKind, cookSpoken, cookName, openCookQuick } from "./cook.js";
+import { dishEmoji } from "../food.js";
 import { openEaten, dismissEat, dismissedEat } from "./eaten.js";
 import * as K from "../kitchen.js";
 import { openDateNight } from "./datenight.js";
@@ -49,7 +51,8 @@ function lineHtml(day, kind) {
 }
 
 function eveningHtml(day) {
-  const meals = K.mealsOn(day);
+  // Le repas du soir d'aujourd'hui a sa propre carte en haut de l'écran.
+  const meals = K.mealsOn(day).filter((m) => !(day === S.iso(new Date()) && K.slotOfMeal(m) === "soir"));
   const night = (S.D().dateNights || []).find((n) => n.day === day);
   if (!meals.length && !night) return "";
   const lone = meals.length === 1 && K.slotOfMeal(meals[0]) === "soir";
@@ -98,6 +101,19 @@ function coupleGroup(now, extra) {
     { attr: "data-wishes", icon: "sparkle", title: "Nos envies", sub: wishes.length ? `${wishes.length} à tester${wishes[0] ? ", dont « " + wishes[0].title + " »" : ""}` : "Sorties, restos, films à tester ensemble" },
   ], extra) };
 }
+function tonightHtml(todayIso, now) {
+  const meal = K.mealsOn(todayIso).find((m) => K.slotOfMeal(m) === "soir");
+  if (!meal) {
+    return html`<section class="card tonight" aria-label="Ce soir"><p class="t-cap c2 upper tn-lab">Ce soir</p>
+      <div class="tn-row"><span class="r-dish" aria-hidden="true">🍽️</span><span class="grow"><b class="title" style="display:block">Rien de prévu</b><span class="t-note c2">Un repas à poser, ou une idée avec le frigo.</span></span></div>
+      <div class="tn-actions"><button type="button" class="btn primary small" data-tn-new>Choisir un repas</button><button type="button" class="btn secondary small" data-goto="frigo">Idées avec le frigo</button></div></section>`;
+  }
+  const none = cookKind(meal) === "none", eaten = !!meal.consumed_at, late = now.getHours() >= 19;
+  return html`<section class="card tonight" aria-label="Ce soir"><p class="t-cap c2 upper tn-lab">Ce soir${eaten ? " · mangé" : ""}</p>
+    <div class="tn-row"><button type="button" class="tn-main" data-tn-open="${meal.id}" aria-label="Ouvrir ${meal.title}"><span class="r-dish" aria-hidden="true">${dishEmoji(meal.title)}</span><span class="grow"><b class="title" style="display:block">${meal.title}</b><span class="t-note ${none ? "ms-ask" : "c2"}">${none ? "Qui cuisine ? À choisir" : cookSpoken(meal)}</span></span></button>
+      <button type="button" class="ms-act ms-cook" data-tn-cook="${meal.id}" aria-label="${cookSpoken(meal)}. Changer">${cookBadge(meal)}</button></div>
+    ${!eaten && (none || late) ? html`<div class="tn-actions">${none ? html`<button type="button" class="btn primary small" data-tn-cook="${meal.id}">Choisir qui cuisine</button>` : ""}${late ? html`<button type="button" class="btn secondary small" data-tn-eat="${meal.id}">${ic("check", "sm")} On l'a mangé</button>` : ""}</div>` : ""}</section>`;
+}
 function cuisineGroup(todayIso, extra) {
   const D = S.D();
   const todays = K.mealsOn(todayIso);
@@ -106,9 +122,7 @@ function cuisineGroup(todayIso, extra) {
   const soonItems = (D.pantry || []).filter((x) => { if (!x.expires_on) return false; const t = new Date(); t.setHours(12, 0, 0, 0); return Math.round((S.parseISO(x.expires_on) - t) / 864e5) <= 2; });
   const soonNames = soonItems.slice(0, 3).map((x) => x.name.toLowerCase().replace(/\s*\(.*\)/, "")).join(", ") + (soonItems.length > 3 ? ", etc." : "");
   return groupHtml("cuisine", [
-    ...(todays.length
-      ? todays.map((meal) => ({ attr: 'data-goto="repas"', icon: "plate", title: meal.title, sub: `${todays.length > 1 || K.slotOfMeal(meal) === "midi" ? K.SLOT_LABEL[K.slotOfMeal(meal)] + " · " : ""}${meal.together ? "Vous cuisinez ensemble" : meal.cook_id ? `Cuisine : ${S.nameOf(meal.cook_id, { self: "toi" })}` : meal.consumed_at ? "" : "Qui cuisine ? À choisir"}${meal.consumed_at ? " · Mangé" : ""}` }))
-      : [{ attr: 'data-goto="repas"', icon: "plate", title: "Rien de prévu ce soir", sub: "Choisir un repas" }]),
+    ...todays.filter((meal) => K.slotOfMeal(meal) === "midi").map((meal) => ({ attr: 'data-goto="repas"', icon: "plate", title: meal.title, sub: `${K.SLOT_LABEL.midi} · ${cookSpoken(meal)}` })),
     ...(special ? [{ attr: `data-special="${special.day}"`, icon: "star", title: `${special.special_label}, ${inDays(S.parseISO(special.day))}`, sub: `${fmt.dateLong(S.parseISO(special.day))} · voir la semaine` }] : []),
     { attr: 'data-goto="courses"', icon: "basket", title: "Courses", sub: toBuy ? `${toBuy} article${toBuy > 1 ? "s" : ""} à acheter` : "Liste vide" },
     ...(soonItems.length ? [{ attr: 'data-goto="frigo"', icon: "clock", title: "À consommer vite", sub: soonNames }] : []),
@@ -150,6 +164,7 @@ export function renderToday() {
     ${!S.state.online ? html`<div class="banner">${ic("cloudoff", "sm")}<span>Hors ligne : tes modifications ne seront pas enregistrées avant le retour du réseau.</span></div>` : ""}
     ${!isSchool ? html`<div class="banner">${ic(sdToday.type === "vacances" ? "suitcase" : sdToday.wednesday ? "ball" : "flag", "sm")}<span>Pas d'école aujourd'hui${sdToday.label && sdToday.type !== "weekend" ? ` : ${sdToday.label.toLowerCase()}` : ""}.</span></div>` : ""}
     <div class="stack stagger">
+      ${tonightHtml(todayIso, now)}
       <section class="grp school">${headHtml("school")}
       ${focusIso ? html`<section class="card today-card" aria-label="${cardTitle}">
         <div class="row" style="padding:10px 0 2px"><h2 class="t-3" style="flex:1">${cardTitle}</h2><button class="btn ghost small" data-kid style="margin-right:-12px">Pour ${S.kidName()} ${ic("right", "xs")}</button></div>
@@ -171,6 +186,10 @@ export function renderToday() {
   view.querySelector("[data-newnight]")?.addEventListener("click", () => openDateNight(null, S.iso(couple.sat)));
   view.querySelector("[data-wishes]")?.addEventListener("click", () => openWishes());
   view.querySelectorAll("[data-special]").forEach((b) => b.onclick = () => { goToWeek(b.dataset.special); localStorage.setItem("tandem-cuisine", "repas"); location.hash = "#/cuisine"; });
+  view.querySelector("[data-tn-new]")?.addEventListener("click", () => openMealSheet(null, todayIso, "soir"));
+  view.querySelectorAll("[data-tn-open]").forEach((b) => b.onclick = () => openMealSheet(S.D().meals.find((m) => m.id === b.dataset.tnOpen)));
+  view.querySelectorAll("[data-tn-cook]").forEach((b) => b.onclick = () => openCookQuick(S.D().meals.find((m) => m.id === b.dataset.tnCook)));
+  view.querySelectorAll("[data-tn-eat]").forEach((b) => b.onclick = () => openEaten(b.dataset.tnEat));
   view.querySelectorAll("[data-goto]").forEach((b) => b.onclick = () => { localStorage.setItem("tandem-cuisine", b.dataset.goto); location.hash = "#/cuisine"; });
   bindTasks(view);
   return view;
@@ -270,7 +289,7 @@ function buildTasks(now) {
   const gone = dismissedEat();
   for (const meal of K.mealsOn(S.iso(now)).filter((m) => !m.consumed_at && !gone.has(m.id) && K.mealPassed(m, now)).slice(0, 1)) {
     const midi = K.slotOfMeal(meal) === "midi";
-    out.push(task({ icon: "plate", key: "eaten", title: `Qu'avez-vous mangé ${midi ? "ce midi" : "ce soir"} ?`, text: `${meal.title}. Le frigo se met à jour en quelques taps.`, actions: [{ label: "Mettre à jour", run: () => openEaten(meal.id) }, { label: "Pas maintenant", run: (card) => { dismissEat(meal.id); card.remove(); } }] }));
+    out.push(task({ icon: "plate", key: "eaten", title: `Qu'a-t-on mangé ${midi ? "ce midi" : "ce soir"} ?`, text: `${meal.title}. Le frigo se met à jour en quelques taps.`, actions: [{ label: "Mettre à jour", run: () => openEaten(meal.id) }, { label: "Pas maintenant", run: (card) => { dismissEat(meal.id); card.remove(); } }] }));
   }
   // 8. Notifications.
   if (notifState() === "default") out.push(task({ icon: "bell", title: "Active les notifications", text: "Pour le rappel du dimanche et les trajets qu'on te confie.", actions: [{ label: "Activer", run: () => openNotifSheet() }] }));

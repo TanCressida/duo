@@ -9,7 +9,7 @@ import { openKeepRecipe } from "./recipes.js";
 const STATES = [["done", "Terminé"], ["left", "Il en reste"], ["none", "Pas utilisé"]];
 const PANTRY_COLS = ["name", "qty", "zone", "expires_on", "needs_info", "from_shopping"];
 
-// Mémoire des cartes « Qu'avez-vous mangé ? » écartées sur Aujourd'hui.
+// Mémoire des cartes « Qu'a-t-on mangé ? » écartées sur Aujourd'hui.
 const DKEY = "tandem-eat-dismissed";
 export const dismissedEat = () => { try { return new Set(JSON.parse(localStorage.getItem(DKEY) || "[]")); } catch { return new Set(); } };
 export function dismissEat(id) {
@@ -38,7 +38,7 @@ export function openEaten(mealId) {
     <div data-freelist class="chips" style="margin-top:8px"></div>
   </div>`);
   const foot = el(html`<div class="stack"><button class="btn primary block" data-ok>${ic("check", "sm")} Mettre à jour le frigo</button><button class="btn ghost block" data-skip>Juste marquer comme mangé</button></div>`);
-  const s = openSheet({ className: "u-cuisine", title: "Qu'avez-vous utilisé ?", body, foot, full: true });
+  const s = openSheet({ className: "u-cuisine", title: "Qu'a-t-on utilisé ?", body, foot, full: true });
   const live = body.querySelector("[data-live]");
 
   const rowEl = (r) => {
@@ -75,14 +75,16 @@ export function openEaten(mealId) {
     if (rows.length) {
       box.replaceChildren(el(html`<div><p class="r-lab" style="margin-top:12px">Au frigo</p></div>`), ...rows.map(rowEl));
     } else {
-      box.replaceChildren(el(html`<p class="c2 t-sub" style="margin:14px 0 0">${hasIngs ? "Rien de ce plat n'est dans le frigo." : "Ce repas n'a pas d'ingrédients notés. Choisissez ce que vous avez utilisé dans le frigo."}</p>`));
+      box.replaceChildren(el(html`<p class="c2 t-sub" style="margin:14px 0 0">${hasIngs ? "Rien de ce plat n'est dans le frigo." : "Ce repas n'a pas d'ingrédients notés. Choisis ce qui a été utilisé dans le frigo."}</p>`));
     }
     body.querySelector("[data-hors]").replaceChildren(...(hors.length ? [el(html`<div><p class="r-lab">Hors stock</p><ul class="tagrow" aria-label="Ingrédients qui n'étaient pas au frigo">${hors.map((i) => html`<li class="tagc"><span>${K.ingredientLabel(i)}</span></li>`)}</ul><p class="c2 t-note" style="margin:6px 0 0">Informatif : rien à retirer du frigo.</p></div>`)] : []));
     const used = new Set(rows.map((r) => r.item.id));
-    const free = K.pantryItems().filter((p) => !used.has(p.id));
+    const dl = (iso) => { if (!iso) return null; const t = new Date(); t.setHours(12, 0, 0, 0); return Math.round((S.parseISO(iso) - t) / 864e5); };
+    const free = K.pantryItems().filter((p) => !used.has(p.id)).sort((a, b) => (a.expires_on || "9999").localeCompare(b.expires_on || "9999"));
     body.querySelector("[data-other-lab]").textContent = hasIngs || rows.length ? "Autre chose utilisé ?" : "Dans le frigo";
     body.querySelector("[data-chips]").replaceChildren(...free.slice(0, 40).map((p) => {
-      const b = el(html`<button type="button" class="chip">${ic("plus", "xs")} ${p.name}</button>`);
+      const d = dl(p.expires_on), soon = d != null && d <= 2;
+      const b = el(html`<button type="button" class="chip ${soon ? "soon" : ""}">${ic("plus", "xs")} ${p.name}${soon ? html`<span class="t-note"> ${d < 0 ? "périmé" : d === 0 ? "aujourd'hui" : d === 1 ? "demain" : "2 j"}</span>` : ""}</button>`);
       b.onclick = () => { rows.push({ item: p, label: p.name, qty: null, state: "left", shop: false, extra: true }); draw(); live.textContent = `${p.name} ajouté`; };
       return b;
     }));

@@ -67,9 +67,26 @@ export function openDictate({ auto = false } = {}) {
     review.replaceChildren(el(html`<div>
       <div class="ai-line" role="status"><span class="ai-spark" aria-hidden="true">${ic("sparkle", "xs")}</span><span>${note}</span></div>
       ${order.map((k) => { const c = categoryOf(k) || { emoji: "✦", label: "À classer", tint: "#6B7280" }; return html`<section class="shop-group" aria-label="${c.label}"><h3 class="shop-cat" style="--ct:${c.tint}"><span class="e" aria-hidden="true">${c.emoji}</span><span>${c.label}</span><span class="n">${groups.get(k).length}</span></h3>
-        <div class="list">${groups.get(k).map(([it, i]) => html`<div class="li dq-row"><span class="grow"><b class="title ellipsis" style="display:block">${it.name}</b>${it.qty ? html`<span class="t-note c2">${it.qty}</span>` : ""}</span><button type="button" class="ms-act" data-rm="${i}" aria-label="Retirer ${it.name}">${ic("close", "sm")}</button></div>`)}</div></section>`; })}
+        <div class="list">${groups.get(k).map(([it, i]) => html`<div class="dq-item" data-i="${i}"><div class="li dq-row"><button type="button" class="dq-main" data-ed="${i}" aria-expanded="false" aria-label="Modifier ${it.name}"><b class="title ellipsis" style="display:block">${it.name}</b>${it.qty ? html`<span class="t-note c2">${it.qty}</span>` : ""}</button><button type="button" class="ms-act" data-rm="${i}" aria-label="Retirer ${it.name}">${ic("close", "sm")}</button></div>
+          <div class="dq-edit" hidden><input class="input" data-n maxlength="80" value="${it.name}" aria-label="Nom de l'article"><input class="input" data-q maxlength="30" value="${it.qty || ""}" placeholder="Qté" aria-label="Quantité"><select class="input" data-c aria-label="Rayon">${CATEGORIES.map((c) => html`<option value="${c.key}">${c.emoji} ${c.label}</option>`)}</select></div></div>`)}</div></section>`; })}
     </div>`));
     review.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => { items.splice(Number(b.dataset.rm), 1); if (!items.length) return toStep("say"); drawReview(note); paintGo(); });
+    review.querySelectorAll(".dq-item").forEach((row) => {
+      const it = items[Number(row.dataset.i)], panel = row.querySelector(".dq-edit"), main = row.querySelector("[data-ed]"), sel = row.querySelector("[data-c]");
+      sel.value = it.category && isCategory(it.category) ? it.category : CATEGORIES[0].key;
+      main.onclick = () => {
+        const open = panel.hidden;
+        if (!open) { redrawKeep(); return; }
+        panel.hidden = false; main.setAttribute("aria-expanded", "true");
+        row.querySelector("[data-n]").focus();
+      };
+      const redrawKeep = () => { drawReview(note); paintGo(); };
+      row.querySelector("[data-n]").oninput = (e) => { it.name = e.target.value.trim().slice(0, 80) || it.name; };
+      row.querySelector("[data-q]").oninput = (e) => { it.qty = e.target.value.trim() || null; };
+      sel.onchange = () => { it.category = sel.value; it.userCat = true; };
+      row.querySelectorAll(".dq-edit input").forEach((inp) => inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); redrawKeep(); } }));
+      panel.addEventListener("focusout", () => setTimeout(() => { if (!panel.hidden && !panel.contains(document.activeElement)) redrawKeep(); }, 250));
+    });
   }
   const paintGo = () => { go.innerHTML = `${ic("plus", "sm").s} Ajouter ${items.length} article${items.length > 1 ? "s" : ""} à la liste`; go.disabled = !items.length; };
   function toStep(step) {
@@ -109,6 +126,7 @@ export function openDictate({ auto = false } = {}) {
     const rows = items.map((it) => {
       const base = withCategory({ name: it.name.slice(0, 80), qty: it.qty || null });
       if (base.category_source === "user") return base;
+      if (it.userCat && isCategory(it.category)) return { ...base, category: it.category, category_source: "user", classified_at: new Date().toISOString() };
       if (usedAI && it.category && isCategory(it.category)) return { ...base, category: it.category, category_source: "ia", classified_at: new Date().toISOString() };
       return base;
     });

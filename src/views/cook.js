@@ -29,7 +29,7 @@ export function cookName(m) {
 // Phrase pour les lecteurs d'écran et les infobulles.
 export const cookSpoken = (m) => {
   const k = cookKind(m);
-  return k === "together" ? "Vous cuisinez ensemble" : k === "one" ? `${S.nameOf(m.cook_id, { self: "Vous cuisinez" })}${m.cook_id === S.meId() ? "" : " cuisine"}` : "Personne n'est encore désigné pour cuisiner";
+  return k === "together" ? "Vous cuisinez ensemble" : k === "one" ? `${S.nameOf(m.cook_id, { self: "Tu cuisines" })}${m.cook_id === S.meId() ? "" : " cuisine"}` : "Personne n'est encore désigné pour cuisiner";
 };
 
 // Choix du cuisinier : tuiles avec avatar, un seul choix, « À décider » explicite.
@@ -57,7 +57,7 @@ export function cookChoice(value, onChange, { label = "Qui cuisine" } = {}) {
 
 // Réaffecter le cuisinier d'un repas déjà posé : une seule touche suffit.
 export async function setCook(meal, v) {
-  if (!meal?.id || String(meal.id).startsWith("tmp")) { toast("Enregistrement en cours, réessayez dans un instant"); return false; }
+  if (!meal?.id || String(meal.id).startsWith("tmp")) { toast("Enregistrement en cours, réessaie dans un instant"); return false; }
   const patch = { cook_id: v.cook_id || null, together: !!v.together };
   await S.write(() => api.update("meals", { id: meal.id }, patch), (D) => Object.assign(D.meals.find((x) => x.id === meal.id) || {}, patch));
   return true;
@@ -67,7 +67,7 @@ export function openCookQuick(meal) {
   const s = openSheet({ className: "u-cuisine", title: "Qui cuisine ?", body });
   body.querySelector("[data-pick]").replaceWith(cookChoice(meal, async (v) => {
     s.close();
-    if (await setCook(meal, v)) toast(v.together ? "Vous cuisinez ensemble" : v.cook_id ? `${S.nameOf(v.cook_id, { self: "Vous cuisinez" })}${v.cook_id === S.meId() ? "" : " cuisine"}` : "À décider plus tard");
+    if (await setCook(meal, v)) toast(v.together ? "Vous cuisinez ensemble" : v.cook_id ? `${S.nameOf(v.cook_id, { self: "Tu cuisines" })}${v.cook_id === S.meId() ? "" : " cuisine"}` : "À décider plus tard");
   }));
   return s;
 }

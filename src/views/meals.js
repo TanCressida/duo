@@ -87,7 +87,7 @@ export function openMealSheet(meal, day, slot = "soir") {
       <button type="button" class="mrec-fav" data-fav aria-pressed="false">${ic("heart", "sm")}<span class="t"></span></button>
       ${K.recipes().length ? html`<button type="button" class="chip" data-pick aria-label="Choisir dans mes recettes">${ic("plate", "xs")} Mes recettes</button>` : ""}
     </div>
-    <div class="mrec-rate" data-ratewrap hidden><span class="r-lab" style="margin:0">Votre note</span><span data-rate></span></div>
+    <div class="mrec-rate" data-ratewrap hidden><span class="r-lab" style="margin:0">Ta note</span><span data-rate></span></div>
     <p class="t-cap c2 upper" style="margin:16px 0 8px">Qui cuisine</p>
     <div data-cookpick></div>
     <p class="t-cap c2 upper" style="margin:16px 0 8px">Quel jour</p>
@@ -142,7 +142,7 @@ export function openMealSheet(meal, day, slot = "soir") {
     rec = K.recipeOfMeal(S.D().meals.find((x) => x.id === meal.id) || meal);
     if (rec && !String(rec.id).startsWith("tmp")) m.recipe_id = rec.id;
     favBusy = false; paintRec();
-    toast(on ? "Ajoutée à vos recettes préférées" : "Retirée des préférées");
+    toast(on ? "Ajoutée à nos recettes préférées" : "Retirée des préférées");
   };
   paintRec();
   body.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { m.source = b.dataset.s; refresh(); });
@@ -265,7 +265,7 @@ function slotRow(day, slot, meal) {
     fb.disabled = true;
     const on = await K.toggleMealFavorite(S.D().meals.find((x) => x.id === meal.id) || meal);
     fb.disabled = false;
-    toast(on ? "Ajoutée à vos recettes préférées" : "Retirée des préférées");
+    toast(on ? "Ajoutée à nos recettes préférées" : "Retirée des préférées");
   };
   return row;
 }
@@ -312,7 +312,7 @@ export function renderMeals() {
       })}</div>
       <h2 class="section-title t-cap c2 upper">Box du mois <button class="link t-sub" data-box style="text-transform:none;letter-spacing:0">${box.length ? "Ajouter" : "Saisir"}</button></h2>
       ${box.length ? html`<div class="list">${box.map((m) => html`<button class="li" data-meal="${m.id}">${ic("box")}<span class="grow"><span class="ellipsis" style="display:block;font-weight:500">${m.title}</span><span class="t-note c2">${m.day ? `${fmt.jourC(S.parseISO(m.day))} ${fmt.date(S.parseISO(m.day))} · ${cookLabel(m)}` : "À placer sur un soir"}</span></span>${ic("right", "sm chev")}</button>`)}</div>`
-        : html`<section class="card" style="text-align:center;padding:18px"><div class="art-wrap">${raw(artTable())}</div><p class="c2 t-sub" style="margin:12px 0 0">Les 2 plats HelloFresh du mois arrivent le 1er dimanche. Une carte vous le rappellera sur l'accueil.</p></section>`}
+        : html`<section class="card" style="text-align:center;padding:18px"><div class="art-wrap">${raw(artTable())}</div><p class="c2 t-sub" style="margin:12px 0 0">Les 2 plats HelloFresh du mois arrivent le 1er dimanche. Une carte te le rappellera sur l'accueil.</p></section>`}
       ${unplaced.length ? html`<h2 class="section-title t-cap c2 upper">Pas encore placés</h2><div class="list">${unplaced.map((m) => html`<button class="li" data-meal="${m.id}">${ic("plate")}<span class="grow"><span class="ellipsis" style="display:block;font-weight:500">${m.title}</span><span class="t-note c2">${cookLabel(m)}</span></span>${ic("right", "sm chev")}</button>`)}</div>` : ""}
     </div>`);
     view.querySelectorAll(".wk-day").forEach((sec) => {
