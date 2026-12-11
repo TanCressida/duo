@@ -85,16 +85,16 @@ export function openMealSheet(meal, day, slot = "soir") {
     <div class="field"><label for="mt">Plat</label><input class="input" id="mt" maxlength="120" value="${m.title}" autocomplete="off" enterkeyhint="done" placeholder="Gratin de pâtes"></div>
     <div class="mrec">
       <button type="button" class="mrec-fav" data-fav aria-pressed="false">${ic("heart", "sm")}<span class="t"></span></button>
-      ${K.recipes().length ? html`<button type="button" class="chip" data-pick>${ic("plate", "xs")} Choisir dans mes recettes</button>` : ""}
+      ${K.recipes().length ? html`<button type="button" class="chip" data-pick aria-label="Choisir dans mes recettes">${ic("plate", "xs")} Mes recettes</button>` : ""}
     </div>
     <div class="mrec-rate" data-ratewrap hidden><span class="r-lab" style="margin:0">Votre note</span><span data-rate></span></div>
+    <p class="t-cap c2 upper" style="margin:16px 0 8px">Qui cuisine</p>
+    <div data-cookpick></div>
     <p class="t-cap c2 upper" style="margin:16px 0 8px">Quel jour</p>
     <div class="suggest" data-days>${nextDays(10).map((d) => html`<button type="button" class="chip" data-day="${S.iso(d)}" aria-pressed="${S.iso(d) === m.day}">${fmt.jourCap(d)} ${d.getDate()}</button>`)}<button type="button" class="chip" data-day="" aria-pressed="${!m.day}">Pas encore</button></div>
     <div class="field" style="margin-top:10px"><label for="md">Ou une autre date</label><input class="input" id="md" type="date" value="${m.day || ""}"></div>
     <p class="t-cap c2 upper" style="margin:16px 0 8px">Quel repas</p>
     <div class="seg" data-slot role="group" aria-label="Repas"><button type="button" data-v="midi">Midi</button><button type="button" data-v="soir">Soir</button></div>
-    <p class="t-cap c2 upper" style="margin:16px 0 8px">Qui cuisine</p>
-    <div data-cookpick></div>
     <p class="t-cap c2 upper" style="margin:16px 0 8px">Origine</p>
     <div class="seg" data-src><button type="button" data-s="hellofresh">HelloFresh</button><button type="button" data-s="maison">Maison</button></div>
     <div class="special" style="margin-top:18px">
@@ -105,13 +105,11 @@ export function openMealSheet(meal, day, slot = "soir") {
       <div class="field" style="margin-top:8px"><label class="sr" for="mi">Ingrédients, un par ligne</label><textarea class="input" id="mi" rows="5" maxlength="3000" placeholder="250 g de pâtes&#10;2 œufs">${ingText}</textarea></div>
       <p class="c2 t-note" style="margin:6px 0 0">Avec des ingrédients, le frigo se met à jour après le repas.</p>
     </details>
+    ${!isNew ? html`<div class="m-more">${eaten ? html`<button type="button" class="btn ghost block" data-reopen>Rouvrir ce repas</button>` : ""}${m.recipe_id && K.recipeById(m.recipe_id) ? html`<button type="button" class="btn ghost block" data-recipe>Voir la recette</button>` : ""}<button type="button" class="btn ghost danger block" data-del>Supprimer</button></div>` : ""}
   </form>`);
-  const foot = el(html`<div class="stack">
-    ${!isNew && !eaten ? html`<button type="button" class="btn secondary block" data-eat>${ic("check", "sm")} On l'a mangé</button>` : ""}
-    <button type="button" class="btn primary block" data-save>${isNew ? "Ajouter" : "Enregistrer"}</button>
-    ${eaten ? html`<button type="button" class="btn ghost block" data-reopen>Rouvrir ce repas</button>` : ""}
-    ${!isNew && m.recipe_id && K.recipeById(m.recipe_id) ? html`<button type="button" class="btn ghost block" data-recipe>Voir la recette</button>` : ""}
-    ${!isNew ? html`<button type="button" class="btn ghost danger block" data-del>Supprimer</button>` : ""}</div>`);
+  const foot = el(html`<div class="foot-row">
+    ${!isNew && !eaten ? html`<button type="button" class="btn secondary" data-eat>${ic("check", "sm")} On l'a mangé</button>` : ""}
+    <button type="button" class="btn primary" data-save>${isNew ? "Ajouter" : "Enregistrer"}</button></div>`);
   const s = openSheet({ className: "u-cuisine", title: isNew ? "Nouveau repas" : "Repas", body, foot, full: true, focus: isNew ? "#mt" : null });
   const refresh = () => {
     body.querySelectorAll("[data-day]").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.day || null) === (m.day || null)));
@@ -131,7 +129,8 @@ export function openMealSheet(meal, day, slot = "soir") {
     const on = isNew ? wantFav : !!rec?.favorite;
     favBtn.setAttribute("aria-pressed", on);
     favBtn.classList.toggle("on", on);
-    favBtn.querySelector(".t").textContent = on ? "Dans mes préférées" : rec ? "Ajouter aux préférées" : "Garder dans mes recettes";
+    favBtn.querySelector(".t").textContent = on ? "Dans mes préférées" : "Garder";
+    favBtn.setAttribute("aria-label", on ? "Retirer des préférées" : rec ? "Ajouter aux préférées" : "Garder dans mes recettes");
     rateWrap.hidden = isNew || !(rec || m.consumed_at || (m.day && m.day <= todayIso));
   };
   rateWrap.querySelector("[data-rate]").append(ratingControl(rec?.rating || 0, async (v) => { const r = await K.rateMeal(S.D().meals.find((x) => x.id === meal.id) || meal, v); if (r) { rec = K.recipeById(r.id) || r; m.recipe_id = r.id.startsWith?.("tmp") ? m.recipe_id : r.id; } paintRec(); }));
@@ -182,9 +181,9 @@ export function openMealSheet(meal, day, slot = "soir") {
   }
   foot.querySelector("[data-save]").onclick = save;
   foot.querySelector("[data-eat]")?.addEventListener("click", () => { s.close(); setTimeout(() => openEaten(meal.id), 330); });
-  foot.querySelector("[data-reopen]")?.addEventListener("click", async () => { s.close(); await reopenMeal(meal.id); });
-  foot.querySelector("[data-recipe]")?.addEventListener("click", () => { s.close(); setTimeout(() => openRecipe(m.recipe_id), 330); });
-  foot.querySelector("[data-del]")?.addEventListener("click", async () => {
+  body.querySelector("[data-reopen]")?.addEventListener("click", async () => { s.close(); await reopenMeal(meal.id); });
+  body.querySelector("[data-recipe]")?.addEventListener("click", () => { s.close(); setTimeout(() => openRecipe(m.recipe_id), 330); });
+  body.querySelector("[data-del]")?.addEventListener("click", async () => {
     s.close();
     await S.write(() => api.remove("meals", { id: meal.id }), (D) => { D.meals = D.meals.filter((x) => x.id !== meal.id); });
     toast("Repas supprimé");
@@ -271,6 +270,18 @@ function slotRow(day, slot, meal) {
   return row;
 }
 
+let scrolledToday = false;
+export const resetMealsScroll = () => { scrolledToday = false; };
+// Ouvre sur le jour courant : les jours déjà passés restent au-dessus, un balayage vers le haut les retrouve.
+function scrollToToday(root) {
+  requestAnimationFrame(() => {
+    const t = root.querySelector(".wk-day.today"), sc = document.getElementById("app");
+    if (!t || !sc || !sc.contains(t)) return;
+    const top = t.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12;
+    if (top > 80) sc.scrollTo({ top, behavior: "auto" });
+  });
+}
+
 export function renderMeals() {
   const D = S.D();
   const root = el(html`<div class="meals"></div>`);
@@ -281,6 +292,7 @@ export function renderMeals() {
     const specials = upcomingSpecials();
     const box = D.meals.filter((m) => m.source === "hellofresh" && m.box_month === monthKey(new Date()));
     const undated = D.meals.filter((m) => !m.day);
+    const unplaced = undated.filter((m) => !box.includes(m));
     const weekCount = days.reduce((n, d) => n + K.mealsOn(S.iso(d)).length, 0);
     const view = el(html`<div>
       ${specials.length ? html`<section class="specials" aria-label="Prochains repas spéciaux"><h2 class="section-title t-cap c2 upper" style="margin-top:0">Prochains repas spéciaux</h2>
@@ -293,14 +305,15 @@ export function renderMeals() {
         const k = S.iso(d), info = dayInfo(k);
         const past = k < todayIso;
         const off = info && (info.type === "ferie" || info.type === "vacances");
-        return html`<section class="wk-day ${k === todayIso ? "today" : ""} ${past ? "past" : ""}" data-k="${k}" aria-label="${fmt.dateLong(d)}">
+        const blank = !K.mealsOn(k).length;
+        return html`<section class="wk-day ${k === todayIso ? "today" : ""} ${past ? "past" : ""} ${past && blank ? "blank" : ""}" data-k="${k}" aria-label="${fmt.dateLong(d)}">
           <header><b class="t-cap2 upper">${fmt.jourC(d)}</b> <b class="wk-n">${d.getDate()}</b>${off ? html`<span class="tagc wk-off">${info.label}</span>` : ""}${k === todayIso ? html`<span class="tagc ok">Aujourd'hui</span>` : ""}</header>
           <div class="wk-slots" data-slots></div></section>`;
       })}</div>
       <h2 class="section-title t-cap c2 upper">Box du mois <button class="link t-sub" data-box style="text-transform:none;letter-spacing:0">${box.length ? "Ajouter" : "Saisir"}</button></h2>
       ${box.length ? html`<div class="list">${box.map((m) => html`<button class="li" data-meal="${m.id}">${ic("box")}<span class="grow"><span class="ellipsis" style="display:block;font-weight:500">${m.title}</span><span class="t-note c2">${m.day ? `${fmt.jourC(S.parseISO(m.day))} ${fmt.date(S.parseISO(m.day))} · ${cookLabel(m)}` : "À placer sur un soir"}</span></span>${ic("right", "sm chev")}</button>`)}</div>`
         : html`<section class="card" style="text-align:center;padding:18px"><div class="art-wrap">${raw(artTable())}</div><p class="c2 t-sub" style="margin:12px 0 0">Les 2 plats HelloFresh du mois arrivent le 1er dimanche. Une carte vous le rappellera sur l'accueil.</p></section>`}
-      ${undated.length ? html`<h2 class="section-title t-cap c2 upper">Pas encore placés</h2><div class="list">${undated.filter((m) => !box.includes(m)).map((m) => html`<button class="li" data-meal="${m.id}">${ic("plate")}<span class="grow"><span class="ellipsis" style="display:block;font-weight:500">${m.title}</span><span class="t-note c2">${cookLabel(m)}</span></span>${ic("right", "sm chev")}</button>`)}</div>` : ""}
+      ${unplaced.length ? html`<h2 class="section-title t-cap c2 upper">Pas encore placés</h2><div class="list">${unplaced.map((m) => html`<button class="li" data-meal="${m.id}">${ic("plate")}<span class="grow"><span class="ellipsis" style="display:block;font-weight:500">${m.title}</span><span class="t-note c2">${cookLabel(m)}</span></span>${ic("right", "sm chev")}</button>`)}</div>` : ""}
     </div>`);
     view.querySelectorAll(".wk-day").forEach((sec) => {
       const k = sec.dataset.k, host = sec.querySelector("[data-slots]");
@@ -316,10 +329,11 @@ export function renderMeals() {
     view.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => { goToWeek(b.dataset.sp); draw(); });
     view.querySelector("[data-prev]").onclick = () => { weekStart = S.addDays(weekStart, -7); draw(); };
     view.querySelector("[data-next]").onclick = () => { weekStart = S.addDays(weekStart, 7); draw(); };
-    view.querySelector("[data-today]")?.addEventListener("click", () => { weekStart = todayMonday(); draw(); });
+    view.querySelector("[data-today]")?.addEventListener("click", () => { weekStart = todayMonday(); scrolledToday = false; draw(); });
     view.querySelector("[data-cal]").onclick = () => openCalendar((k) => { goToWeek(k); draw(); });
     view.querySelector("[data-box]").onclick = () => openBoxSheet();
     root.replaceChildren(view);
+    if (cur && !scrolledToday) { scrolledToday = true; scrollToToday(root); }
   };
   draw();
   return root;

@@ -14,7 +14,7 @@ const ERR = {
   unavailable: "La dictée ne démarre pas ici. Utilise le micro du clavier iPhone, ou écris la liste.",
 };
 
-export function openDictate() {
+export function openDictate({ auto = false } = {}) {
   const can = speechSupported();
   let items = [], usedAI = false, dups = 0, listening = false;
   const body = el(html`<div class="dict">
@@ -54,6 +54,8 @@ export function openDictate() {
     ear.start(ta.value.trim());
   });
   ta.addEventListener("input", sync);
+  // Ouvert depuis un tap sur le micro : l'écoute démarre tout de suite, sans second tap.
+  if (auto && ear) ear.start("");
   ta.addEventListener("focus", () => { if (listening) ear.stop(); });
   sync();
 

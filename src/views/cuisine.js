@@ -4,7 +4,7 @@ import * as S from "../store.js";
 import { el, html, ic, fmt, openSheet, toast, swipeable, esc, raw } from "../ui.js";
 import { artBasket, artTable } from "../art.js";
 import { renderFrigo, openRecipes, pantry, pending, boughtRow, openTidy } from "./frigo.js";
-import { renderMeals, boxCardVisible, openBoxSheet, openMealSheet } from "./meals.js";
+import { renderMeals, boxCardVisible, openBoxSheet, openMealSheet, resetMealsScroll } from "./meals.js";
 import { renderRecipes } from "./recipes.js";
 import { openDictate } from "./dictate.js";
 import { CATEGORIES, categoryOf, isStock } from "../categories.js";
@@ -153,8 +153,9 @@ function paintAI(root = document) {
 }
 
 /* ---------- Écran ---------- */
-export function renderCuisine() {
+export function renderCuisine(opts = {}) {
   const D = S.D();
+  if (opts.fresh) resetMealsScroll();
   document.documentElement.dataset.cseg = segment;
   const view = el(html`<main class="screen">
     <header class="head"><div><h1 class="t-large"><span class="pastille lg" aria-hidden="true">${ic("cuisine", "sm")}</span>Cuisine</h1></div>
@@ -169,6 +170,7 @@ export function renderCuisine() {
   </main>`);
   view.querySelectorAll("[data-seg]").forEach((b) => b.onclick = () => {
     segment = b.dataset.seg; localStorage.setItem("tandem-cuisine", segment);
+    resetMealsScroll();
     document.getElementById("app").replaceChildren(renderCuisine());
   });
   view.querySelector("[data-hist]")?.addEventListener("click", openHistory);
@@ -217,8 +219,8 @@ export function renderCuisine() {
     paintAI(block);
     if (!ai.busy && !ai.error && classifiable(false).length) scheduleAI(1500);
     const form = block.querySelector("form");
-    form.querySelector("[data-mic]").onclick = () => openDictate();
-    block.querySelector("[data-mic2]")?.addEventListener("click", () => openDictate());
+    form.querySelector("[data-mic]").onclick = () => openDictate({ auto: true });
+    block.querySelector("[data-mic2]")?.addEventListener("click", () => openDictate({ auto: true }));
     const input = form.item;
     const drawSug = () => {
       const sug = suggestions(input.value.trim(), S.D().shopping.filter((x) => !x.archived_at));

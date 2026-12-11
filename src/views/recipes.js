@@ -1,4 +1,4 @@
-// Répertoire de recettes du foyer : cartes, notes en cœurs, fiche, saisie manuelle, lecture d'une carte HelloFresh par photo.
+// Répertoire de recettes du foyer : cartes, notes en étoiles, fiche, saisie manuelle, lecture d'une carte HelloFresh par photo.
 import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, raw, esc, fmt, openSheet, toast, confirmSheet } from "../ui.js";
@@ -16,11 +16,11 @@ let filter = "all", sort = "recent", query = "";
 /* ---------- Petits composants ---------- */
 export function heartsStatic(n) {
   const v = Math.max(0, Math.min(5, Number(n) || 0));
-  return html`<span class="hearts" role="img" aria-label="${v ? `Note : ${v} sur 5` : "Pas encore notée"}">${[1, 2, 3, 4, 5].map((i) => html`<i class="${i <= v ? "on" : ""}" aria-hidden="true">${ic("heart", "xs")}</i>`)}</span>`;
+  return html`<span class="hearts" role="img" aria-label="${v ? `Note : ${v} sur 5` : "Pas encore notée"}">${[1, 2, 3, 4, 5].map((i) => html`<i class="${i <= v ? "on" : ""}" aria-hidden="true">${ic("star", "xs")}</i>`)}</span>`;
 }
-// Note en cœurs : groupe de boutons radio, un nouveau tap sur la note actuelle la retire.
+// Note en étoiles (le cœur est réservé au favori) : groupe de boutons radio, un nouveau tap sur la note actuelle la retire.
 export function ratingControl(value, onChange, label = "Note de la recette") {
-  const wrap = el(html`<div class="rating" role="radiogroup" aria-label="${label}">${[1, 2, 3, 4, 5].map((n) => html`<button type="button" class="heart" role="radio" data-n="${n}" aria-checked="false" aria-label="${n} cœur${n > 1 ? "s" : ""} sur 5">${ic("heart")}</button>`)}</div>`);
+  const wrap = el(html`<div class="rating" role="radiogroup" aria-label="${label}">${[1, 2, 3, 4, 5].map((n) => html`<button type="button" class="heart" role="radio" data-n="${n}" aria-checked="false" aria-label="${n} étoile${n > 1 ? "s" : ""} sur 5">${ic("star")}</button>`)}</div>`);
   let v = Number(value) || 0;
   const paint = () => wrap.querySelectorAll(".heart").forEach((b) => {
     const n = Number(b.dataset.n);
@@ -99,7 +99,7 @@ function suggestions() {
 export function renderRecipes() {
   const all = K.recipes();
   const view = el(html`<div class="rbook">
-    <div class="rb-top"><label class="search-field">${ic("search")}<input class="input" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Un plat, un ingrédient" aria-label="Chercher une recette" value="${query}"></label>
+    <div class="rb-top"><label class="search-field">${ic("search")}<input class="input" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Rechercher" aria-label="Chercher une recette" value="${query}"></label>
       <button class="btn primary" data-add aria-label="Ajouter une recette">${ic("plus", "sm")}<span>Ajouter</span></button></div>
     ${all.length ? html`<div class="chips rb-filters" role="group" aria-label="Filtrer">${FILTERS.map(([id, l]) => html`<button type="button" class="chip" data-f="${id}" aria-pressed="${filter === id}">${l}</button>`)}</div>
     <div class="seg flat rb-sort" role="group" aria-label="Trier par">${SORTS.map(([id, l]) => html`<button type="button" data-s="${id}" aria-pressed="${sort === id}">${l}</button>`)}</div>` : ""}
@@ -137,7 +137,7 @@ export function openRecipe(id) {
   const ings = K.normIngredients(r.ingredients);
   const st = K.stockStatus(ings);
   const q = r.image_query || r.title;
-  const last = r.last_cooked_on ? fmt.dateLong(S.parseISO(r.last_cooked_on)) : "";
+  const last = r.last_cooked_on ? fmt.dateLong(S.parseISO(r.last_cooked_on)).replace(/\.$/, "") : "";
   const body = el(html`<article class="recipe-sheet">
     <header class="r-hero"><span class="r-dish lg" aria-hidden="true">${emojiOf(r)}</span>
       <div class="grow"><h3 class="t-head" style="margin:0">${r.title}</h3>${metaPills(r)}</div>
@@ -151,7 +151,7 @@ export function openRecipe(id) {
   </article>`);
   body.querySelector("[data-rate]").append(ratingControl(r.rating, (v) => K.patchRecipe(r.id, { rating: v })));
   const foot = el(html`<div class="stack"><button class="btn primary block" data-plan>${ic("week", "sm")} Planifier</button>
-    <div class="r-actions">${st.buy.length ? html`<button class="btn secondary" data-shop>${ic("basket", "sm")} Aux courses (${st.buy.length})</button>` : ""}<button class="btn secondary" data-edit>${ic("edit", "sm")} Modifier</button></div>
+    <div class="r-actions">${st.buy.length ? html`<button class="btn secondary" data-shop aria-label="Ajouter les ingrédients manquants aux courses">${ic("basket", "sm")} Courses (${st.buy.length})</button>` : ""}<button class="btn secondary" data-edit>${ic("edit", "sm")} Modifier</button></div>
     <button class="btn ghost danger block" data-del>Supprimer cette recette</button></div>`);
   const s = openSheet({ className: "u-cuisine", title: "Recette", body, foot, full: true });
   const fav = body.querySelector("[data-fav]");
@@ -183,7 +183,7 @@ export function openPlanRecipe(r, { day = null, slot = "soir", onDone } = {}) {
     <div class="seg" data-slot role="group" aria-label="Repas"><button type="button" data-v="midi">Midi</button><button type="button" data-v="soir">Soir</button></div>
     <p class="r-lab">Qui cuisine</p>
     <div data-cookpick></div>
-    ${st.buy.length ? html`<div class="chips" style="margin-top:16px"><button type="button" class="chip" data-shop aria-pressed="false">${ic("basket", "xs")} Ajouter les ${st.buy.length} ingrédient${st.buy.length > 1 ? "s" : ""} manquant${st.buy.length > 1 ? "s" : ""} aux courses</button></div>` : ""}
+    ${st.buy.length ? html`<div class="chips" style="margin-top:16px"><button type="button" class="chip" data-shop aria-pressed="false">${ic("basket", "xs")} Ajouter ${st.buy.length} manquant${st.buy.length > 1 ? "s" : ""} aux courses</button></div>` : ""}
   </form>`);
   const foot = el(html`<div><button class="btn primary block" data-ok>Planifier</button></div>`);
   const s = openSheet({ className: "u-cuisine", title: "Planifier la recette", body, foot });

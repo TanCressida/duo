@@ -315,7 +315,7 @@ export function openRecipes() {
         ${missing.length ? html`<p class="r-lab">À acheter</p>${chips(missing, "warn")}` : html`<p class="r-lab r-all">Rien à acheter</p>`}
         <details><summary>Voir les étapes <span class="c2">(${steps.length})</span></summary><ol class="rsteps">${steps.map((st) => html`<li>${st}</li>`)}</ol>${r.tip ? html`<p class="r-tip"><b>Astuce.</b> ${r.tip}</p>` : ""}</details>
         <div class="r-actions">
-          ${missing.length ? html`<button class="btn secondary small" data-shop>${ic("basket", "sm")} Aux courses</button>` : ""}<button class="btn secondary small" data-keep aria-pressed="false">${ic("heart", "sm")} <span>Garder</span></button><button class="btn primary small" data-cook>Ce soir</button>
+          ${missing.length ? html`<button class="btn secondary small" data-shop aria-label="Ajouter les ingrédients manquants aux courses">${ic("basket", "sm")} Courses</button>` : ""}<button class="btn secondary small" data-keep aria-pressed="false">${ic("heart", "sm")} <span>Garder</span></button><button class="btn primary small" data-cook>Ce soir</button>
         </div>
       </article>`);
       card.querySelector("[data-shop]")?.addEventListener("click", async (ev) => { ev.currentTarget.disabled = true; await addMissing(missing); toast("Ajouté aux courses"); });

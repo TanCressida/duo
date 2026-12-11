@@ -1134,7 +1134,7 @@ html[data-tab="cuisine"][data-cseg="recettes"] .screen, html[data-tab="cuisine"]
 .r-meta .rpill.src-ia { background: color-mix(in oklab, var(--u-cuisine) 14%, var(--surface)); color: var(--text); }
 .hearts { display: inline-flex; gap: 1px; color: var(--sep); }
 .hearts i { display: grid; color: var(--sep); }
-.hearts i.on { color: #E0446A; }
+.hearts i.on { color: #D48806; }
 .hearts i svg { width: 15px; height: 15px; }
 .hearts i.on svg { fill: currentColor; }
 .hearts i:not(.on) { color: var(--text3); opacity: .5; }
@@ -1147,7 +1147,7 @@ html[data-tab="cuisine"][data-cseg="recettes"] .screen, html[data-tab="cuisine"]
 .rating { display: inline-flex; gap: 0; }
 .rating .heart { display: grid; place-items: center; width: 44px; height: 44px; color: var(--text3); transition: transform 160ms var(--ease-spring), color 160ms; }
 .rating .heart svg { width: 26px; height: 26px; }
-.rating .heart.on { color: #E0446A; }
+.rating .heart.on { color: #D48806; }
 .rating .heart.on svg { fill: currentColor; }
 .rating .heart:active { transform: scale(.88); }
 .rate-big .rating { justify-content: center; }
@@ -1264,3 +1264,38 @@ details.ing summary { cursor: pointer; min-height: 44px; display: flex; align-it
 .dq-row { display: flex; align-items: center; gap: 8px; min-height: 52px; }
 .dq-row .ms-act { margin-right: -8px; }
 @media (prefers-reduced-motion: reduce) { .mic-big.live::before, .mic-big.live::after { animation: none; opacity: .35; } }
+
+/* ----- Audit Cuisine (designer + personas) ----- */
+/* Bouton IA : pastille d'icône à droite sur Courses et Repas, pour ne plus recouvrir les actions du bas. */
+html[data-tab="cuisine"][data-cseg="courses"] .ai-fab, html[data-tab="cuisine"][data-cseg="repas"] .ai-fab { left: auto; right: 16px; transform: none; width: 52px; height: 52px; min-height: 52px; padding: 0; justify-content: center; animation: none; }
+html[data-tab="cuisine"][data-cseg="courses"] .ai-fab > span, html[data-tab="cuisine"][data-cseg="repas"] .ai-fab > span,
+html[data-tab="cuisine"][data-cseg="courses"] .ai-fab > small, html[data-tab="cuisine"][data-cseg="repas"] .ai-fab > small { display: none; }
+html[data-tab="cuisine"][data-cseg="courses"] .ai-fab:active, html[data-tab="cuisine"][data-cseg="repas"] .ai-fab:active { transform: scale(.94); }
+/* Fiche d'un repas : pied de page sur une seule rangée, actions rares en bas du contenu. */
+.foot-row { display: flex; gap: 10px; }
+.foot-row .btn { flex: 1; min-width: 0; }
+.foot-row .btn.primary:only-child { flex: 1; }
+.m-more { margin-top: 18px; display: flex; flex-direction: column; gap: 2px; }
+.mrec { flex-wrap: nowrap; }
+.mrec .chip, .mrec .mrec-fav { white-space: nowrap; flex: 0 1 auto; min-width: 0; }
+.mrec .chip { padding-inline: 14px; }
+/* Cibles tactiles de 44 px : zone étendue sans changer le rendu. */
+.seg.flat.rb-sort button { min-height: 44px; }
+.wk-title .link { min-height: 44px; display: inline-flex; align-items: center; margin-block: -8px; }
+.section-title .link[data-box] { position: relative; }
+.section-title .link[data-box]::after { content: ""; position: absolute; inset: -14px -10px; }
+.rlink-inline { display: inline-flex; align-items: center; min-height: 44px; margin-left: 0; padding-inline: 2px; }
+.rlink::after { inset: -10px -6px; }
+.r-actions .btn, .card-actions .btn { white-space: nowrap; }
+/* Texte de 12 px au minimum. */
+.t-cap { font-size: .75rem; }
+.t-cap2 { font-size: .75rem; }
+.mslot .ms-l { font-size: .75rem; }
+.cal-dow { font-size: .75rem; }
+/* Titres de repas : deux lignes plutôt qu'une troncature quand l'avatar et le cœur prennent la place. */
+.mslot.row .ms-t.ellipsis { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
+/* Jours passés sans repas : créneaux plus discrets et plus bas. */
+.wk-day.past.blank .mslot.empty { min-height: 40px; }
+.wk-day.past.blank .mslot.empty .ms-add { border-color: transparent; background: none; min-height: 28px; }
+/* La note est en étoiles ambre ; le cœur rose désigne seulement le favori. */
+.rating .heart svg, .rate-big .heart svg { stroke-linejoin: round; }
