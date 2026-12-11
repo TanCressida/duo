@@ -19,6 +19,10 @@ export function html(strings, ...vals) {
 }
 export const raw = (s) => ({ __raw: true, s });
 export const ic = (name, cls) => raw(icon(name, cls));
+// Petit emoji d'accueil à la place d'un pictogramme quand il en existe un (purement décoratif, le texte reste à côté).
+const EMO = { pen: "✍️", bus: "🚌", euro: "🪙", stetho: "🩺", brush: "🗓️", week: "🗓️", swap: "🔄", clock: "⏰", people: "👨‍👩‍👦", target: "🎯", heart: "🥂", hearts: "💞", box: "📦", plate: "🍽️", bell: "🔔", basket: "🧺", sparkle: "✨", star: "⭐", school: "🎒", carnet: "📒", cuisine: "🍳", cook: "🍳", suitcase: "🧳", sun: "🌤️", moon: "🌙" };
+export const hasEmo = (name) => name in EMO;
+export const ico = (name, cls) => (EMO[name] ? html`<span class="emo" aria-hidden="true">${EMO[name]}</span>` : ic(name, cls));
 
 export function el(markup) {
   const t = document.createElement("template");

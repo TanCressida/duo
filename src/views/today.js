@@ -2,7 +2,7 @@
 import { avatarOf } from "../avatar.js";
 import { pillHtml } from "../pill.js";
 import * as S from "../store.js";
-import { el, html, ic, raw, fmt, relTime, openSheet } from "../ui.js";
+import { el, html, ic, ico, raw, fmt, relTime, openSheet } from "../ui.js";
 import { artDawn } from "../art.js";
 import { openSlot, answerSwap, slotTitle } from "./slot.js";
 import { openPaint, segGradient } from "./paint.js";
@@ -84,10 +84,10 @@ function kidView(day) {
 // Univers « À deux » et « Cuisine » : listes groupées, couleur d'accent propre à chaque univers.
 const UNI = { swap: "school", clock: "school", brush: "school", week: "school", people: "school", target: "couple", heart: "couple", box: "cuisine", plate: "cuisine", bell: "other" };
 const uniOf = (icon) => UNI[icon] || "carnet";
-const HEAD = { school: ["school", "École"], couple: ["heart", "À deux"], cuisine: ["plate", "Cuisine"], carnet: ["carnet", "Carnet"] };
-function headHtml(u) { return html`<h2 class="grp-h"><span class="grp-ic">${ic(HEAD[u][0], "sm")}</span><span>${HEAD[u][1]}</span></h2>`; }
+const HEAD = { school: ["school", "École"], couple: ["hearts", "À deux"], cuisine: ["cook", "Cuisine"], carnet: ["carnet", "Carnet"] };
+function headHtml(u) { return html`<h2 class="grp-h"><span class="grp-ic emo-t">${ico(HEAD[u][0], "sm")}</span><span>${HEAD[u][1]}</span></h2>`; }
 function groupHtml(u, rows, extra = []) {
-  return html`<section class="grp ${u}">${headHtml(u)}${extra}${rows ? html`<div class="card grp-card">${rows.map((r) => html`<button type="button" class="li grp-row pressable" ${r.attr}>${ic(r.icon)}<span class="grow"><b>${r.title}</b><small>${r.sub}</small></span>${ic("right", "sm chev")}</button>`)}</div>` : ""}</section>`;
+  return html`<section class="grp ${u}">${headHtml(u)}${extra}${rows ? html`<div class="card grp-card">${rows.map((r) => html`<button type="button" class="li grp-row pressable" ${r.attr}>${ico(r.icon)}<span class="grow"><b>${r.title}</b><small>${r.sub}</small></span>${ic("right", "sm chev")}</button>`)}</div>` : ""}</section>`;
 }
 function coupleGroup(now, extra) {
   const D = S.D();
@@ -204,7 +204,7 @@ function task({ icon, title, text, actions = [], key, cls = "" }) {
   const primaryHere = !primaryUsed && actions.length > 0;
   if (primaryHere) primaryUsed = true;
   const card = html`<section class="card task u-${uniOf(icon)} ${cls}" data-task="${id}" ${key ? html`data-key="${key}"` : ""}>
-    <span class="kind-ic">${ic(icon, "sm")}</span>
+    <span class="kind-ic">${ico(icon, "sm")}</span>
     <div class="grow"><p class="t-head" style="margin:0">${title}</p>${text ? html`<p class="t-sub c2" style="margin:2px 0 0">${text.replace(/\.\.$/, ".")}</p>` : ""}
       ${actions.length ? html`<div class="actions">${actions.map((a, i) => html`<button class="btn small ${i === 0 && primaryHere ? "primary" : "secondary"}" data-a="${i}">${a.label}</button>`)}</div>` : ""}
     </div>

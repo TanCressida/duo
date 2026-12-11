@@ -3,7 +3,7 @@ import { pillHtml } from "../pill.js";
 import { avatarOf } from "../avatar.js";
 import { api } from "../api.js";
 import * as S from "../store.js";
-import { el, html, ic, fmt, openSheet, toast, raw } from "../ui.js";
+import { el, html, ic, ico, fmt, openSheet, toast, raw } from "../ui.js";
 import { artSchool } from "../art.js";
 import { openSlot } from "./slot.js";
 import { openPaint, segGradient } from "./paint.js";
@@ -60,7 +60,7 @@ export function renderWeek({ fresh } = {}) {
       }) : !sd.wednesday ? html`<div class="day-extra" style="border:0">${ic(sd.type === "vacances" ? "suitcase" : "flag", "sm")}<span>${sd.label}</span></div>` : ""}
       ${meals.map((meal) => html`<button class="day-extra" data-meal="${meal.id}" style="width:100%;text-align:left">${ic("plate", "sm")}<span style="flex:1">${meals.length > 1 || K.slotOfMeal(meal) === "midi" ? html`<span class="c3">${K.SLOT_LABEL[K.slotOfMeal(meal)]} · </span>` : ""}${meal.special_label ? html`<span aria-hidden="true">${ic("star", "xs")} </span>` : ""}${meal.title}</span>${meal.together ? html`<span class="c3">Ensemble</span>` : meal.cook_id ? html`<span class="c3">${S.nameOf(meal.cook_id)}</span>` : ""}</button>`)}
       ${night ? html`<button class="day-extra" data-night="${night.id}" style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Soirée à deux${night.time ? " à " + fmt.heure(night.time) : ""}</span>${night.helper_id ? html`<span class="c3">${S.helperById(night.helper_id)?.name || ""}</span>` : ""}</button>` : ""}
-      ${entries.map((e) => html`<button class="day-extra" data-entry="${e.id}" style="width:100%;text-align:left">${ic(KINDS[e.kind].icon, "sm")}<span style="flex:1">${e.title}</span></button>`)}
+      ${entries.map((e) => html`<button class="day-extra" data-entry="${e.id}" style="width:100%;text-align:left">${ico(KINDS[e.kind].icon, "sm")}<span style="flex:1">${e.title}</span></button>`)}
     </section>`;
   };
 
@@ -70,7 +70,7 @@ export function renderWeek({ fresh } = {}) {
 
   const view = el(html`<main class="screen">
     <header class="head">
-      <div style="min-width:0"><h1 class="t-1 ${label.length > 14 ? "long" : ""}" style="white-space:nowrap"><span class="pastille lg" aria-hidden="true">${ic("week", "sm")}</span>${label}</h1><p class="sub c2 t-sub" style="margin:2px 0 0">du ${fmt.date(mon)} au ${fmt.date(S.addDays(mon, 4))}</p></div>
+      <div style="min-width:0"><h1 class="t-1 ${label.length > 14 ? "long" : ""}" style="white-space:nowrap"><span class="pastille lg emo-p" aria-hidden="true">${ico("week", "sm")}</span>${label}</h1><p class="sub c2 t-sub" style="margin:2px 0 0">du ${fmt.date(mon)} au ${fmt.date(S.addDays(mon, 4))}</p></div>
       <div class="week-nav">
         <button class="icon-btn" data-prev aria-label="Semaine précédente">${ic("left")}</button>
         <button class="icon-btn" data-next aria-label="Semaine suivante">${ic("right")}</button>

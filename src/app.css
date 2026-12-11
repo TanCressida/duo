@@ -1333,3 +1333,24 @@ html[data-tab="cuisine"][data-cseg="courses"] .screen, html[data-tab="cuisine"][
 .tn-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .tn-actions .btn { flex: 1 1 auto; min-height: 44px; }
 .tonight .ms-cook { flex: none; }
+
+/* Photos de profil : pastille ronde discrète, jamais dans le flux quand la place est comptée */
+.pdot { width: 24px; height: 24px; border-radius: 999px; overflow: hidden; flex: none; display: inline-block; box-shadow: 0 0 0 2px rgb(255 255 255 / .75); background: var(--inset); }
+.pdot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pdot.cell-av { position: absolute; left: 12px; top: 50%; translate: 0 -50%; width: 30px; height: 30px; z-index: 1; pointer-events: none; }
+.fillbtn .pdot { width: 28px; height: 28px; margin-left: -6px; }
+.pdot.meta-av { width: 16px; height: 16px; box-shadow: 0 0 0 1px var(--sep); vertical-align: -3px; margin-right: 5px; }
+
+/* Emojis d'accueil : même gabarit que les pictogrammes, rendus par la police emoji du système */
+.emo { display: inline-block; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-style: normal; line-height: 1; font-size: 1.25rem; text-align: center; flex: none; }
+.kind-ic .emo { font-size: 1.3rem; }
+.task .kind-ic .emo { font-size: 1.45rem; }
+.pastille.emo-p { background: color-mix(in oklab, var(--us, var(--accent)) 14%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--us, var(--accent)) 28%, transparent), 0 2px 8px color-mix(in oklab, var(--us, var(--accent)) 14%, transparent); }
+.pastille.emo-p .emo { font-size: 1.25rem; }
+.grp-ic.emo-t { background: color-mix(in oklab, var(--us) 15%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--us) 30%, transparent); }
+.grp-ic.emo-t .emo { font-size: 1.05rem; }
+.grp-row > .emo:first-child { width: 24px; font-size: 1.35rem; }
+.meta .emo { font-size: .95em; margin-right: 2px; }
+.day-extra .emo { font-size: 1.1rem; width: 20px; }
+.stock-row .se { width: 26px; font-size: 1.3rem; margin-right: 2px; }
+.li > .emo:first-child { width: 24px; font-size: 1.35rem; }

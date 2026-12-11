@@ -1,5 +1,6 @@
 // Avatars : couleur de fond au choix et photo facultative, par membre.
 import * as S from "./store.js";
+import { html } from "./ui.js";
 
 export const AV_COLORS = [
   { id: "azur", name: "Azur", bg: "#2F62E0", fg: "#FFFFFF" },
@@ -114,14 +115,23 @@ function hslToHex(h, s, l) {
 export function applyMemberColors() {
   const root = document.documentElement;
   const dark = DARK.includes(root.dataset.theme);
-  S.members().slice(0, 2).forEach((m, i) => {
+  const mem = S.members().slice(0, 2);
+  // Teinte de chacun : celle de la photo quand elle en a une, sinon (photo grise ou très sombre) une teinte écartée de l'autre.
+  const base = mem.map((m) => (HEX.test(m.avatar_color || "") && m.avatar_img ? hexToHsl(m.avatar_color) : null));
+  const hue = base.map((c) => (c && c[1] >= 0.12 ? c[0] : null));
+  const gap = (x, y) => { const d = Math.abs(x - y) % 360; return Math.min(d, 360 - d); };
+  if (hue[0] == null && hue[1] == null) { if (base[0]) hue[0] = 25; if (base[1]) hue[1] = 175; }
+  else if (hue[0] == null && base[0]) hue[0] = (hue[1] + 150) % 360;
+  else if (hue[1] == null && base[1]) hue[1] = (hue[0] + 150) % 360;
+  if (hue[0] != null && hue[1] != null && gap(hue[0], hue[1]) < 60) hue[1] = (hue[0] + 150) % 360;
+  mem.forEach((m, i) => {
     const k = i === 0 ? "a" : "b";
     const keys = [`--${k}`, `--on-${k}`, `--${k}-soft`, `--${k}-line`];
-    const base = HEX.test(m.avatar_color || "") && m.avatar_img ? m.avatar_color : null;
-    if (!base) { keys.forEach((p) => root.style.removeProperty(p)); return; }
-    let [h, s, l] = hexToHsl(base);
-    s = s < 0.08 ? 0 : Math.min(0.85, Math.max(0.22, s));
-    l = dark ? Math.min(0.72, Math.max(0.56, l)) : Math.min(0.42, Math.max(0.26, l));
+    if (!base[i]) { keys.forEach((p) => root.style.removeProperty(p)); return; }
+    let [, s, l] = base[i];
+    const h = hue[i] ?? base[i][0];
+    s = Math.min(0.78, Math.max(0.5, s));
+    l = dark ? Math.min(0.72, Math.max(0.58, l)) : Math.min(0.44, Math.max(0.3, l));
     const bg = hslToHex(h, s, l);
     const rgb = [1, 3, 5].map((j) => parseInt(bg.slice(j, j + 2), 16)).join(",");
     root.style.setProperty(`--${k}`, bg);
@@ -131,3 +141,9 @@ export function applyMemberColors() {
   });
 }
 new MutationObserver(applyMemberColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+// Petite photo ronde, seulement quand la personne en a une (sinon rien, le nom suffit à côté).
+export function photoDot(userId, cls = "") {
+  const img = S.members().find((x) => x.user_id === userId)?.avatar_img;
+  return img ? html`<span class="pdot ${cls}" aria-hidden="true"><img src="${img}" alt=""></span>` : "";
+}

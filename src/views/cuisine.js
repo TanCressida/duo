@@ -1,7 +1,8 @@
 // Cuisine : liste de courses partagée et repas (box HelloFresh du mois, plats maison).
 import { api } from "../api.js";
 import * as S from "../store.js";
-import { el, html, ic, fmt, openSheet, toast, swipeable, esc, raw } from "../ui.js";
+import { photoDot } from "../avatar.js";
+import { el, html, ic, ico, fmt, openSheet, toast, swipeable, esc, raw } from "../ui.js";
 import { artBasket, artTable } from "../art.js";
 import { renderFrigo, openRecipes, pantry, pending, boughtRow, openTidy } from "./frigo.js";
 import { renderMeals, boxCardVisible, openBoxSheet, openMealSheet, resetMealsScroll } from "./meals.js";
@@ -57,7 +58,7 @@ function itemRow(it, { flat = false } = {}) {
   const row = el(html`<div class="entry ${it.checked ? "done" : ""}">
     <button class="tick ${it.checked ? "on" : ""}" aria-label="${it.checked ? "Remettre dans la liste" : "Acheté"}" aria-pressed="${it.checked}"><i>${ic("check", "xs")}</i></button>
     <div class="grow"><span class="title">${it.name}</span>${it.qty ? html` <span class="c2 t-sub">${it.qty}</span>` : ""}${!it.checked && it.category_source === "ia" ? html`<span class="ai-mark" role="img" aria-label="Classé par l'IA">${ic("sparkle", "xs")}</span>` : ""}
-      ${it.checked ? html`<span class="meta">${it.checked_by ? `Par ${S.nameOf(it.checked_by, { self: "toi" })}, ` : ""}${isStock(effectiveCategory(it)) ? "rangé au frigo" : "dans le panier"}</span>` : ""}
+      ${it.checked ? html`<span class="meta">${it.checked_by ? html`${photoDot(it.checked_by, "meta-av")}${`Par ${S.nameOf(it.checked_by, { self: "toi" })}, `}` : ""}${isStock(effectiveCategory(it)) ? "rangé au frigo" : "dans le panier"}</span>` : ""}
       ${cat ? html`<span class="meta"><span aria-hidden="true">${cat.emoji}</span> ${cat.label}</span>` : ""}</div>
   </div>`);
   row.querySelector(".tick").onclick = (e) => { e.stopPropagation(); row.querySelector(".tick").classList.toggle("on"); row.classList.add("leaving"); setTimeout(() => toggleItem(it), 280); };
@@ -158,7 +159,7 @@ export function renderCuisine(opts = {}) {
   if (opts.fresh) resetMealsScroll();
   document.documentElement.dataset.cseg = segment;
   const view = el(html`<main class="screen">
-    <header class="head"><div><h1 class="t-large"><span class="pastille lg" aria-hidden="true">${ic("cuisine", "sm")}</span>Cuisine</h1></div>
+    <header class="head"><div><h1 class="t-large"><span class="pastille lg emo-p" aria-hidden="true">${ico("cuisine", "sm")}</span>Cuisine</h1></div>
       ${segment === "courses" ? html`<button class="icon-btn" data-hist aria-label="Historique">${ic("history")}</button>` : ""}</header>
     <div class="seg" role="group" aria-label="Section" style="margin-bottom:18px">
       <button data-seg="courses" aria-pressed="${segment === "courses"}">Courses</button>

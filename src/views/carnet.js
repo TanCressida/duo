@@ -1,7 +1,7 @@
 // Cahier de liaison : mots à signer, sorties, argent, rendez-vous.
 import { api } from "../api.js";
 import * as S from "../store.js";
-import { el, html, ic, raw, fmt, openSheet, toast, swipeable, confirmSheet } from "../ui.js";
+import { el, html, ic, ico, raw, fmt, openSheet, toast, swipeable, confirmSheet } from "../ui.js";
 import { artNotes } from "../art.js";
 import { avatarOf } from "../avatar.js";
 import { pillHtml } from "../pill.js";
@@ -36,7 +36,7 @@ function entryRow(e) {
   const row = el(html`<div class="entry ${e.done ? "done" : ""}" data-id="${e.id}">
     <button class="tick ${e.done ? "on" : ""}" aria-label="${e.done ? "Marquer à faire" : "Marquer fait"}" aria-pressed="${e.done}"><i>${ic("check", "xs")}</i></button>
     <button class="grow" style="text-align:left" data-open><span class="title" style="display:block">${e.title}</span>
-      <span class="meta">${ic(k.icon, "xs")}<span>${dueLabel(e)}</span>${e.amount_cents ? html`<span>· ${fmt.euros(e.amount_cents)}</span>` : ""}<span>·</span>${ownerPill}</span></button>
+      <span class="meta">${ico(k.icon, "xs")}<span>${dueLabel(e)}</span>${e.amount_cents ? html`<span>· ${fmt.euros(e.amount_cents)}</span>` : ""}<span>·</span>${ownerPill}</span></button>
   </div>`);
   row.querySelector(".tick").onclick = () => {
     const t = row.querySelector(".tick");
@@ -68,7 +68,7 @@ export function renderCarnet() {
   ].filter(([, items]) => items.length);
   const done = L.filter((e) => e.done).slice(0, 30);
   const view = el(html`<main class="screen">
-    <header class="head"><div><h1 class="t-large"><span class="pastille lg" aria-hidden="true">${ic("carnet", "sm")}</span>Carnet</h1><p class="sub c2 t-sub" style="margin:2px 0 0">Ce que l'école attend de toi</p></div>
+    <header class="head"><div><h1 class="t-large"><span class="pastille lg emo-p" aria-hidden="true">${ico("carnet", "sm")}</span>Carnet</h1><p class="sub c2 t-sub" style="margin:2px 0 0">Ce que l'école attend de toi</p></div>
       <button class="icon-btn" data-add aria-label="Ajouter au carnet">${ic("plus")}</button></header>
     <div data-groups></div>
     ${!open.length ? html`<section class="card" style="text-align:center;padding:20px"><div class="art-wrap">${raw(artNotes())}</div><p class="t-head" style="margin:12px 0 6px">Le carnet est vide</p><p class="c2 t-sub" style="margin:0 0 16px">Ajoute ici les mots à signer, les sorties, l'argent à donner et les rendez-vous.</p><button class="btn primary" data-add2>Ajouter</button></section>` : ""}

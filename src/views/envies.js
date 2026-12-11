@@ -1,7 +1,7 @@
 // Nos envies : sorties, restos, films et escapades à tester à deux, et un tirage au sort.
 import { api } from "../api.js";
 import * as S from "../store.js";
-import { el, html, ic, raw, openSheet, toast, swipeable } from "../ui.js";
+import { el, html, ic, ico, raw, openSheet, toast, swipeable } from "../ui.js";
 import { artWishes } from "../art.js";
 
 export const KINDS = {
@@ -37,12 +37,12 @@ export function openWishes({ onPick } = {}) {
     </div>`);
     const lo = body.querySelector("[data-open]");
     open.forEach((w) => {
-      const r = el(html`<button class="li plain" style="text-align:left"><span class="kind-ic">${ic(KINDS[w.kind]?.icon || "heart", "sm")}</span><span class="grow"><span class="title">${w.title}</span> <span class="c3 t-sub">${KINDS[w.kind]?.label || ""}</span></span><span class="tag">${ic("check", "xs")} Fait</span></button>`);
+      const r = el(html`<button class="li plain" style="text-align:left"><span class="kind-ic">${ico(KINDS[w.kind]?.icon || "heart", "sm")}</span><span class="grow"><span class="title">${w.title}</span> <span class="c3 t-sub">${KINDS[w.kind]?.label || ""}</span></span><span class="tag">${ic("check", "xs")} Fait</span></button>`);
       r.onclick = async () => { const d = S.iso(new Date()); await S.write(() => api.update("wishes", { id: w.id }, { done_on: d }), (D) => Object.assign(D.wishes.find((x) => x.id === w.id) || {}, { done_on: d })); draw(); };
       lo.append(swipeable(r, { label: "Retirer", onAction: async () => { await S.write(() => api.remove("wishes", { id: w.id }), (D) => { D.wishes = D.wishes.filter((x) => x.id !== w.id); }); draw(); } }));
     });
     const ld = body.querySelector("[data-done]");
-    done.forEach((w) => ld?.append(el(html`<div class="li"><span class="kind-ic">${ic(KINDS[w.kind]?.icon || "heart", "sm")}</span><span class="grow c2">${w.title}</span></div>`)));
+    done.forEach((w) => ld?.append(el(html`<div class="li"><span class="kind-ic">${ico(KINDS[w.kind]?.icon || "heart", "sm")}</span><span class="grow c2">${w.title}</span></div>`)));
     body.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { kind = b.dataset.k; body.querySelectorAll("[data-k]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
     body.querySelector("form").onsubmit = (e) => { e.preventDefault(); const i = e.target.w; if (!i.value.trim()) return; addWish(i.value, kind); draw(); body.querySelector("input")?.focus(); };
     body.querySelector("[data-draw]")?.addEventListener("click", () => {

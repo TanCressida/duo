@@ -1,4 +1,5 @@
 // Répartir la semaine : on touche un créneau, on choisit la personne et l'heure. Rien ne bouge sans choix explicite.
+import { photoDot } from "../avatar.js";
 import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, openSheet, fmt, toast, esc } from "../ui.js";
@@ -62,8 +63,8 @@ export function openPaint(monday) {
       <div class="tools">
         <p class="label tl">Remplir d'un coup les cases vides</p>
         <div class="fills" role="group" aria-label="Remplir les cases vides">
-          <button class="fillbtn a" data-fill="me" type="button">Moi</button>
-          ${other ? html`<button class="fillbtn b" data-fill="other" type="button">${other.display_name}</button>` : ""}
+          <button class="fillbtn a" data-fill="me" type="button">${photoDot(S.meId())}<span>Moi</span></button>
+          ${other ? html`<button class="fillbtn b" data-fill="other" type="button">${photoDot(other.user_id)}<span>${other.display_name}</span></button>` : ""}
           <button class="fillbtn" data-reprise type="button">${ic("history", "sm")}<span>Reprendre la semaine passée</span></button>
         </div>
       </div>
@@ -91,7 +92,7 @@ export function openPaint(monday) {
   const days = [0, 1, 2, 3, 4].map((i) => S.addDays(mon, i));
   function cellTarget(slot) {
     const w = S.who(slot, { self: "Moi" });
-    if (w.kind === "member") return { cls: "p-" + w.color, label: w.id === S.meId() ? "Moi" : w.name };
+    if (w.kind === "member") return { cls: "p-" + w.color, label: w.id === S.meId() ? "Moi" : w.name, who: w.id };
     if (w.kind === "helper") return { cls: "p-t", label: w.name };
     if (w.kind === "tbd") return { cls: "tbd", label: "À trouver" };
     return { cls: "empty", label: "" };
@@ -104,7 +105,7 @@ export function openPaint(monday) {
     const showTime = true;
     const aria = `${fmt.jour(S.parseISO(day))}, ${labelKind} ${fmt.heure(time)}, ${t.label || "non attribué"}${pend ? ", à confirmer" : ""}`;
     return html`<button type="button" class="cell ${t.cls} ${pend ? "pend" : ""} ${wide ? "wide" : ""}" data-day="${day}" data-kind="${kind}" aria-label="${aria}">
-      <span class="ink"></span>
+      <span class="ink"></span>${t.who ? photoDot(t.who, "cell-av") : ""}
       <span class="lbl">${t.label ? html`<span>${t.label}</span>` : html`<span class="t-cap">${labelKind}</span>`}${showTime && t.label ? html`<small class="time">${fmt.heure(time)}</small>` : ""}</span>
     </button>`;
   }

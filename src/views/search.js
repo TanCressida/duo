@@ -1,6 +1,6 @@
 // Recherche globale : une seule entrée (loupe en haut d'Aujourd'hui), résultats groupés par univers.
 import * as S from "../store.js";
-import { el, html, ic, openSheet, fmt } from "../ui.js";
+import { el, html, ic, ico, openSheet, fmt } from "../ui.js";
 import { openEntry, KINDS as CARNET } from "./carnet.js";
 import { openMealSheet } from "./cuisine.js";
 import { openRecipe } from "./recipes.js";
@@ -45,7 +45,7 @@ export function openSearch() {
     if (q.trim().length < 2) { res.replaceChildren(el(html`<p class="t-note c2 search-hint">Cherche dans le carnet, nos envies, les soirées, les repas, les courses et le frigo.</p>`)); return; }
     if (!groups.length) { res.replaceChildren(el(html`<div class="search-empty">${ic("search")}<p class="t-head">Rien pour « ${q.trim()} »</p><p class="t-note c2">Essaie un mot plus court, ou sans accent.</p></div>`)); return; }
     res.replaceChildren(...groups.map((g) => {
-      const sec = el(html`<section class="grp ${g.u}"><h2 class="grp-h"><span class="grp-ic">${ic(HEAD[g.u][0], "sm")}</span><span>${HEAD[g.u][1]}</span><span class="grp-n">${g.rows.length}</span></h2>
+      const sec = el(html`<section class="grp ${g.u}"><h2 class="grp-h"><span class="grp-ic emo-t">${ico(HEAD[g.u][0], "sm")}</span><span>${HEAD[g.u][1]}</span><span class="grp-n">${g.rows.length}</span></h2>
         <div class="card grp-card">${g.rows.map((r, i) => html`<button type="button" class="li grp-row pressable" data-i="${i}">${ic(r.icon)}<span class="grow"><b>${r.title}</b><small>${r.sub}</small></span>${ic("right", "sm chev")}</button>`)}</div></section>`);
       sec.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => { const r = g.rows[Number(b.dataset.i)]; sheet.close(); setTimeout(r.open, 320); });
       return sec;

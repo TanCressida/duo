@@ -236,7 +236,7 @@ function openItem(it) {
 
 function row(it) {
   const d = dlc(it);
-  const r = el(html`<button class="li plain stock-row" style="text-align:left"><span class="grow"><span class="title">${it.name}</span>${it.qty ? html` <span class="c2 t-sub">${it.qty}</span>` : ""}</span>${it.needs_info ? html`<span class="dlc todo">À compléter</span>` : d ? html`<span class="dlc ${d.soon ? "soon" : ""}">${d.label}</span>` : html`<span class="dlc none">Ajouter la date</span>`}</button>`);
+  const r = el(html`<button class="li plain stock-row" style="text-align:left"><span class="se emo" aria-hidden="true">${foodEmoji(it.name) || "🥫"}</span><span class="grow"><span class="title">${it.name}</span>${it.qty ? html` <span class="c2 t-sub">${it.qty}</span>` : ""}</span>${it.needs_info ? html`<span class="dlc todo">À compléter</span>` : d ? html`<span class="dlc ${d.soon ? "soon" : ""}">${d.label}</span>` : html`<span class="dlc none">Ajouter la date</span>`}</button>`);
   r.onclick = () => (it.needs_info ? openTidy() : openItem(it));
   return swipeable(r, { label: "Retirer", onAction: () => S.write(() => api.remove("pantry", { id: it.id }), (D) => { D.pantry = D.pantry.filter((x) => x.id !== it.id); }) });
 }
