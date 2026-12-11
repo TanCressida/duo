@@ -1374,3 +1374,9 @@ html[data-aifab="on"] .screen { padding-bottom: calc(var(--tabbar-h) + var(--sab
 .cv-f > span { font-size: .72rem; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; }
 .cv-f > span .vw-flag { text-transform: none; letter-spacing: 0; }
 .cv-f .input { min-width: 0; width: 100%; }
+
+/* Semaine : même lecture que Cuisine. Aujourd'hui cerclé, jours passés atténués. */
+.day-card.past { opacity: .62; }
+.day-card.today { box-shadow: inset 0 0 0 1.5px var(--u-school), var(--shadow1); }
+.day-card.today .dh > b { color: var(--text); }
+.day-card.today .tag.today { background: color-mix(in oklab, var(--u-school) 14%, var(--surface)); color: var(--u-school); font-weight: 650; }

@@ -29,7 +29,19 @@ function whoPill(slot, day, kind) {
   return html`<span class="who none">À répartir</span>`;
 }
 
+// Comme dans Cuisine : à l'ouverture, l'écran se cale sur aujourd'hui, les jours passés restent au-dessus.
+let scrolledFor = null;
+function scrollToToday(root) {
+  requestAnimationFrame(() => {
+    const t = root.querySelector(".day-card.today"), sc = document.getElementById("app");
+    if (!t || !sc || !sc.contains(t)) return;
+    const top = t.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12;
+    if (top > 80) sc.scrollTo({ top, behavior: "auto" });
+  });
+}
+
 export function renderWeek({ fresh } = {}) {
+  if (fresh) scrolledFor = null;
   if (!monday) monday = defaultMonday();
   const mon = monday;
   const now = new Date();
@@ -47,12 +59,13 @@ export function renderWeek({ fresh } = {}) {
     const night = D.dateNights.find((n) => n.day === day);
     const entries = D.liaison.filter((e) => e.due_date === day && !e.done);
     const isToday = day === S.iso(now);
+    const past = day < S.iso(now);
     const school = sd.school || (sd.wednesday && sd.on);
     const tag = sd.school ? "" : sd.wednesday ? "" : sd.type === "vacances" ? "Vacances" : sd.type === "ferie" ? "Férié" : "Sans école";
     if (sd.wednesday && !sd.on && !meal && !night && !entries.length) {
-      return html`<section class="card day-card off" data-day="${day}"><div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b><span class="t-note c2">Centre de loisirs</span><button class="btn ghost small" data-wed="${day}" style="margin-left:auto">Activer</button></div></section>`;
+      return html`<section class="card day-card off ${isToday ? "today" : ""} ${past ? "past" : ""}" data-day="${day}"><div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b><span class="t-note c2">Centre de loisirs</span><button class="btn ghost small" data-wed="${day}" style="margin-left:auto">Activer</button></div></section>`;
     }
-    return html`<section class="card day-card ${school ? "" : "off"}" data-day="${day}">
+    return html`<section class="card day-card ${school ? "" : "off"} ${isToday ? "today" : ""} ${past ? "past" : ""}" data-day="${day}" ${isToday ? "aria-current=date" : ""}>
       <div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b>${isToday ? html`<span class="tag today">Aujourd'hui</span>` : ""}${tag ? html`<span class="tag">${tag}</span>` : ""}</div>
       ${sd.wednesday ? html`<div class="day-extra" style="border:0">${ic("ball", "sm")}<span>${sd.mode ? S.WED_MODES[sd.mode] + (sd.mode === "other" && sd.place ? " : " + sd.place : "") : "Mercredi : à préciser"}</span></div>` : ""}
       ${school ? S.kindsOf(day).map((k) => {
@@ -67,6 +80,7 @@ export function renderWeek({ fresh } = {}) {
   };
 
   const sat = S.addDays(mon, 5), sun = S.addDays(mon, 6);
+  const weToday = [S.iso(sat), S.iso(sun)].includes(S.iso(now)), wePast = S.iso(sun) < S.iso(now);
   const weMeals = D.meals.filter((m) => m.day === S.iso(sat) || m.day === S.iso(sun));
   const weNights = D.dateNights.filter((n) => n.day === S.iso(sat) || n.day === S.iso(sun));
 
@@ -88,8 +102,8 @@ export function renderWeek({ fresh } = {}) {
         <div class="segbar ${st.complete ? "done" : ""}" aria-hidden="true">${st.segs.map((c) => html`<i class="${c}"></i>`)}<span class="cont" style="background:${segGradient(st)}"></span></div>
       </section>` : S.holidayInWeek(mon) ? "" : html`<section class="card" style="text-align:center;padding:20px"><div class="art-wrap">${raw(artSchool())}</div><p class="t-head" style="margin:12px 0 0">Pas d'école cette semaine</p><p class="t-note c2" style="margin:2px 0 0">Aucun trajet à prévoir.</p></section>`}
       ${[0, 1, 2, 3, 4].map((i) => dayCard(S.addDays(mon, i)))}
-      <section class="card day-card">
-        <div class="dh"><b>Week-end</b><span class="t-note c2">${sat.getDate()} et ${sun.getDate()}</span></div>
+      <section class="card day-card ${weToday ? "today" : ""} ${wePast ? "past" : ""}">
+        <div class="dh"><b>Week-end</b><span class="t-note c2">${sat.getDate()} et ${sun.getDate()}</span>${weToday ? html`<span class="tag today">Aujourd'hui</span>` : ""}</div>
         ${weMeals.map((m) => html`<button class="day-extra" data-meal="${m.id}" style="width:100%;text-align:left">${ic("plate", "sm")}<span style="flex:1">${m.title}</span><span class="c3">${fmt.jourC(S.parseISO(m.day))}</span></button>`)}
         ${weNights.map((n) => html`<button class="day-extra" data-night="${n.id}" style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Soirée à deux</span><span class="c3">${fmt.jourC(S.parseISO(n.day))}</span></button>`)}
         <button class="day-extra" data-newnight style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Prévoir une soirée à deux</span>${ic("plus", "sm")}</button>
@@ -99,7 +113,7 @@ export function renderWeek({ fresh } = {}) {
     </div>
   </main>`);
 
-  const go = (n) => { monday = S.addDays(monday, 7 * n); const app = document.getElementById("app"); app.replaceChildren(renderWeek({ fresh: false })); app.firstElementChild.classList.add("enter"); };
+  const go = (n) => { monday = S.addDays(monday, 7 * n); scrolledFor = null; const app = document.getElementById("app"); app.replaceChildren(renderWeek({ fresh: false })); app.firstElementChild.classList.add("enter"); };
   view.querySelector("[data-prev]").onclick = () => go(-1);
   view.querySelector("[data-next]").onclick = () => go(1);
   view.querySelector("[data-paint]")?.addEventListener("click", () => openPaint(mon));
@@ -141,6 +155,7 @@ export function renderWeek({ fresh } = {}) {
   };
   list.addEventListener("pointerup", end);
   list.addEventListener("pointercancel", () => { x0 = null; list.style.transform = ""; });
+  if (isCurrent && scrolledFor !== S.iso(mon)) { scrolledFor = S.iso(mon); scrollToToday(view); }
   return view;
 }
 
