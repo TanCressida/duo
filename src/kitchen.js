@@ -1,0 +1,149 @@
+// Cuisine sans interface : rapprochement ingrédients et stock, lecture de lignes, recettes enregistrées, repas.
+import { api } from "./api.js";
+import * as S from "./store.js";
+
+/* ---------- Noms d'ingrédients ---------- */
+export const norm = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").replace(/\s+/g, " ").trim();
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+// « 3 cuillères à soupe de miso » -> { qty: "3 cuillères à soupe", name: "miso" } ; « 6 œufs » -> { qty: "6", name: "œufs" }.
+const QTY = /^\s*(\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?|une?|demi|½)\s*(kg|g|mg|l|cl|ml|dl|cuill[eè]res?\s+à\s+(?:soupe|caf[eé])|c\.?\s*à\s*[sc]\.?|bo[iî]tes?|sachets?|tranches?|gousses?|pinc[ée]es?|bouquets?|branches?|pots?|briques?|barquettes?|paquets?|verres?|filets?|morceaux?)?\s*(?:de |d'|d’)?\s*(\S.*)$/i;
+export function splitQty(text) {
+  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  const m = t.match(QTY);
+  if (!m) return { qty: null, name: t };
+  const qty = `${m[1]}${m[2] ? " " + m[2] : ""}`.replace(/\s+/g, " ").trim();
+  // « 2 lait » : un nombre seul suivi d'un mot reste une quantité.
+  return { qty, name: m[3].trim() };
+}
+
+const STOP = new Set(["de", "du", "des", "d", "la", "le", "les", "l", "un", "une", "au", "aux", "en", "a", "et", "frais", "fraiche", "fraiches", "bio", "maison"]);
+const single = (w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
+export function tokens(name) {
+  let t = norm(name).replace(/\([^)]*\)/g, " ");
+  t = t.replace(/\bpommes? de terre\b/g, "patate").replace(/\bblancs? de (poulet|dinde)\b/g, "$1").replace(/\bfilets? de (poulet|dinde)\b/g, "$1");
+  return t.split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w)).map(single);
+}
+// 1 : mêmes mots ; 0,8 : même mot de tête et l'un contient l'autre ; sinon 0.
+export function score(a, b) {
+  const A = tokens(a), B = tokens(b);
+  if (!A.length || !B.length) return 0;
+  const sa = new Set(A), sb = new Set(B);
+  const inter = [...sa].filter((x) => sb.has(x)).length;
+  if (inter === sa.size && inter === sb.size) return 1;
+  if (A[0] === B[0] && (inter === sa.size || inter === sb.size)) return 0.8;
+  return 0;
+}
+// Meilleur produit du stock pour un ingrédient (à égalité, celui qui expire le plus tôt).
+export function bestMatch(name, items, taken = new Set()) {
+  let best = null, bs = 0;
+  for (const it of items) {
+    if (taken.has(it.id)) continue;
+    const s = score(name, it.name);
+    if (s < 0.8) continue;
+    if (s > bs || (s === bs && best && (it.expires_on || "9999") < (best.expires_on || "9999"))) { best = it; bs = s; }
+  }
+  return best;
+}
+// Associe chaque ingrédient à un produit du stock, un produit n'étant utilisé qu'une fois.
+export function matchPantry(ingredients, items) {
+  const taken = new Set();
+  return ingredients.map((ing) => {
+    const hit = bestMatch(splitQty(ing.name).name, items, taken);
+    if (hit) taken.add(hit.id);
+    return { ing, item: hit || null };
+  });
+}
+
+/* ---------- Ingrédients ---------- */
+export function normIngredient(x) {
+  if (typeof x === "string") { const { qty, name } = splitQty(x); return name ? { name: cap(name).slice(0, 80), ...(qty ? { qty } : {}) } : null; }
+  if (x && typeof x.name === "string" && x.name.trim()) { const o = { name: cap(x.name.trim()).slice(0, 80) }; if (x.qty) o.qty = String(x.qty).slice(0, 30); return o; }
+  return null;
+}
+export const normIngredients = (list) => (Array.isArray(list) ? list : []).map(normIngredient).filter(Boolean).slice(0, 40);
+export const parseLines = (text) => normIngredients(String(text || "").split(/\n+/).map((l) => l.replace(/^[\s\-•*·]+/, "").trim()).filter(Boolean));
+export const ingredientLabel = (i) => (i.qty ? `${i.qty} ${i.name}` : i.name);
+export const stepsFromText = (text) => String(text || "").split(/\n+/).map((l) => l.replace(/^\s*(?:\d+\s*[.)\-:]|[\-•*])\s*/, "").trim()).filter(Boolean).slice(0, 30);
+
+/* ---------- Stock ---------- */
+export const pantryItems = () => S.D()?.pantry || [];
+// Ce qui est au frigo et ce qu'il faut acheter pour une liste d'ingrédients.
+export function stockStatus(ingredients) {
+  const rows = matchPantry(ingredients, pantryItems());
+  return { have: rows.filter((r) => r.item).map((r) => r.ing), buy: rows.filter((r) => !r.item).map((r) => r.ing), rows };
+}
+
+/* ---------- Courses ---------- */
+export async function addToShopping(names) {
+  const have = new Set((S.D().shopping || []).filter((x) => !x.checked && !x.archived_at).map((x) => norm(x.name)));
+  const rows = [...new Set(names.map((n) => String(n).trim()).filter(Boolean))].filter((n) => !have.has(norm(n))).map((n) => ({ name: cap(n).slice(0, 80), qty: null }));
+  if (!rows.length) return [];
+  const out = await S.write(() => api.insert("shopping", rows), (D) => D.shopping.unshift(...rows.map((r, i) => ({ id: "tmp" + i + Date.now(), checked: false, added_by: S.meId(), created_at: new Date().toISOString(), ...r }))));
+  return Array.isArray(out) ? out : [];
+}
+
+/* ---------- Recettes enregistrées ---------- */
+export const recipes = () => S.D()?.savedRecipes || [];
+export const recipeById = (id) => recipes().find((r) => r.id === id);
+export const recipeByTitle = (title) => { const k = norm(title); return recipes().find((r) => norm(r.title) === k); };
+const clampInt = (v, lo, hi) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
+export function recipeRow(r) {
+  return {
+    title: String(r.title || "").trim().slice(0, 120),
+    emoji: r.emoji ? String(r.emoji).slice(0, 16) : null,
+    image_query: r.image_query ? String(r.image_query).slice(0, 120) : null,
+    source: ["ia", "hellofresh", "manuel"].includes(r.source) ? r.source : "manuel",
+    servings: clampInt(r.servings, 1, 24),
+    minutes: clampInt(r.minutes, 1, 1440),
+    ingredients: normIngredients(r.ingredients),
+    steps: (Array.isArray(r.steps) ? r.steps : []).map((s) => String(s).trim()).filter(Boolean).slice(0, 30),
+    tip: r.tip ? String(r.tip).trim().slice(0, 400) : null,
+    notes: r.notes ? String(r.notes).trim().slice(0, 1000) : null,
+    tags: Array.isArray(r.tags) ? r.tags.slice(0, 10) : [],
+  };
+}
+export async function saveRecipe(r, extra = {}) {
+  const row = { ...recipeRow(r), rating: 0, favorite: false, times_cooked: 0, ...extra };
+  if (!row.title) return null;
+  const out = await S.write(() => api.insert("saved_recipes", row), (D) => { (D.savedRecipes ||= []).unshift({ id: "tmp" + Date.now(), created_at: new Date().toISOString(), created_by: S.meId(), ...row }); });
+  return out?.[0] || null;
+}
+export async function patchRecipe(id, patch) {
+  await S.write(() => api.update("saved_recipes", { id }, patch), (D) => Object.assign((D.savedRecipes || []).find((x) => x.id === id) || {}, patch));
+}
+export async function deleteRecipe(id) {
+  await S.write(() => api.remove("saved_recipes", { id }), (D) => { D.savedRecipes = (D.savedRecipes || []).filter((x) => x.id !== id); });
+}
+
+/* ---------- Repas ---------- */
+export const slotOfMeal = (m) => (m.slot === "midi" ? "midi" : "soir");
+export const SLOT_LABEL = { midi: "Midi", soir: "Soir" };
+export const mealsOn = (day) => (S.D()?.meals || []).filter((m) => m.day === day).sort((a, b) => (slotOfMeal(a) === "midi" ? 0 : 1) - (slotOfMeal(b) === "midi" ? 0 : 1));
+export function mealIngredients(m) {
+  if (Array.isArray(m.ingredients) && m.ingredients.length) return normIngredients(m.ingredients);
+  const r = m.recipe_id && recipeById(m.recipe_id);
+  return r ? normIngredients(r.ingredients) : [];
+}
+export function mealRow(m) {
+  return {
+    title: String(m.title || "").trim().slice(0, 120), source: m.source === "hellofresh" ? "hellofresh" : "maison", day: m.day || null, slot: m.slot === "midi" ? "midi" : "soir",
+    cook_id: m.cook_id || null, together: !!m.together, box_month: m.box_month || null,
+    ingredients: m.ingredients && m.ingredients.length ? normIngredients(m.ingredients) : null,
+    recipe_id: m.recipe_id && !String(m.recipe_id).startsWith("tmp") ? m.recipe_id : null,
+    special_label: m.special_label ? String(m.special_label).trim().slice(0, 60) : null,
+  };
+}
+export async function insertMeal(m) {
+  const row = mealRow(m);
+  const out = await S.write(() => api.insert("meals", row), (D) => D.meals.unshift({ id: "tmp" + Date.now(), ...row }));
+  return out?.[0] || null;
+}
+export const iso = S.iso;
+
+// Heure à partir de laquelle on propose « Qu'avez-vous mangé ? ».
+export function mealPassed(m, now = new Date()) {
+  if (!m.day) return false;
+  const end = new Date(`${m.day}T${slotOfMeal(m) === "midi" ? "14:00" : "21:00"}:00`);
+  return now >= end;
+}

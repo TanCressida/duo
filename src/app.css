@@ -999,3 +999,176 @@ html[data-tab="cuisine"]:not([data-cseg="frigo"]) .screen { padding-bottom: calc
 .r-actions .btn { flex: 1 1 0; justify-content: center; }
 .zone-pick { flex-wrap: wrap; overflow: visible; row-gap: 4px; }
 .zone-pick .chip { padding: 0 12px; }
+
+/* ======================================================================
+   Cuisine, version repas midi et soir : semaine, calendrier, repas mangé, recettes, attente de l'IA
+   ====================================================================== */
+html[data-tab="cuisine"][data-cseg="recettes"] .ai-fab { opacity: 0; pointer-events: none; visibility: hidden; }
+html[data-tab="cuisine"][data-cseg="recettes"] .screen, html[data-tab="cuisine"][data-cseg="repas"] .screen { padding-bottom: calc(var(--tabbar-h) + var(--sab) + 96px); }
+.seg button[aria-checked="true"] { color: var(--text); background: var(--surface); box-shadow: var(--shadow1); }
+.seg:has(> button:nth-child(4)) button { font-size: .82rem; padding-inline: 2px; }
+
+/* ----- Écran d'attente de l'IA ----- */
+.ai-load { text-align: center; padding: 6px 0 20px; color: var(--text); }
+.ai-scene { display: block; width: min(100%, 300px); height: auto; margin: 0 auto; overflow: visible; }
+.ai-glow { fill: color-mix(in oklab, var(--u-cuisine, var(--accent)) 16%, transparent); }
+.ai-bot, .ai-toque, .ai-eyes, .ai-spark, .ai-think circle, .ai-dots circle { transform-box: fill-box; transform-origin: center; }
+.ai-bot { animation: ai-bob 2.6s ease-in-out infinite; transform-origin: 130px 116px; transform-box: view-box; }
+.ai-toque { animation: ai-toque 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.ai-eyes { animation: ai-blink 4.2s infinite; }
+.ai-spark { animation: ai-spark 1.8s ease-in-out infinite; }
+.ai-spoon { transform-origin: 172px 112px; transform-box: view-box; animation: ai-stir 1.5s ease-in-out infinite; }
+.ai-steam path { opacity: 0; animation: ai-steam 2.4s ease-out infinite; }
+.ai-steam .s2 { animation-delay: .8s; }
+.ai-steam .s3 { animation-delay: 1.6s; }
+.ai-f { opacity: 0; animation: ai-fall 3.2s cubic-bezier(.4, 0, .9, .6) infinite; }
+.ai-f.f1 { --x: 112px; --dx: 6px; }
+.ai-f.f2 { --x: 138px; --dx: -4px; animation-delay: .8s; }
+.ai-f.f3 { --x: 152px; --dx: 10px; animation-delay: 1.6s; }
+.ai-f.f4 { --x: 124px; --dx: 4px; animation-delay: 2.4s; }
+.ai-think { fill: var(--surface); stroke: currentColor; stroke-width: 2; }
+.ai-think .t1, .ai-think .t2 { animation: ai-pop 2.4s ease-in-out infinite; }
+.ai-think .t2 { animation-delay: .3s; }
+.ai-dots circle { fill: currentColor; stroke: none; animation: ai-dot 1.4s ease-in-out infinite; }
+.ai-dots circle:nth-child(2) { animation-delay: .2s; }
+.ai-dots circle:nth-child(3) { animation-delay: .4s; }
+@keyframes ai-bob { 50% { transform: translateY(-3px); } }
+@keyframes ai-toque { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes ai-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes ai-spark { 0%, 100% { transform: scale(.7) rotate(0); opacity: .6; } 50% { transform: scale(1.2) rotate(20deg); opacity: 1; } }
+@keyframes ai-stir { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(10deg); } }
+@keyframes ai-steam { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes ai-fall { 0% { transform: translate(var(--x), -6px) rotate(0); opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { transform: translate(calc(var(--x) + var(--dx)), 126px) rotate(220deg); opacity: 0; } }
+@keyframes ai-pop { 0%, 100% { transform: scale(.85); } 50% { transform: scale(1.1); } }
+@keyframes ai-dot { 0%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+.ai-msg { min-height: 1.6em; margin: 14px 8px 0; font-size: 1rem; font-weight: 650; transition: opacity 160ms, transform 160ms; }
+.ai-msg.swap { opacity: 0; transform: translateY(4px); }
+.ai-bar { position: relative; height: 8px; max-width: 280px; margin: 14px auto 0; border-radius: 999px; background: var(--inset); overflow: hidden; box-shadow: inset 0 0 0 1px var(--sep); }
+.ai-bar i { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: left center; border-radius: 999px; background: linear-gradient(90deg, var(--u-cuisine, var(--accent)), color-mix(in oklab, var(--u-cuisine, var(--accent)) 60%, #fff)); will-change: transform; }
+.ai-slow { min-height: 1.4em; margin: 10px 8px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ai-bot, .ai-toque, .ai-eyes, .ai-spark, .ai-spoon, .ai-steam path, .ai-think .t1, .ai-think .t2, .ai-dots circle { animation: none; }
+  .ai-steam path { opacity: .5; }
+  .ai-falls { display: none; }
+  .ai-spoon { transform: rotate(-4deg); }
+  .ai-msg, .ai-msg.swap { transition: none; transform: none; opacity: 1; }
+}
+
+/* ----- Semaine des repas ----- */
+.wk-nav { display: flex; align-items: center; gap: 2px; margin: 4px 0 12px; }
+.wk-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.wk-title .t-head { margin: 0; }
+.wk-title .link { min-height: 28px; color: var(--u-cuisine); font-weight: 650; }
+.wk-days { display: flex; flex-direction: column; gap: 8px; }
+.wk-day { background: var(--surface); border-radius: 18px; padding: 10px 12px 8px; box-shadow: var(--shadow1); }
+.wk-day.past { opacity: .62; }
+.wk-day.today { box-shadow: inset 0 0 0 1.5px var(--u-cuisine), var(--shadow1); }
+.wk-day > header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.wk-n { font-size: 1.05rem; }
+.wk-off { margin-left: auto; }
+.wk-day > header .tagc.ok { margin-left: auto; }
+.wk-day > header .wk-off + .tagc.ok { margin-left: 4px; }
+.mslot { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 4px; border-radius: 12px; text-align: left; color: var(--text); }
+.mslot + .mslot { border-top: 1px solid var(--sep); border-radius: 0 0 12px 12px; }
+.mslot .ms-l { flex: none; width: 44px; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text2); }
+.mslot .ms-t { display: block; font-weight: 550; }
+.mslot .sp, .sp-ic { color: var(--u-cuisine); }
+.mslot .sp svg { vertical-align: -2px; fill: currentColor; }
+.mslot.empty { color: var(--text2); }
+.mslot.empty .ms-add { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: .8125rem; font-weight: 600; border: 1px dashed var(--sep); color: var(--text2); }
+.mslot.empty:active .ms-add { background: var(--inset); }
+.mslot.eaten .ms-t { color: var(--text2); }
+.ms-ok { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--u-cuisine); color: #fff; flex: none; }
+:root[data-theme="minuit"] .ms-ok, :root[data-theme="graphite"] .ms-ok { color: #0b1d16; }
+.specials { margin-bottom: 14px; }
+.specials .li { gap: 12px; }
+.sp-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: color-mix(in oklab, var(--u-cuisine) 14%, var(--surface)); }
+.sp-ic svg { fill: currentColor; }
+.eaten-banner { background: color-mix(in oklab, var(--u-cuisine) 12%, var(--surface)); color: var(--text); }
+
+/* ----- Calendrier du mois ----- */
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-dow { text-align: center; font-size: .72rem; font-weight: 700; color: var(--text2); padding: 4px 0; }
+.cal-day { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border-radius: 12px; font-size: .95rem; font-weight: 550; color: var(--text); }
+.cal-day.out { color: var(--text3); opacity: .55; }
+.cal-day.off span { color: var(--u-cuisine); }
+.cal-day.today { box-shadow: inset 0 0 0 1.5px var(--u-cuisine); }
+.cal-day:active { background: var(--inset); }
+.cal i.dot, .cal-key i.dot { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--u-cuisine); }
+.cal i.dot.none { background: transparent; }
+.cal i.star { display: block; width: 12px; height: 12px; color: var(--u-cuisine); }
+.cal i.star svg { width: 12px; height: 12px; fill: currentColor; }
+.cal-key { display: flex; gap: 16px; list-style: none; padding: 0; margin: 12px 4px 0; }
+.cal-key li { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ----- Qu'avez-vous utilisé ? ----- */
+.eat-row { padding: 12px 0; border-bottom: 1px solid var(--sep); }
+.eat-name { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 28px; }
+.eat-name .eat-x { margin-left: auto; display: grid; place-items: center; width: 44px; height: 44px; margin-block: -8px; color: var(--text2); }
+.seg3 { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--inset); }
+.seg3 button { flex: 1; min-height: 44px; border-radius: 10px; font-size: .8125rem; font-weight: 600; color: var(--text2); line-height: 1.15; padding: 0 4px; }
+.seg3 button[aria-checked="true"] { color: var(--text); background: var(--surface); box-shadow: var(--shadow1), inset 0 0 0 1.5px var(--sep); }
+.seg3 button.s-done[aria-checked="true"] { color: #8A2A16; background: color-mix(in oklab, #E8553A 14%, var(--surface)); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, #E8553A 55%, transparent); }
+.seg3 button.s-left[aria-checked="true"] { color: var(--text); background: color-mix(in oklab, var(--u-cuisine) 14%, var(--surface)); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--u-cuisine) 55%, transparent); }
+:root[data-theme="minuit"] .seg3 button.s-done[aria-checked="true"], :root[data-theme="graphite"] .seg3 button.s-done[aria-checked="true"], :root[data-theme="cobalt"] .seg3 button.s-done[aria-checked="true"], :root[data-theme="amethyste"] .seg3 button.s-done[aria-checked="true"] { color: #FFB4A3; }
+@media (prefers-color-scheme: dark) { :root[data-theme="auto"] .seg3 button.s-done[aria-checked="true"] { color: #FFB4A3; } }
+.eat-shop { margin-top: 8px; }
+.eat-shop[hidden] { display: none; }
+.eaten .tagrow { list-style: none; margin: 0; padding: 0; }
+
+/* ----- Répertoire de recettes ----- */
+.rb-top { display: flex; gap: 8px; align-items: center; }
+.search-field { position: relative; flex: 1; display: block; }
+.search-field .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text2); pointer-events: none; }
+.search-field .input { padding-left: 38px; width: 100%; }
+.rb-filters { margin-top: 12px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.rb-filters .chip { flex: none; }
+.rb-sort { margin-top: 8px; }
+.rcard { position: relative; display: flex; margin-top: 10px; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow1); }
+.rcard-main { display: flex; gap: 12px; align-items: center; flex: 1; min-width: 0; padding: 12px 56px 12px 12px; text-align: left; color: var(--text); }
+.rcard .r-dish { width: 56px; height: 56px; font-size: 1.9rem; }
+.rcard .title { display: block; font-size: 1rem; font-weight: 650; line-height: 1.25; }
+.rcard-foot { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.r-meta .rpill.src-hellofresh { color: #fff; background: color-mix(in oklab, var(--u-cuisine) 88%, #000); }
+.r-meta .rpill.src-ia { background: color-mix(in oklab, var(--u-cuisine) 14%, var(--surface)); color: var(--text); }
+.hearts { display: inline-flex; gap: 1px; color: var(--sep); }
+.hearts i { display: grid; color: var(--sep); }
+.hearts i.on { color: #E0446A; }
+.hearts i svg { width: 15px; height: 15px; }
+.hearts i.on svg { fill: currentColor; }
+.hearts i:not(.on) { color: var(--text3); opacity: .5; }
+.fav { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--text3); }
+.fav.lg { position: static; flex: none; }
+.fav svg { width: 22px; height: 22px; }
+.fav.on { color: #E0446A; }
+.fav.on svg { fill: currentColor; animation: fav-pop 260ms var(--ease-spring); }
+@keyframes fav-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.rating { display: inline-flex; gap: 0; }
+.rating .heart { display: grid; place-items: center; width: 44px; height: 44px; color: var(--text3); transition: transform 160ms var(--ease-spring), color 160ms; }
+.rating .heart svg { width: 26px; height: 26px; }
+.rating .heart.on { color: #E0446A; }
+.rating .heart.on svg { fill: currentColor; }
+.rating .heart:active { transform: scale(.88); }
+.rate-big .rating { justify-content: center; }
+.rate-big .heart svg { width: 32px; height: 32px; }
+.rate-big .heart { width: 52px; height: 52px; }
+.rb-empty { text-align: center; padding: 20px; margin-top: 16px; }
+.rs-rate { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.rs-rate .rating { margin-left: -10px; }
+.recipe-sheet ul.tagrow { list-style: none; margin: 0; padding: 0; }
+.recipe-sheet .tagc { font-size: .8125rem; padding: 5px 11px 5px 8px; gap: 5px; }
+.recipe-sheet .tagc.ok { box-shadow: inset 0 0 0 1px var(--sep); }
+.recipe-sheet .tagc.warn { font-weight: 600; }
+.r-dish.lg { width: 68px; height: 68px; font-size: 2.3rem; }
+.r-dish.sm { width: 44px; height: 44px; font-size: 1.5rem; border-radius: 15px; }
+.rlink-inline { color: var(--u-cuisine); font-weight: 600; text-decoration: none; margin-left: 4px; }
+.rlink-inline:hover { text-decoration: underline; }
+.btn.secondary.on, .r-actions .btn[aria-pressed="true"] { color: #E0446A; }
+.r-actions .btn[aria-pressed="true"] svg { fill: currentColor; }
+.add-list .li { min-height: 60px; gap: 14px; }
+.add-list { display: flex; flex-direction: column; }
+details.ing summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: .9rem; }
+.mslot .grow, .rcard-main .grow, .wk-nav .grow, .r-hero .grow, .eat-name .grow { flex: 1; min-width: 0; }
+.mslot .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mslot .chev { color: var(--text3); flex: none; }

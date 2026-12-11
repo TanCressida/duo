@@ -10,6 +10,9 @@ import { openSettings } from "./settings.js";
 import { openSearch } from "./search.js";
 import { KINDS, openEntry } from "./carnet.js";
 import { openBoxSheet, boxCardVisible } from "./cuisine.js";
+import { upcomingSpecials, goToWeek } from "./meals.js";
+import { openEaten, dismissEat, dismissedEat } from "./eaten.js";
+import * as K from "../kitchen.js";
 import { openDateNight } from "./datenight.js";
 import { openWishes } from "./envies.js";
 import { openRituel, ritualOpen } from "./rituel.js";
@@ -46,11 +49,12 @@ function lineHtml(day, kind) {
 }
 
 function eveningHtml(day) {
-  const meal = (S.D().meals || []).find((m) => m.day === day);
+  const meals = K.mealsOn(day);
   const night = (S.D().dateNights || []).find((n) => n.day === day);
-  if (!meal && !night) return "";
+  if (!meals.length && !night) return "";
+  const lone = meals.length === 1 && K.slotOfMeal(meals[0]) === "soir";
   return html`<div class="day-extra" style="border-top:1px solid var(--sep);padding:12px 0 6px">
-    ${ic("plate", "sm")}<span style="flex:1">${meal ? html`${meal.title}${meal.cook_id ? html` <span class="c3">· ${S.nameOf(meal.cook_id, { self: "toi" })}</span>` : ""}` : "Ce soir"}</span>
+    ${ic("plate", "sm")}<span style="flex:1">${meals.length ? meals.map((meal, i) => html`${i ? html`<br>` : ""}${lone ? "" : html`<span class="c3">${K.SLOT_LABEL[K.slotOfMeal(meal)]} · </span>`}${meal.title}${meal.cook_id ? html` <span class="c3">· ${S.nameOf(meal.cook_id, { self: "toi" })}</span>` : ""}`) : "Ce soir"}</span>
     ${night ? html`<span class="tag">${ic("heart", "xs")} Soirée à deux</span>` : ""}
   </div>`;
 }
@@ -75,7 +79,7 @@ function kidView(day) {
 
 
 // Univers « À deux » et « Cuisine » : listes groupées, couleur d'accent propre à chaque univers.
-const UNI = { swap: "school", clock: "school", brush: "school", week: "school", people: "school", target: "couple", heart: "couple", box: "cuisine", bell: "other" };
+const UNI = { swap: "school", clock: "school", brush: "school", week: "school", people: "school", target: "couple", heart: "couple", box: "cuisine", plate: "cuisine", bell: "other" };
 const uniOf = (icon) => UNI[icon] || "carnet";
 const HEAD = { school: ["school", "École"], couple: ["heart", "À deux"], cuisine: ["plate", "Cuisine"], carnet: ["carnet", "Carnet"] };
 function headHtml(u) { return html`<h2 class="grp-h"><span class="grp-ic">${ic(HEAD[u][0], "sm")}</span><span>${HEAD[u][1]}</span></h2>`; }
@@ -96,12 +100,16 @@ function coupleGroup(now, extra) {
 }
 function cuisineGroup(todayIso, extra) {
   const D = S.D();
-  const meal = (D.meals || []).find((m) => m.day === todayIso);
+  const todays = K.mealsOn(todayIso);
+  const special = upcomingSpecials().find((m) => m.day !== todayIso && S.parseISO(m.day) - S.parseISO(todayIso) <= 30 * 864e5);
   const toBuy = (D.shopping || []).filter((x) => !x.checked && !x.archived_at).length;
   const soonItems = (D.pantry || []).filter((x) => { if (!x.expires_on) return false; const t = new Date(); t.setHours(12, 0, 0, 0); return Math.round((S.parseISO(x.expires_on) - t) / 864e5) <= 2; });
   const soonNames = soonItems.slice(0, 3).map((x) => x.name.toLowerCase().replace(/\s*\(.*\)/, "")).join(", ") + (soonItems.length > 3 ? ", etc." : "");
   return groupHtml("cuisine", [
-    { attr: 'data-goto="repas"', icon: "plate", title: meal ? meal.title : "Rien de prévu ce soir", sub: meal ? (meal.cook_id ? `Cuisine : ${S.nameOf(meal.cook_id, { self: "toi" })}` : "Au menu ce soir") : "Choisir un repas" },
+    ...(todays.length
+      ? todays.map((meal) => ({ attr: 'data-goto="repas"', icon: "plate", title: meal.title, sub: `${todays.length > 1 || K.slotOfMeal(meal) === "midi" ? K.SLOT_LABEL[K.slotOfMeal(meal)] + " · " : ""}${meal.cook_id ? `Cuisine : ${S.nameOf(meal.cook_id, { self: "toi" })}` : K.slotOfMeal(meal) === "midi" ? "Au menu ce midi" : "Au menu ce soir"}${meal.consumed_at ? " · Mangé" : ""}` }))
+      : [{ attr: 'data-goto="repas"', icon: "plate", title: "Rien de prévu ce soir", sub: "Choisir un repas" }]),
+    ...(special ? [{ attr: `data-special="${special.day}"`, icon: "star", title: `${special.special_label}, ${inDays(S.parseISO(special.day))}`, sub: `${fmt.dateLong(S.parseISO(special.day))} · voir la semaine` }] : []),
     { attr: 'data-goto="courses"', icon: "basket", title: "Courses", sub: toBuy ? `${toBuy} article${toBuy > 1 ? "s" : ""} à acheter` : "Liste vide" },
     ...(soonItems.length ? [{ attr: 'data-goto="frigo"', icon: "clock", title: "À consommer vite", sub: soonNames }] : []),
   ], extra);
@@ -162,6 +170,7 @@ export function renderToday() {
   view.querySelectorAll("[data-night]").forEach((b) => b.onclick = () => openDateNight((S.D().dateNights || []).find((n) => n.id === b.dataset.night)));
   view.querySelector("[data-newnight]")?.addEventListener("click", () => openDateNight(null, S.iso(couple.sat)));
   view.querySelector("[data-wishes]")?.addEventListener("click", () => openWishes());
+  view.querySelectorAll("[data-special]").forEach((b) => b.onclick = () => { goToWeek(b.dataset.special); localStorage.setItem("tandem-cuisine", "repas"); location.hash = "#/cuisine"; });
   view.querySelectorAll("[data-goto]").forEach((b) => b.onclick = () => { localStorage.setItem("tandem-cuisine", b.dataset.goto); location.hash = "#/cuisine"; });
   bindTasks(view);
   return view;
@@ -257,6 +266,12 @@ function buildTasks(now) {
   }
   // 7. Box HelloFresh.
   if (boxCardVisible(now)) out.push(task({ icon: "box", title: "La box du mois est arrivée ?", text: "Ajoute les 2 plats, en deux mots.", actions: [{ label: "Ajouter", run: () => openBoxSheet() }] }));
+  // 7b. Repas passé : proposer de mettre le frigo à jour (écartable).
+  const gone = dismissedEat();
+  for (const meal of K.mealsOn(S.iso(now)).filter((m) => !m.consumed_at && !gone.has(m.id) && K.mealPassed(m, now)).slice(0, 1)) {
+    const midi = K.slotOfMeal(meal) === "midi";
+    out.push(task({ icon: "plate", key: "eaten", title: `Qu'avez-vous mangé ${midi ? "ce midi" : "ce soir"} ?`, text: `${meal.title}. Le frigo se met à jour en quelques taps.`, actions: [{ label: "Mettre à jour", run: () => openEaten(meal.id) }, { label: "Pas maintenant", run: (card) => { dismissEat(meal.id); card.remove(); } }] }));
+  }
   // 8. Notifications.
   if (notifState() === "default") out.push(task({ icon: "bell", title: "Active les notifications", text: "Pour le rappel du dimanche et les trajets qu'on te confie.", actions: [{ label: "Activer", run: () => openNotifSheet() }] }));
   return out;

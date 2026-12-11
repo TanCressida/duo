@@ -5,17 +5,21 @@ import { el, html, ic, raw, fmt, openSheet, toast } from "../ui.js";
 import { openHelperSheet } from "./helpers.js";
 import { openWishes, wishes } from "./envies.js";
 import { artEvening } from "../art.js";
+import { aiLoading } from "./aiLoading.js";
 
 const IDEA_ERRORS = { no_key: "L'assistant n'est pas encore branché.", limit: "Limite de 20 demandes par jour atteinte. Reviens demain." };
 export function openIdeas({ when, onPick }) {
-  const s = openSheet({ className: "u-couple", title: "Idées de soirée", full: true });
-  let seq = 0;
+  const s = openSheet({ className: "u-couple", title: "Idées de soirée", full: true, onClose: () => load && load.stop() });
+  let seq = 0, load = null;
   async function run(wish) {
     const my = ++seq;
-    s.body.innerHTML = `<div class="card skeleton" style="margin-bottom:12px"><i></i><i></i><i style="width:60%"></i></div>`.repeat(3) + `<p class="c2 t-note" style="margin:6px 4px 0">Propositions générées par une IA : vérifiez les horaires et les réservations.</p>`;
+    if (load) load.stop();
+    load = aiLoading({ mode: "date" });
+    s.body.replaceChildren(load.el, el(html`<p class="c2 t-note" style="margin:6px 4px 0;text-align:center">Propositions générées par une IA : vérifiez les horaires et les réservations.</p>`));
     try {
       const r = await api.dateIdeas(when, wish);
       if (my !== seq) return;
+      await load.finish(true);
       if (r.off_topic) {
         const c = el(html`<div class="card" style="text-align:center;padding:24px"><p class="t-head" style="margin:0 0 8px">${r.message || "Moi, je suis fait pour organiser des soirées, pas pour ça."}</p><p class="c2 t-sub" style="margin:0 0 16px">Je m'occupe des idées de soirée, rien d'autre.</p><button class="btn primary" type="button" data-again>Des idées de soirée</button></div>`);
         c.querySelector("[data-again]").onclick = () => run("");
@@ -34,6 +38,7 @@ export function openIdeas({ when, onPick }) {
       s.body.replaceChildren(body);
     } catch (e) {
       if (my !== seq) return;
+      load.stop();
       s.body.innerHTML = `<div class="card" style="text-align:center;padding:24px"><p class="t-head" style="margin:0 0 6px">Pas d'idées pour l'instant</p><p class="c2 t-sub" style="margin:0">${IDEA_ERRORS[e.code] || "Le service ne répond pas. Réessaie dans un instant."}</p></div>`;
     }
   }

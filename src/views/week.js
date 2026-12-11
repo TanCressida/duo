@@ -11,6 +11,7 @@ import { KINDS, openEntry, openNewEntry } from "./carnet.js";
 import { openDateNight } from "./datenight.js";
 import { openRituel, ritualOpen } from "./rituel.js";
 import { openMealSheet } from "./cuisine.js";
+import * as K from "../kitchen.js";
 
 let monday = null;
 function defaultMonday() {
@@ -39,7 +40,8 @@ export function renderWeek({ fresh } = {}) {
   const dayCard = (d) => {
     const day = S.iso(d);
     const sd = S.schoolDay(day);
-    const meal = D.meals.find((m) => m.day === day);
+    const meals = K.mealsOn(day);
+    const meal = meals[0];
     const night = D.dateNights.find((n) => n.day === day);
     const entries = D.liaison.filter((e) => e.due_date === day && !e.done);
     const isToday = day === S.iso(now);
@@ -56,7 +58,7 @@ export function renderWeek({ fresh } = {}) {
         const time = slot?.time || (k === "matin" ? "08:30" : d.getDay() === 3 ? "17:00" : "16:30");
         return html`<button class="slot-row pressable" data-slot="${day}|${k}"><span class="when"><b class="num">${fmt.heure(time)}</b><span>${S.kindLabel(day, k)}</span></span><span class="grow">${whoPill(slot, day, k)}</span></button>`;
       }) : !sd.wednesday ? html`<div class="day-extra" style="border:0">${ic(sd.type === "vacances" ? "suitcase" : "flag", "sm")}<span>${sd.label}</span></div>` : ""}
-      ${meal ? html`<button class="day-extra" data-meal="${meal.id}" style="width:100%;text-align:left">${ic("plate", "sm")}<span style="flex:1">${meal.title}</span>${meal.cook_id ? html`<span class="c3">${S.nameOf(meal.cook_id)}</span>` : ""}</button>` : ""}
+      ${meals.map((meal) => html`<button class="day-extra" data-meal="${meal.id}" style="width:100%;text-align:left">${ic("plate", "sm")}<span style="flex:1">${meals.length > 1 || K.slotOfMeal(meal) === "midi" ? html`<span class="c3">${K.SLOT_LABEL[K.slotOfMeal(meal)]} · </span>` : ""}${meal.special_label ? html`<span aria-hidden="true">${ic("star", "xs")} </span>` : ""}${meal.title}</span>${meal.cook_id ? html`<span class="c3">${S.nameOf(meal.cook_id)}</span>` : ""}</button>`)}
       ${night ? html`<button class="day-extra" data-night="${night.id}" style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Soirée à deux${night.time ? " à " + fmt.heure(night.time) : ""}</span>${night.helper_id ? html`<span class="c3">${S.helperById(night.helper_id)?.name || ""}</span>` : ""}</button>` : ""}
       ${entries.map((e) => html`<button class="day-extra" data-entry="${e.id}" style="width:100%;text-align:left">${ic(KINDS[e.kind].icon, "sm")}<span style="flex:1">${e.title}</span></button>`)}
     </section>`;

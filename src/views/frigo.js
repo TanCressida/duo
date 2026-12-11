@@ -4,6 +4,8 @@ import * as S from "../store.js";
 import { el, html, ic, raw, openSheet, toast, swipeable, esc, fmt } from "../ui.js";
 import { artFridge } from "../art.js";
 import { foodEmoji, dishEmoji, imageSearchUrl } from "../food.js";
+import { aiLoading } from "./aiLoading.js";
+import * as K from "../kitchen.js";
 
 const ZONES = [
   { id: "frigo", label: "Frigo", icon: "fridge" },
@@ -115,11 +117,14 @@ async function addPantry(text, zone) {
 
 // Photo(s) → liste de produits avec leur date, à vérifier avant d'ajouter.
 async function openScan(files, zone, done) {
-  const body = el(html`<div><div data-out><div class="card skeleton" style="margin-bottom:12px"><i></i><i></i><i style="width:60%"></i></div><p class="c2 t-sub" style="text-align:center">Lecture de ${files.length > 1 ? "tes photos" : "ta photo"}…</p></div></div>`);
+  const body = el(html`<div><div data-out></div></div>`);
+  const load = aiLoading({ mode: "scan" });
+  body.querySelector("[data-out]").append(load.el);
   const foot = el(html`<div hidden><button class="btn primary block" data-add>Ajouter</button></div>`);
-  const s = openSheet({ className: "u-cuisine", title: "Produits lus", body, foot, full: true });
+  const s = openSheet({ className: "u-cuisine", title: "Produits lus", body, foot, full: true, onClose: () => load.stop() });
   const found = [];
   for (const f of files) found.push(...(await scanFile(f)));
+  if (found.length) await load.finish(true); else load.stop();
   const out = body.querySelector("[data-out]");
   if (!found.length) { out.innerHTML = `<div class="card" style="text-align:center;padding:24px"><p class="t-head" style="margin:0 0 6px">Rien de lisible</p><p class="c2 t-sub" style="margin:0">Rapproche-toi de l'étiquette, bien à plat et bien éclairée.</p></div>`; return; }
   const rows = found.map((x) => ({ ...x, on: true, zone }));
@@ -238,10 +243,8 @@ const ERRORS = {
   empty: "Ajoute au moins 3 produits au stock pour obtenir des idées.",
   limit: "Limite de 20 demandes par jour atteinte. Reviens demain.",
 };
-async function addMissing(list) {
-  const rows = list.map((n) => ({ name: cap(n).slice(0, 80), qty: null }));
-  await S.write(() => api.insert("shopping", rows), (D) => D.shopping.unshift(...rows.map((r, i) => ({ id: "tmp" + i + Date.now(), checked: false, added_by: S.meId(), created_at: new Date().toISOString(), ...r }))));
-}
+const addMissing = (list) => K.addToShopping(list);
+const asIngredients = (r) => [...(r.uses || []), ...(r.missing || [])].map((n) => ({ name: String(n) }));
 export function openRecipes() {
   const body = el(html`<div>
     <p class="sr" role="status" aria-live="polite" data-live></p>
@@ -249,25 +252,29 @@ export function openRecipes() {
     <form class="add-row" novalidate style="margin-top:18px"><input class="input" name="wish" maxlength="80" placeholder="Une envie ? ex. plutôt léger" autocomplete="off" enterkeyhint="go" aria-label="Une envie"><button class="btn secondary" aria-label="Relancer">${ic("sparkle")}</button></form>
     <p class="t-note c2" style="margin:10px 4px 0">Propositions générées par une IA à partir de votre stock : vérifiez les dates et les ingrédients avant de cuisiner.</p>
   </div>`);
-  const s = openSheet({ className: "u-cuisine", title: "Idées de recettes", body, full: true });
+  const s = openSheet({ className: "u-cuisine", title: "Idées de recettes", body, full: true, onClose: () => load && load.stop() });
   const out = body.querySelector("[data-out]");
   const live = body.querySelector("[data-live]");
   const say = (t) => { live.textContent = ""; setTimeout(() => { live.textContent = t; }, 60); };
-  let seq = 0;
+  let seq = 0, load = null;
   async function run(wish) {
     const my = ++seq;
     out.setAttribute("aria-busy", "true");
     say("Recherche d'idées de recettes en cours.");
-    out.innerHTML = [0, 1, 2].map(() => `<div class="card skeleton" style="margin-bottom:12px"><i></i><i></i><i style="width:60%"></i></div>`).join("");
+    if (load) load.stop();
+    load = aiLoading({ mode: "recipes" });
+    out.replaceChildren(load.el);
     try {
       const r = await api.recipes(wish || "");
       if (my !== seq) return;
+      await load.finish(true);
       out.setAttribute("aria-busy", "false");
       if (r.off_topic) { drawOff(r.message); say(r.message || "Cette demande sort de la cuisine."); return; }
       draw(r.recipes || []);
       say(`${(r.recipes || []).length} idée${(r.recipes || []).length > 1 ? "s" : ""} de recettes disponible${(r.recipes || []).length > 1 ? "s" : ""}.`);
     } catch (e) {
       if (my !== seq) return;
+      load.stop();
       out.setAttribute("aria-busy", "false");
       const msg = ERRORS[e.code] || "Le service ne répond pas. Réessaie dans un instant.";
       out.innerHTML = `<div class="card" style="text-align:center;padding:24px"><p class="t-head" style="margin:0 0 6px">Pas d'idées pour l'instant</p><p class="c2 t-sub" style="margin:0">${esc(msg)}</p></div>`;
@@ -304,15 +311,24 @@ export function openRecipes() {
         ${missing.length ? html`<p class="r-lab">À acheter</p>${chips(missing, "warn")}` : html`<p class="r-lab r-all">Rien à acheter</p>`}
         <details><summary>Voir les étapes <span class="c2">(${steps.length})</span></summary><ol class="rsteps">${steps.map((st) => html`<li>${st}</li>`)}</ol>${r.tip ? html`<p class="r-tip"><b>Astuce.</b> ${r.tip}</p>` : ""}</details>
         <div class="r-actions">
-          ${missing.length ? html`<button class="btn secondary small" data-shop>${ic("basket", "sm")} Aux courses</button>` : ""}<button class="btn primary small" data-cook>Ce soir</button>
+          ${missing.length ? html`<button class="btn secondary small" data-shop>${ic("basket", "sm")} Aux courses</button>` : ""}<button class="btn secondary small" data-keep aria-pressed="false">${ic("heart", "sm")} <span>Garder</span></button><button class="btn primary small" data-cook>Ce soir</button>
         </div>
       </article>`);
       card.querySelector("[data-shop]")?.addEventListener("click", async (ev) => { ev.currentTarget.disabled = true; await addMissing(missing); toast("Ajouté aux courses"); });
       card.querySelector("[data-cook]").onclick = async (ev) => {
         ev.currentTarget.disabled = true;
-        const row = { title: r.title, source: "maison", day: S.iso(new Date()), cook_id: S.meId(), together: false, box_month: null };
-        await S.write(() => api.insert("meals", row), (D) => D.meals.unshift({ id: "tmp" + Date.now(), ...row }));
+        await K.insertMeal({ title: r.title, source: "maison", day: S.iso(new Date()), slot: "soir", cook_id: S.meId(), together: false, ingredients: asIngredients(r), recipe_id: saved?.id || null });
         toast("Au menu de ce soir");
+      };
+      let saved = K.recipeByTitle(r.title);
+      const keep = card.querySelector("[data-keep]");
+      const paintKeep = () => { keep.setAttribute("aria-pressed", !!saved); keep.classList.toggle("on", !!saved); keep.querySelector("span").textContent = saved ? "Gardée" : "Garder"; };
+      paintKeep();
+      keep.onclick = async () => {
+        keep.disabled = true;
+        if (saved && !String(saved.id).startsWith("tmp")) { await K.deleteRecipe(saved.id); saved = null; toast("Retirée de vos recettes"); }
+        else if (!saved) { saved = await K.saveRecipe({ title: r.title, emoji: r.emoji, image_query: r.image_query, source: "ia", servings: r.servings, minutes: r.minutes, ingredients: asIngredients(r), steps: r.steps, tip: r.tip }); toast("Recette gardée dans vos recettes"); }
+        keep.disabled = false; paintKeep();
       };
       card.style.animationDelay = `${i * 70}ms`;
       card.classList.add("rise-in");

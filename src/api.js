@@ -8,7 +8,7 @@ export const VAPID_PUBLIC = "BE_bSPsz-QnQcdwkESVuXKHpNAVo4yDiIQbfeSqrAReT42eeN20
 
 export const DEMO = new URLSearchParams(location.search).has("demo");
 
-const TABLES = ["members", "helpers", "slots", "day_overrides", "swaps", "liaison", "meals", "shopping", "date_nights", "pantry", "wishes"];
+const TABLES = ["members", "helpers", "slots", "day_overrides", "swaps", "liaison", "meals", "shopping", "date_nights", "pantry", "wishes", "saved_recipes"];
 
 /* ---------------- Supabase ---------------- */
 function realBackend() {
@@ -55,9 +55,10 @@ function realBackend() {
     recipes: (wish) => fn("recipes", { wish }, true),
     dateIdeas: (when, wish) => fn("recipes", { mode: "date", when, wish }, true),
     scanPantry: (image) => fn("recipes", { mode: "scan", image }, true),
+    recipeCard: ({ image, text }) => fn("recipes", { mode: "card", ...(image ? { image } : { text }) }, true),
     async loadAll() {
       const from = iso(addDays(new Date(), -190));
-      const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry, wishes] = await Promise.all([
+      const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry, wishes, savedRecipes] = await Promise.all([
         sb.from("households").select("*").single().then(must),
         sb.from("members").select("*").order("created_at").then(must),
         sb.from("helpers").select("*").order("created_at").then(must),
@@ -70,8 +71,9 @@ function realBackend() {
         sb.from("date_nights").select("*").order("day").then(must),
         sb.from("pantry").select("*").order("created_at", { ascending: false }).limit(300).then(must),
         sb.from("wishes").select("*").order("created_at", { ascending: false }).limit(200).then(must),
+        sb.from("saved_recipes").select("*").order("created_at", { ascending: false }).limit(500).then(must),
       ]);
-      return { household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry, wishes };
+      return { household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry, wishes, savedRecipes };
     },
     subscribe(onChange) {
       const ch = sb.channel("tandem-db");
@@ -133,6 +135,7 @@ function demoBackend() {
     meals: [
       { id: uid(), title: "Poulet teriyaki et riz jasmin", source: "hellofresh", day: iso(addDays(today, 1)), cook_id: ME, box_month: iso(new Date(today.getFullYear(), today.getMonth(), 1)) },
       { id: uid(), title: "Risotto aux champignons", source: "hellofresh", day: null, cook_id: null, box_month: iso(new Date(today.getFullYear(), today.getMonth(), 1)) },
+      { id: uid(), title: "Chapon rôti et marrons", source: "maison", slot: "soir", day: iso(new Date(today.getFullYear() + (today > new Date(today.getFullYear(), 11, 25, 23) ? 1 : 0), 11, 25, 12)), cook_id: HER, together: false, box_month: null, special_label: "Repas de Noël" },
     ],
     shopping: [
       { id: uid(), name: "Lait demi-écrémé", qty: "2 L", checked: false, added_by: HER, created_at: new Date().toISOString() },
@@ -147,6 +150,10 @@ function demoBackend() {
       { id: uid(), title: "Le bistrot du coin de la rue Oberkampf", kind: "resto", done_on: null, added_by: ME, created_at: new Date().toISOString() },
       { id: uid(), title: "Week-end à Lisbonne", kind: "escapade", done_on: null, added_by: ME, created_at: new Date().toISOString() },
       { id: uid(), title: "Séance de cinéma en VO", kind: "film", done_on: null, added_by: ME, created_at: new Date().toISOString() },
+    ],
+    savedRecipes: [
+      { id: uid(), household_id: HH, title: "Chili sin carne", emoji: "🌶️", image_query: "chili sin carne", source: "manuel", servings: 4, minutes: 40, ingredients: [{ name: "Haricots rouges", qty: "2 boîtes" }, { name: "Tomates concassées", qty: "1 boîte" }, { name: "Riz", qty: "300 g" }, { name: "Oignon", qty: "2" }], steps: ["Faire revenir les oignons.", "Ajouter les tomates et les haricots, mijoter 25 minutes.", "Servir sur le riz."], tip: "Meilleur réchauffé le lendemain.", notes: null, rating: 4, favorite: true, tags: [], times_cooked: 3, last_cooked_on: iso(addDays(today, -12)), created_by: ME, created_at: new Date(Date.now() - 864e5 * 20).toISOString() },
+      { id: uid(), household_id: HH, title: "Poulet teriyaki et riz jasmin", emoji: "🍗", image_query: "poulet teriyaki riz jasmin", source: "hellofresh", servings: 3, minutes: 30, ingredients: [{ name: "Poulet (blancs)", qty: "400 g" }, { name: "Riz", qty: "250 g" }, { name: "Sauce teriyaki", qty: "4 cuillères à soupe" }, { name: "Brocoli", qty: "1" }], steps: ["Cuire le riz.", "Dorer le poulet en dés.", "Ajouter la sauce teriyaki et le brocoli vapeur."], tip: null, notes: null, rating: 5, favorite: false, tags: [], times_cooked: 1, last_cooked_on: iso(addDays(today, -30)), created_by: ME, created_at: new Date(Date.now() - 864e5 * 40).toISOString() },
     ],
     dateNights: [{ id: uid(), day: iso(addDays(today, 9)), time: "20:00", title: "Dîner au restaurant", helper_id: "h-soeur", note: null }],
   };
@@ -166,7 +173,7 @@ function demoBackend() {
       db.slots.push(mk("matin", p[0], "08:30"), mk("soir", p[1], i === 4 ? "17:30" : "16:30"));
     });
   }
-  const tableKey = { day_overrides: "overrides", date_nights: "dateNights" };
+  const tableKey = { day_overrides: "overrides", date_nights: "dateNights", saved_recipes: "savedRecipes" };
   const key = (t) => tableKey[t] || t;
   let listener = null;
   const emit = (t) => setTimeout(() => listener && listener(t), 0);
@@ -208,6 +215,11 @@ function demoBackend() {
       const hit = POOL.filter((r) => w && w.split(/\s+/).some((k) => k.length > 2 && r.tags.includes(k.replace(/s$/, ""))));
       const pick = (hit.length ? hit.concat(POOL.filter((r) => !hit.includes(r))) : POOL).slice(0, 3);
       return { recipes: pick.map(({ tags, ...r }) => r) };
+    },
+    async recipeCard({ image, text }) {
+      await wait(2400);
+      if (!image && (text || "").length < 20) throw Object.assign(new Error("format"), { code: "format" });
+      return { title: "Gratin dauphinois de courge et lardons", emoji: "🥔", image_query: "gratin de courge et lardons", servings: 2, minutes: 45, ingredients: [{ name: "Courge butternut", qty: "1" }, { name: "Lardons fumés", qty: "150 g" }, { name: "Crème fraîche", qty: "20 cl" }, { name: "Gruyère râpé", qty: "60 g" }, { name: "Oignon", qty: "1" }, { name: "Ail", qty: "2 gousses" }], steps: ["Préchauffer le four à 200 °C.", "Éplucher la courge, la couper en fines lamelles.", "Faire revenir l'oignon et les lardons 5 minutes.", "Disposer en couches avec la crème et l'ail.", "Parsemer de gruyère, enfourner 30 minutes."], tip: "Ajoutez de la noix de muscade dans la crème." };
     },
     async scanPantry() {
       await wait(1300);

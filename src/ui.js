@@ -58,7 +58,7 @@ export function toast(text, action) {
   if (action) t.querySelector("button").onclick = () => { action.run(); close(); };
   root.appendChild(t);
   const close = () => { t.classList.add("out"); setTimeout(() => t.remove(), 220); };
-  setTimeout(close, action ? 5000 : 3200);
+  setTimeout(close, action ? (action.duration || 5000) : 3200);
   return close;
 }
 

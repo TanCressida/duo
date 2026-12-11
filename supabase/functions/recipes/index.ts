@@ -20,7 +20,7 @@ async function secret(key: string) {
 const str = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const list = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v : []).map((x) => str(x, max)).filter(Boolean).slice(0, n);
 // Un seul emoji de plat, ou rien.
-const oneEmoji = (v: unknown) => { const m = String(v ?? "").match(/\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}️?)*/u); return m ? m[0] : ""; };
+const oneEmoji = (v: unknown) => { const m = String(v ?? "").match(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*/u); return m ? m[0] : ""; };
 
 // Appel à l'API Anthropic : délai maximal, un essai de repli sur un autre modèle, journal détaillé. Renvoie le texte ou une erreur lisible.
 async function claude(apiKey: string, label: string, system: string, content: unknown, maxTokens: number): Promise<{ text?: string; err?: string }> {
@@ -116,6 +116,43 @@ async function scan(household: string, apiKey: string, body: Record<string, unkn
   return json({ items });
 }
 
+const CARD_LIMIT = 15;
+const CARD_SYSTEM = "Tu lis une carte recette (photo d'une carte HelloFresh ou d'un livre) ou un texte de recette, pour la ranger dans un carnet de cuisine familial. " +
+  "Recopie fidèlement ce qui est lisible : le titre, le nombre de portions, la durée totale en minutes, les ingrédients avec leur quantité telle qu'imprimée (ex. « 150 g » ou « 2 cuillères à soupe »), puis les étapes dans l'ordre, courtes, en français. " +
+  "Ne rajoute aucun ingrédient ni aucune étape qui ne figure pas sur le document. Si une quantité est illisible, mets une chaîne vide. Si le document n'est pas une recette, réponds {\"error\":\"not_recipe\"}. " +
+  "Le champ emoji contient un unique emoji qui représente le plat. Le champ image_query est une requête de recherche d'image courte en français qui décrit le plat fini. Le champ tip reprend une astuce imprimée, sinon une chaîne vide. " +
+  "Au plus 25 ingrédients et 15 étapes. Aucun emoji ailleurs que dans le champ emoji. Réponds uniquement par un objet JSON valide : " +
+  '{"title":"","emoji":"","image_query":"","servings":null,"minutes":null,"ingredients":[{"name":"","qty":""}],"steps":[""],"tip":""}';
+
+async function card(household: string, apiKey: string, body: Record<string, unknown>) {
+  const image = String(body.image ?? "");
+  const text = String(body.text ?? "").replace(/[ \t]+/g, " ").trim().slice(0, 6000);
+  const m0 = image ? image.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/) : null;
+  if (image && (!m0 || m0[1].length > 1_800_000)) return json({ error: "image" }, 422);
+  if (!image && text.length < 20) return json({ error: "image" }, 422);
+  const day = new Date().toISOString().slice(0, 10);
+  const { count } = await admin.from("notif_log").select("key", { count: "exact", head: true }).like("key", `card:${household}:${day}:%`);
+  if ((count ?? 0) >= CARD_LIMIT) return json({ error: "limit" }, 429);
+  await admin.from("notif_log").insert({ key: `card:${household}:${day}:${crypto.randomUUID()}` });
+  const content = m0
+    ? [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: m0[1] } }, { type: "text", text: "Lis cette carte recette." }]
+    : `Voici le texte d'une recette :\n\n${text}`;
+  const res = await claude(apiKey, "card", CARD_SYSTEM, content, 2200);
+  if (res.err) return json({ error: res.err }, 502);
+  const m = res.text!.match(/\{[\s\S]*\}/);
+  let p: Record<string, unknown> = {};
+  try { p = JSON.parse(m ? m[0] : "{}"); } catch { console.error("[card] JSON illisible", res.text!.slice(0, 300)); return json({ error: "format" }, 502); }
+  const ingredients = (Array.isArray(p.ingredients) ? p.ingredients : []).slice(0, 25).map((x) => {
+    const o = (x ?? {}) as Record<string, unknown>;
+    return { name: str(o.name, 70), qty: str(o.qty, 30) };
+  }).filter((x) => x.name);
+  const steps = list(p.steps, 15, 300);
+  const title = str(p.title, 120);
+  if (p.error === "not_recipe" || !title || (!ingredients.length && !steps.length)) return json({ error: "format" }, 502);
+  const sv = Math.round(Number(p.servings)), mn = Math.round(Number(p.minutes));
+  return json({ title, emoji: oneEmoji(p.emoji), image_query: str(p.image_query, 80), servings: sv >= 1 && sv <= 24 ? sv : null, minutes: mn >= 1 && mn <= 1440 ? mn : null, ingredients, steps, tip: str(p.tip, 200) });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -133,6 +170,7 @@ Deno.serve(async (req) => {
     console.log(`[req] mode=${body.mode ?? "recipes"}`);
 
     if (body.mode === "scan") return await scan(me.household_id as string, apiKey, body);
+    if (body.mode === "card") return await card(me.household_id as string, apiKey, body);
     const mode = body.mode === "date" ? "date" : "recipes";
     if (mode === "date") return await dateIdeas(me.household_id as string, apiKey, body);
 

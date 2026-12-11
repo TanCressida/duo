@@ -3,6 +3,7 @@ import * as S from "../store.js";
 import { el, html, ic, openSheet, fmt } from "../ui.js";
 import { openEntry, KINDS as CARNET } from "./carnet.js";
 import { openMealSheet } from "./cuisine.js";
+import { openRecipe } from "./recipes.js";
 import { openWishes } from "./envies.js";
 import { openDateNight } from "./datenight.js";
 
@@ -23,7 +24,8 @@ export function searchAll(q) {
       ...(D.dateNights || []).filter((x) => hit(x.title, x.note)).map((x) => ({ icon: "heart", title: x.title || "Soirée à deux", sub: fmt.dateLong(S.parseISO(x.day)), open: () => openDateNight(x) })),
     ]],
     ["cuisine", [
-      ...(D.meals || []).filter((m) => hit(m.title)).map((m) => ({ icon: "plate", title: m.title, sub: m.day ? fmt.dateLong(S.parseISO(m.day)) : "Pas encore planifié", open: () => openMealSheet(m) })),
+      ...(D.meals || []).filter((m) => hit(m.title)).map((m) => ({ icon: "plate", title: m.title, sub: m.day ? `${fmt.dateLong(S.parseISO(m.day))}${m.slot === "midi" ? ", midi" : ""}${m.special_label ? `, ${m.special_label}` : ""}` : "Pas encore planifié", open: () => openMealSheet(m) })),
+      ...(D.savedRecipes || []).filter((r) => hit(r.title, ...(r.ingredients || []).map((i) => i.name))).map((r) => ({ icon: "heart", title: r.title, sub: "Mes recettes", open: () => openRecipe(r.id) })),
       ...(D.shopping || []).filter((x) => hit(x.name)).map((x) => ({ icon: "basket", title: x.name, sub: x.checked ? "Courses, déjà pris" : "Courses, à acheter", open: go("courses") })),
       ...(D.pantry || []).filter((x) => hit(x.name)).map((x) => ({ icon: "fridge", title: x.name, sub: "Frigo et placards", open: go("frigo") })),
     ]],
