@@ -54,7 +54,7 @@ function upcoming(dow) {
 
 export function openDateNight(night, defaultDay) {
   const isNew = !night;
-  const n = night ? { ...night } : { day: defaultDay || S.iso(upcoming(5)), time: "20:00", helper_id: S.helpers()[0]?.id || null, note: "" };
+  const n = night ? { ...night } : { day: defaultDay || S.iso(upcoming(5)), time: "20:00", helper_id: null, note: "" };
   const fri = S.iso(upcoming(5)), sat = S.iso(upcoming(6));
   let alsoPickup = false;
   const s = openSheet({ className: "u-couple", title: isNew ? "Soirée à deux" : "Notre soirée" });

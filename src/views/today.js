@@ -89,17 +89,30 @@ function headHtml(u) { return html`<h2 class="grp-h"><span class="grp-ic emo-t">
 function groupHtml(u, rows, extra = []) {
   return html`<section class="grp ${u}">${headHtml(u)}${extra}${rows ? html`<div class="card grp-card">${rows.map((r) => html`<button type="button" class="li grp-row pressable" ${r.attr}>${ico(r.icon)}<span class="grow"><b>${r.title}</b><small>${r.sub}</small></span>${ic("right", "sm chev")}</button>`)}</div>` : ""}</section>`;
 }
+// Soirées à deux des 7 prochains jours (n'importe quel jour), de la plus proche à la plus lointaine.
+function nightsSoon(now) {
+  const t = S.iso(now), end = S.iso(S.addDays(now, 7));
+  return (S.D().dateNights || []).filter((n) => n.day >= t && n.day <= end).sort((x, y) => x.day.localeCompare(y.day));
+}
+function nightWhen(day, now) {
+  if (day === S.iso(now)) return "ce soir";
+  if (day === S.iso(S.addDays(now, 1))) return "demain";
+  return fmt.jour(S.parseISO(day));
+}
+const nightTitle = (n, now) => `Soirée ${nightWhen(n.day, now)}${n.time ? " à " + fmt.heure(n.time) : ""}`;
 function coupleGroup(now, extra) {
   const D = S.D();
   const sat = S.addDays(now, (6 - now.getDay() + 7) % 7), sun = S.addDays(sat, 1);
-  const night = (D.dateNights || []).find((n) => n.day === S.iso(sat) || n.day === S.iso(sun));
+  const first = nightsSoon(now)[0];
+  // Une soirée sans garde devient une carte d'action (voir buildTasks) : jamais la carte et la ligne en même temps.
+  const night = first && first.helper_id ? first : null;
+  const h = night && S.helperById(night.helper_id);
   const wishes = (D.wishes || []).filter((w) => !w.done_on);
-  return { sat, night, html: groupHtml("couple", [
-    night
-      ? { attr: `data-night="${night.id}"`, icon: "heart", title: `Soirée à deux ${fmt.jour(S.parseISO(night.day))}`, sub: `${night.time ? "à " + fmt.heure(night.time) : "à caler"}${night.note ? ", " + night.note : ""}` }
-      : { attr: "data-newnight", icon: "heart", title: "Week-end sans programme", sub: `${fmt.jourC(sat)} ${sat.getDate()} et ${fmt.jourC(sun)} ${sun.getDate()}, prévoir une soirée` },
-    { attr: "data-wishes", icon: "sparkle", title: "Nos envies", sub: wishes.length ? `${wishes.length} à tester${wishes[0] ? ", dont « " + wishes[0].title + " »" : ""}` : "Sorties, restos, films à tester ensemble" },
-  ], extra) };
+  const rows = [];
+  if (night) rows.push({ attr: `data-night=${night.id} data-nday=${night.day}`, icon: "heart", title: nightTitle(night, now), sub: [night.note, night.time ? "" : "Heure à caler.", h ? `${h.name} garde ${S.kidName()}.` : ""].filter(Boolean).join(" ") });
+  else if (!first) rows.push({ attr: "data-newnight", icon: "heart", title: "Week-end sans programme", sub: `${fmt.jourC(sat)} ${sat.getDate()} et ${fmt.jourC(sun)} ${sun.getDate()}, prévoir une soirée` });
+  rows.push({ attr: "data-wishes", icon: "sparkle", title: "Nos envies", sub: wishes.length ? `${wishes.length} à tester${wishes[0] ? ", dont « " + wishes[0].title + " »" : ""}` : "Sorties, restos, films à tester ensemble" });
+  return { sat, night, html: groupHtml("couple", rows, extra) };
 }
 function tonightHtml(todayIso, now) {
   const meal = K.mealsOn(todayIso).find((m) => K.slotOfMeal(m) === "soir");
@@ -182,7 +195,7 @@ export function renderToday() {
   view.querySelector("[data-search]").onclick = openSearch;
   view.querySelector("[data-kid]")?.addEventListener("click", () => kidView(focusIso));
   view.querySelectorAll(".today-line").forEach((b) => b.onclick = () => openSlot(b.dataset.day, b.dataset.kind));
-  view.querySelectorAll("[data-night]").forEach((b) => b.onclick = () => openDateNight((S.D().dateNights || []).find((n) => n.id === b.dataset.night)));
+  view.querySelectorAll("[data-night]").forEach((b) => b.onclick = () => openDateNight((S.D().dateNights || []).find((n) => n.id === b.dataset.night) || (S.D().dateNights || []).find((n) => n.day === b.dataset.nday)));
   view.querySelector("[data-newnight]")?.addEventListener("click", () => openDateNight(null, S.iso(couple.sat)));
   view.querySelector("[data-wishes]")?.addEventListener("click", () => openWishes());
   view.querySelectorAll("[data-special]").forEach((b) => b.onclick = () => { goToWeek(b.dataset.special); localStorage.setItem("tandem-cuisine", "repas"); location.hash = "#/cuisine"; });
@@ -269,19 +282,11 @@ function buildTasks(now) {
     const late = e.due_date < S.iso(now);
     out.push(task({ icon: k.icon, title: e.title, text: `${k.label}, ${late ? "en retard depuis " : ""}${e.due_date === S.iso(now) ? "aujourd'hui" : e.due_date === S.iso(S.addDays(now, 1)) ? "demain" : `${fmt.dateLong(d)}, ${inDays(d)}`}${e.amount_cents ? `, ${fmt.euros(e.amount_cents)}` : ""}${e.owner_id ? `, pour ${S.nameOf(e.owner_id, { self: "toi" })}` : ""}.`, actions: [{ label: "Fait", run: async () => { const { markDone } = await import("./carnet.js"); markDone(e, true); } }, { label: "Ouvrir", run: () => openEntry(e) }] }));
   }
-  // 6. Soirées à deux dans les 7 jours.
-  for (const n of D.dateNights.filter((x) => x.day >= S.iso(now) && soon(x.day, 7))) {
-    const h = n.helper_id && S.helperById(n.helper_id);
-    out.push(task({ icon: "heart", title: `Soirée à deux ${fmt.dateLong(S.parseISO(n.day))}${n.time ? " à " + fmt.heure(n.time) : ""}`, text: h ? `${S.kidName()} avec ${h.name}.` : `Qui garde ${S.kidName()} ? À décider.`, actions: [{ label: "Ouvrir", run: () => openDateNight(n) }] }));
-  }
-  // 6b. Aucune soirée à deux d'ici 14 jours : deux dates proposées.
-  if (!D.dateNights.some((x) => x.day >= S.iso(now) && x.day <= S.iso(S.addDays(now, 14)))) {
-    const cands = [];
-    for (let i = 1; i <= 14 && cands.length < 2; i++) {
-      const d = S.addDays(now, i);
-      if (d.getDay() === 5 || d.getDay() === 6) cands.push(d);
-    }
-    if (cands.length) out.push(task({ icon: "heart", key: "datenight-suggest", title: "Pas de soirée à deux dans les 2 semaines", text: `${cands.map((d) => fmt.dateLong(d)).join(" ou ")} : à vous de choisir.`, actions: cands.map((d) => ({ label: fmt.jourCap(d), run: () => openDateNight(null, S.iso(d)) })) }));
+  // 6. Soirée à deux des 7 jours sans garde décidée : seule carte d'action. Quand tout est réglé, la ligne du groupe « À deux » suffit.
+  for (const n of nightsSoon(now).filter((x) => !x.helper_id)) {
+    const k = Math.round((S.parseISO(n.day) - new Date(S.iso(now) + "T12:00")) / 864e5);
+    const when = k <= 0 ? "Aujourd'hui" : k === 1 ? "Demain" : `Dans ${k} jours`;
+    out.push(task({ icon: "heart", title: nightTitle(n, now), text: n.time ? `${when}, il reste à trouver qui garde ${S.kidName()}.` : `Heure à caler et garde de ${S.kidName()} à trouver.`, actions: [{ label: n.time ? `Choisir qui garde ${S.kidName()}` : "Compléter la soirée", run: () => openDateNight(n) }] }));
   }
   // 7. Box HelloFresh.
   if (boxCardVisible(now)) out.push(task({ icon: "box", title: "La box du mois est arrivée ?", text: "Ajoute les 2 plats, en deux mots.", actions: [{ label: "Ajouter", run: () => openBoxSheet() }] }));

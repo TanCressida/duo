@@ -5,7 +5,7 @@ import { el, html, openSheet, toast } from "../ui.js";
 
 export function openHelperSheet(onAdded) {
   const body = el(html`<form novalidate>
-    <div class="field"><label for="hn">Nom</label><input class="input" id="hn" maxlength="14" autocomplete="off" placeholder="La voisine" enterkeyhint="next" required></div>
+    <div class="field"><label for="hn">Nom</label><input class="input" id="hn" maxlength="20" autocomplete="off" placeholder="La voisine" enterkeyhint="next" required></div>
     <div class="field" style="margin-top:14px"><label for="hr">Lien (facultatif)</label><input class="input" id="hr" maxlength="30" autocomplete="off" placeholder="Voisine du dessous" enterkeyhint="done"></div>
     <p class="t-note c2" style="margin:10px 4px 0">Un nom court s'affiche mieux dans la grille. Les tiers n'ont pas de compte et ne voient rien.</p>
     <button class="btn primary block" type="submit" style="margin-top:18px">Ajouter</button>
