@@ -29,10 +29,38 @@ export const artEvening = () => wrap(`
   <circle cx="60" cy="30" r="2" fill="var(--accent)"/><circle cx="206" cy="86" r="2.6" fill="var(--accent)"/><circle cx="44" cy="84" r="1.6" fill="var(--accent)"/>
   <path d="M0 104h240v16H0z" fill="var(--surface)" opacity=".8"/>`, "Un couple sous la lune");
 
-export const artNotes = () => wrap(`
-  <rect width="240" height="120" rx="22" fill="var(--inset)"/>
-  <g transform="rotate(-6 90 62)"><rect x="62" y="22" width="76" height="82" rx="10" fill="var(--surface)" stroke="var(--text)" stroke-opacity=".7" stroke-width="2"/><path d="M76 46h48M76 60h48M76 74h30" stroke="var(--text)" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/></g>
-  <g transform="rotate(7 152 60)"><rect x="124" y="30" width="66" height="70" rx="10" fill="var(--accent)" opacity=".85"/><path d="M138 54l8 8 16-18" stroke="var(--surface)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`, "Un carnet et une coche");
+// Carnet vide : même robot et mêmes mouvements que la scène de chargement des recettes (aiLoading.js), aux couleurs de l'univers Carnet.
+// Le robot veille sur un carnet ouvert, un crayon s'agite, des mots, de l'argent et des coches tombent dans les pages.
+const CA = "var(--u-carnet, var(--accent))";
+export const artNotes = () => `<svg class="ai-scene art-notes" viewBox="0 0 260 176" role="img" aria-label="Un petit robot qui note des mots, de l'argent et des rendez-vous dans un carnet">
+  <ellipse cx="130" cy="150" rx="104" ry="16" style="fill:color-mix(in oklab, ${CA} 16%, transparent)"/>
+  <g class="ai-falls">
+    <g class="ai-f f1"><rect x="-8" y="-6" width="16" height="12" rx="2.4" fill="#fff" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5"/><path d="M-8-6 0 1 8-6" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round"/></g>
+    <g class="ai-f f2"><circle r="6.5" style="fill:${CA}"/><circle r="3.4" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/></g>
+    <g class="ai-f f3"><rect x="-6" y="-8" width="12" height="16" rx="2.4" fill="#fff" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5"/><path d="M-3-3h6M-3 1h6M-3 5h3" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></g>
+    <g class="ai-f f4"><rect x="-7" y="-7" width="14" height="14" rx="4" style="fill:color-mix(in oklab, ${CA} 70%, #fff)"/><path d="M-3.4 0l2.4 2.6L3.6-2.4" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </g>
+  <g class="ai-bot">
+    <path d="M130 62v-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="94" y="62" width="72" height="54" rx="20" fill="var(--surface)" stroke="currentColor" stroke-width="2.6"/>
+    <rect x="104" y="73" width="52" height="30" rx="12" style="fill:color-mix(in oklab, ${CA} 14%, var(--surface))"/>
+    <g class="ai-eyes" fill="currentColor"><ellipse cx="119" cy="87" rx="4" ry="5"/><ellipse cx="141" cy="87" rx="4" ry="5"/></g>
+    <path d="M122 97c5 4 11 4 16 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    <g class="ai-toque"><path d="M96 63c-2-15 13-25 34-25s36 10 34 25z" style="fill:${CA}" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="130" cy="37" r="3.6" fill="var(--surface)" stroke="currentColor" stroke-width="2.2"/><path d="M106 56h48" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/></g>
+    <g class="ai-spark"><path d="M172 70l1.6 3.4 3.4 1.6-3.4 1.6L172 80l-1.6-3.4-3.4-1.6 3.4-1.6z" style="fill:${CA}"/></g>
+  </g>
+  <g class="ai-pot">
+    <g class="ai-spoon"><path d="M172 112 153 135" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M172 112 153 135" style="stroke:${CA}" stroke-width="3.4" stroke-linecap="round"/><path d="M151 138l-5 7 8-3z" fill="currentColor"/></g>
+    <path d="M76 138v26q27-9 54 2 27-11 54-2v-26z" style="fill:${CA}" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M82 132q24-5 48 4v26q-24-9-48-4z" fill="var(--surface)" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M178 132q-24-5-48 4v26q24-9 48-4z" fill="var(--surface)" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M91 143q15-3 31 2M91 151q15-3 31 2" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>
+    <path d="M140 146l4.5 4.5 9-10" fill="none" style="stroke:${CA}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M141 156q13-3 25 0" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g class="ai-think"><circle class="t1" cx="176" cy="66" r="2.6"/><circle class="t2" cx="186" cy="56" r="3.8"/>
+    <rect x="190" y="26" width="50" height="26" rx="13" fill="var(--surface)" stroke="currentColor" stroke-width="2.2"/><path d="M206 39l5.2 5.2 11-11" fill="none" style="stroke:${CA}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>`;
 
 export const artWishes = () => wrap(`
   <defs><linearGradient id="aw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".25"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".05"/></linearGradient></defs>

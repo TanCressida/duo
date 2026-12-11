@@ -210,14 +210,32 @@ function demoBackend() {
     async recipes(wish) {
       await wait(1400);
       if (/météo|capitale|bitcoin|politique|code|impôt|foot/i.test(wish || "")) return { off_topic: true, message: "Moi, je suis fait pour le frigo et les casseroles, pas pour ça. Demande-moi plutôt ce qu'on fait des courgettes." };
+      // Chaque ingrédient est chiffré pour 3 personnes et chaque étape cite ses quantités, comme le demande le prompt serveur.
+      const mk = (r) => {
+        const st = (n) => /^(sel|poivre|huile|eau)\b/i.test(n);
+        const lab = (i) => `${i.qty} ${i.name}`;
+        return { ...r, uses: r.ingredients.filter((i) => i.in_stock && !st(i.name)).map(lab), missing: r.ingredients.filter((i) => !i.in_stock && !st(i.name)).map(lab) };
+      };
       const POOL = [
-        { title: "Gratin de pâtes aux courgettes", emoji: "🧀", image_query: "gratin de pâtes aux courgettes", servings: 3, tags: "pâtes gratin courgette", minutes: 30, uses: ["Pâtes", "Courgettes", "Lait demi-écrémé", "Fromage râpé"], missing: [], steps: ["Cuire les pâtes 8 minutes.", "Faire revenir les courgettes en rondelles 6 minutes.", "Mélanger avec le lait et le fromage, gratiner 10 minutes."], tip: "Les courgettes sont à finir cette semaine." },
+        mk({ title: "Gratin de pâtes aux courgettes", emoji: "🧀", image_query: "gratin de pâtes aux courgettes", servings: 3, tags: "pâtes gratin courgette", minutes: 30,
+          ingredients: [{ name: "Pâtes", qty: "300 g", in_stock: true }, { name: "Courgettes", qty: "2", in_stock: true }, { name: "Lait demi-écrémé", qty: "20 cl", in_stock: true }, { name: "Fromage râpé", qty: "80 g", in_stock: true }, { name: "Sel", qty: "1 pincée", in_stock: true }],
+          steps: ["Cuire 300 g de pâtes 8 minutes dans 2 litres d'eau salée.", "Faire revenir 2 courgettes en rondelles 6 minutes avec 1 cuillère à soupe d'huile.", "Mélanger pâtes et courgettes avec 20 cl de lait, couvrir de 80 g de fromage râpé et gratiner 10 minutes à 200 °C."], tip: "Les courgettes sont à finir cette semaine." }),
         // Sans emoji, sans requête d'image ni portions : le client doit s'en sortir seul.
-        { title: "Poulet à la tomate et riz", tags: "poulet riz viande", minutes: 35, uses: ["Poulet (blancs)", "Tomates concassées", "Riz"], missing: ["Oignon"], steps: ["Dorer le poulet en dés.", "Ajouter les tomates et laisser mijoter 15 minutes.", "Servir avec le riz."], tip: "" },
-        { title: "Omelette garnie", emoji: "🍳", image_query: "omelette au fromage et petits pois", servings: 3, tags: "léger rapide oeuf omelette", minutes: 15, uses: ["Œufs", "Fromage râpé", "Petits pois"], missing: [], steps: ["Battre 6 œufs.", "Cuire à feu moyen avec les petits pois.", "Parsemer de fromage et plier."], tip: "" },
-        { title: "Salade tiède de pâtes et petits pois", emoji: "🥗", image_query: "salade de pâtes petits pois", servings: 3, tags: "léger coloré frais pâtes salade", minutes: 20, uses: ["Pâtes", "Petits pois", "Tomates concassées"], missing: ["Citron", "Basilic"], steps: ["Cuire les pâtes 8 minutes, ajouter les petits pois pour les 3 dernières minutes.", "Égoutter et laisser tiédir.", "Mélanger avec les tomates, un jus de citron et du basilic."], tip: "Se garde 2 jours au frais." },
-        { title: "Riz sauté au porc et au miso", emoji: "🍚", image_query: "riz sauté porc miso", servings: 3, tags: "riz porc viande rapide", minutes: 35, uses: ["Porc haché", "Riz", "Sauce soja"], missing: ["Œuf", "3 cuillères à soupe de miso"], steps: ["Cuire le riz et le laisser refroidir.", "Faire revenir le porc 6 minutes.", "Ajouter le riz, le miso dilué et l'œuf, saisir 5 minutes."], tip: "Un riz de la veille donne un meilleur résultat." },
-        { title: "Soupe de courgettes au fromage", emoji: "🍲", image_query: "velouté de courgettes", servings: 3, tags: "léger soupe courgette chaud", minutes: 25, uses: ["Courgettes", "Pommes de terre", "Fromage râpé"], missing: [], steps: ["Couper les courgettes et les pommes de terre en cubes.", "Cuire 15 minutes dans l'eau salée.", "Mixer avec une poignée de fromage."], tip: "" },
+        mk({ title: "Poulet à la tomate et riz", tags: "poulet riz viande", minutes: 35,
+          ingredients: [{ name: "Poulet (blancs)", qty: "400 g", in_stock: true }, { name: "Tomates concassées", qty: "400 g", in_stock: true }, { name: "Riz", qty: "250 g", in_stock: true }, { name: "Oignon", qty: "1", in_stock: false }],
+          steps: ["Dorer 400 g de poulet en dés avec 1 oignon émincé, 8 minutes.", "Ajouter 400 g de tomates concassées et laisser mijoter 15 minutes.", "Servir avec 250 g de riz cuit 12 minutes dans 50 cl d'eau salée."], tip: "" }),
+        mk({ title: "Omelette garnie", emoji: "🍳", image_query: "omelette au fromage et petits pois", servings: 3, tags: "léger rapide oeuf omelette", minutes: 15,
+          ingredients: [{ name: "Œufs", qty: "6", in_stock: true }, { name: "Fromage râpé", qty: "60 g", in_stock: true }, { name: "Petits pois", qty: "150 g", in_stock: true }, { name: "Poivre", qty: "1 pincée", in_stock: true }],
+          steps: ["Battre 6 œufs avec 1 pincée de poivre.", "Cuire à feu moyen avec 150 g de petits pois, 5 minutes.", "Parsemer de 60 g de fromage râpé et plier."], tip: "" }),
+        mk({ title: "Salade tiède de pâtes et petits pois", emoji: "🥗", image_query: "salade de pâtes petits pois", servings: 3, tags: "léger coloré frais pâtes salade", minutes: 20,
+          ingredients: [{ name: "Pâtes", qty: "250 g", in_stock: true }, { name: "Petits pois", qty: "150 g", in_stock: true }, { name: "Tomates concassées", qty: "200 g", in_stock: true }, { name: "Citron", qty: "1", in_stock: false }, { name: "Basilic", qty: "1 poignée", in_stock: false }],
+          steps: ["Cuire 250 g de pâtes 8 minutes, en ajoutant 150 g de petits pois pour les 3 dernières minutes.", "Égoutter et laisser tiédir.", "Mélanger avec 200 g de tomates concassées, le jus de 1 citron et 1 poignée de basilic."], tip: "Se garde 2 jours au frais." }),
+        mk({ title: "Riz sauté au porc et au miso", emoji: "🍚", image_query: "riz sauté porc miso", servings: 3, tags: "riz porc viande rapide", minutes: 35,
+          ingredients: [{ name: "Porc haché", qty: "300 g", in_stock: true }, { name: "Riz", qty: "250 g", in_stock: true }, { name: "Sauce soja", qty: "2 cuillères à soupe", in_stock: true }, { name: "Œufs", qty: "2", in_stock: false }, { name: "Miso", qty: "3 cuillères à soupe", in_stock: false }],
+          steps: ["Cuire 250 g de riz 12 minutes et le laisser refroidir.", "Faire revenir 300 g de porc haché 6 minutes.", "Ajouter le riz, 3 cuillères à soupe de miso diluées dans 2 cuillères à soupe de sauce soja et 2 œufs battus, saisir 5 minutes."], tip: "Un riz de la veille donne un meilleur résultat." }),
+        mk({ title: "Soupe de courgettes au fromage", emoji: "🍲", image_query: "velouté de courgettes", servings: 3, tags: "léger soupe courgette chaud", minutes: 25,
+          ingredients: [{ name: "Courgettes", qty: "3", in_stock: true }, { name: "Pommes de terre", qty: "2", in_stock: true }, { name: "Fromage râpé", qty: "40 g", in_stock: true }, { name: "Eau", qty: "75 cl", in_stock: true }, { name: "Sel", qty: "1 pincée", in_stock: true }],
+          steps: ["Couper 3 courgettes et 2 pommes de terre en cubes.", "Cuire 15 minutes dans 75 cl d'eau salée avec 1 pincée de sel.", "Mixer avec 40 g de fromage râpé."], tip: "" }),
       ];
       const w = (wish || "").toLowerCase();
       const hit = POOL.filter((r) => w && w.split(/\s+/).some((k) => k.length > 2 && r.tags.includes(k.replace(/s$/, ""))));

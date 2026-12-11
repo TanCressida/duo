@@ -195,15 +195,17 @@ Deno.serve(async (req) => {
 
     const system = OFF + "Tu es un cuisinier de famille pragmatique. Tu proposes des recettes réalisables avec le stock indiqué. " +
       "Règles : au plus 4 recettes, classées de la plus complète à celle qui demande le plus d'achats. Priorité aux produits à consommer vite. " +
-      "Tu peux supposer présents : sel, poivre, huile, eau. Tout autre ingrédient absent du stock va dans « missing ». " +
+      "Tu peux supposer présents : sel, poivre, huile, eau. Tout autre ingrédient absent du stock est marqué in_stock false. " +
       "Repas pour 2 adultes et 1 enfant de 7 ans (servings vaut 3), 40 minutes maximum, au plus 5 étapes courtes et concrètes, en français. " +
+      "Liste dans « ingredients » chaque ingrédient utilisé, avec sa quantité chiffrée pour 3 personnes (ex. « 300 g », « 2 », « 20 cl », « 1 cuillère à soupe », « 1 pincée ») : jamais de quantité vide, y compris pour le sel, le poivre, l'huile et l'eau. in_stock vaut true si l'ingrédient figure dans le stock ou s'il s'agit de sel, poivre, huile ou eau, false sinon. Ne dépasse jamais la quantité indiquée dans le stock. " +
+      "Chaque étape cite les ingrédients qu'elle utilise avec leur quantité exacte, la même que dans « ingredients » (ex. « Cuire 300 g de pâtes 8 minutes dans 2 litres d'eau salée. »), ainsi que le feu ou la durée quand c'est utile. Une étape qui ne mentionne aucune quantité alors qu'elle utilise un ingrédient est une erreur. " +
       "Aucun emoji dans les textes ; seul le champ emoji contient un unique emoji qui représente le plat. " +
       "Le champ image_query est une requête de recherche d'image courte en français qui décrit le plat fini (ex. « gratin de pâtes aux courgettes »). " +
       "Ne jamais inventer un ingrédient en stock. Réponds uniquement par un objet JSON valide, sans texte autour, de la forme : " +
-      '{"recipes":[{"title":"","emoji":"","image_query":"","servings":3,"minutes":0,"uses":[""],"missing":[""],"steps":[""],"tip":""}]}';
+      '{"recipes":[{"title":"","emoji":"","image_query":"","servings":3,"minutes":0,"ingredients":[{"name":"","qty":"","in_stock":true}],"steps":[""],"tip":""}]}';
     const user = `Stock actuel :\n${stock}\n${wish ? `\nEnvie du moment : ${wish}\n` : ""}\nPropose jusqu'à 4 recettes.`;
 
-    const res = await claude(apiKey, "recipes", system, user, 2800);
+    const res = await claude(apiKey, "recipes", system, user, 3600);
     if (res.err) return json({ error: res.err }, 502);
     const m = res.text!.match(/\{[\s\S]*\}/);
     let parsed: { recipes?: unknown[]; off_topic?: unknown; message?: unknown } = {};
@@ -212,10 +214,18 @@ Deno.serve(async (req) => {
     const recipes = (Array.isArray(parsed.recipes) ? parsed.recipes : []).slice(0, 5).map((x) => {
       const o = x as Record<string, unknown>;
       const sv = Math.round(Number(o.servings));
+      const ingredients = (Array.isArray(o.ingredients) ? o.ingredients : []).slice(0, 16).map((y) => {
+        const z = y as Record<string, unknown>;
+        return { name: str(z.name, 60), qty: str(z.qty, 30), in_stock: z.in_stock !== false };
+      }).filter((y) => y.name);
+      const label = (y: { name: string; qty: string }) => (y.qty ? `${y.qty} ${y.name}` : y.name);
+      // uses / missing restent fournis (avec la quantité) pour les écrans qui ne lisent que des libellés.
+      const uses = ingredients.filter((y) => y.in_stock && !/^(sel|poivre|huile|eau)\b/i.test(y.name)).map(label);
+      const missing = ingredients.filter((y) => !y.in_stock && !/^(sel|poivre|huile|eau)\b/i.test(y.name)).map(label);
       return {
         title: str(o.title, 90), minutes: Math.max(5, Math.min(90, Number(o.minutes) || 30)),
         emoji: oneEmoji(o.emoji), image_query: str(o.image_query, 80), servings: sv >= 1 && sv <= 12 ? sv : null,
-        uses: list(o.uses, 12, 50), missing: list(o.missing, 10, 50), steps: list(o.steps, 8, 220), tip: str(o.tip, 160),
+        ingredients, uses, missing, steps: list(o.steps, 8, 280), tip: str(o.tip, 160),
       };
     }).filter((x) => x.title && x.steps.length);
     if (!recipes.length) return json({ error: "format" }, 502);

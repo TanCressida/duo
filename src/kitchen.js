@@ -79,7 +79,10 @@ export function stockStatus(ingredients) {
 /* ---------- Courses ---------- */
 export async function addToShopping(names) {
   const have = new Set((S.D().shopping || []).filter((x) => !x.checked && !x.archived_at).map((x) => norm(x.name)));
-  const rows = [...new Set(names.map((n) => String(n).trim()).filter(Boolean))].filter((n) => !have.has(norm(n))).map((n) => withCategory({ name: cap(n).slice(0, 80), qty: null }));
+  // Accepte des libellés (« 300 g Pâtes ») ou des ingrédients {name, qty} : la quantité va dans son champ.
+  const parsed = names.map((n) => (n && typeof n === "object" ? { name: String(n.name || "").trim(), qty: n.qty ? String(n.qty).slice(0, 30) : null } : (() => { const { qty, name } = splitQty(String(n).trim()); return { name: String(name || "").trim(), qty: qty || null }; })())).filter((x) => x.name);
+  const seen = new Set();
+  const rows = parsed.filter((x) => { const k = norm(x.name); if (have.has(k) || seen.has(k)) return false; seen.add(k); return true; }).map((x) => withCategory({ name: cap(x.name).slice(0, 80), qty: x.qty }));
   if (!rows.length) return [];
   const out = await S.write(() => api.insert("shopping", rows), (D) => D.shopping.unshift(...rows.map((r, i) => ({ id: "tmp" + i + Date.now(), checked: false, added_by: S.meId(), created_at: new Date().toISOString(), ...r }))));
   scheduleAI();

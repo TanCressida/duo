@@ -157,7 +157,7 @@ function ensureFab() {
   initAiEntry({
     cuisine: {
       tease: AI_COPY.cuisine.tease, aria: AI_COPY.cuisine.aria,
-      visible: (seg) => seg === "courses" || seg === "repas",
+      visible: (seg) => seg !== "recettes",
       soft: () => pantry().length < 3,
       onTap: () => {
         if (pantry().length >= 3) return openRecipes();

@@ -248,7 +248,10 @@ const ERRORS = {
   limit: "Limite de 20 demandes par jour atteinte. Reviens demain.",
 };
 const addMissing = (list) => K.addToShopping(list);
-const asIngredients = (r) => [...(r.uses || []), ...(r.missing || [])].map((n) => ({ name: String(n) }));
+// L'IA renvoie des ingrédients chiffrés ; les anciennes propositions n'avaient que des libellés.
+const asIngredients = (r) => (r.ingredients || []).length ? K.normIngredients(r.ingredients) : K.normIngredients([...(r.uses || []), ...(r.missing || [])]);
+const STAPLE = /^(sel|poivre|huile|eau)\b/i;
+const toBuy = (r) => (r.ingredients || []).length ? r.ingredients.filter((i) => i.in_stock === false && !STAPLE.test(i.name || "")) : (r.missing || []);
 export function openRecipes() {
   const body = el(html`<div>
     <p class="sr" role="status" aria-live="polite" data-live></p>
@@ -318,7 +321,7 @@ export function openRecipes() {
           ${missing.length ? html`<button class="btn secondary small" data-shop aria-label="Ajouter les ingrédients manquants aux courses">${ic("basket", "sm")} Courses</button>` : ""}<button class="btn secondary small" data-keep aria-pressed="false">${ic("heart", "sm")} <span>Garder</span></button><button class="btn primary small" data-cook>Ce soir</button>
         </div>
       </article>`);
-      card.querySelector("[data-shop]")?.addEventListener("click", async (ev) => { ev.currentTarget.disabled = true; await addMissing(missing); toast("Ajouté aux courses"); });
+      card.querySelector("[data-shop]")?.addEventListener("click", async (ev) => { ev.currentTarget.disabled = true; await addMissing(toBuy(r)); toast("Ajouté aux courses"); });
       card.querySelector("[data-cook]").onclick = async (ev) => {
         ev.currentTarget.disabled = true;
         const meal = await K.insertMeal({ title: r.title, source: "maison", day: S.iso(new Date()), slot: "soir", cook_id: null, together: false, ingredients: asIngredients(r), recipe_id: saved?.id || null });
@@ -357,7 +360,6 @@ export function renderFrigo() {
     <div class="scan-row">${raw(photoBtn(`${ic("camera", "sm").s} Scanner des produits ou une date`, "btn ghost block scan-btn"))}</div>
     <div class="zone-pick" role="group" aria-label="Ajouter dans"><span class="zp-l" aria-hidden="true">Ajouter dans :</span>${ZONES.map((z) => html`<button type="button" class="chip" data-z="${z.id}" aria-pressed="${z.id === addZone}">${z.label}</button>`)}</div>
     <div class="suggest" data-sug></div>
-    ${all.length >= 3 ? html`<button class="btn secondary block ai-btn" data-ai>${ic("sparkle", "sm")} Idées de recettes avec mon stock</button>` : ""}
     ${all.length ? "" : html`<section class="card" style="text-align:center;margin-top:16px;padding:20px"><div class="art-wrap">${raw(artFridge())}</div><p class="t-head" style="margin:12px 0 4px">Le stock est vide</p><p class="c2 t-sub" style="margin:0">Note ce qu'il y a dans le frigo et le placard : l'assistant s'en sert pour proposer des recettes.</p></section>`}
     <div data-zones></div>
   </div>`);
@@ -390,7 +392,6 @@ export function renderFrigo() {
   const scanIn = block.querySelector(".scan-row [data-scan]");
   scanIn.multiple = true;
   scanIn.onchange = (ev) => { const fs = [...ev.target.files].slice(0, 6); ev.target.value = ""; if (fs.length) openScan(fs, addZone, () => { drawZones(); drawSug(); }); };
-  block.querySelector("[data-ai]")?.addEventListener("click", () => openRecipes());
   block.querySelector("[data-tidy]")?.addEventListener("click", () => openTidy());
   return block;
 }
