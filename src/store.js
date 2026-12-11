@@ -28,9 +28,10 @@ function saveCache() {
   try { localStorage.setItem(cacheKey(), JSON.stringify(state.data)); } catch { /* quota */ }
 }
 
-let syncTimer = null, unsub = null, inflight = null;
+let syncTimer = null, unsub = null, inflight = null, again = false;
+// Une synchro demandée pendant qu'une autre tourne ne doit pas se contenter de la rejoindre : celle-ci a pu lire avant la dernière écriture, on relance donc une fois derrière.
 export async function sync() {
-  if (inflight) return inflight;
+  if (inflight) { again = true; return inflight; }
   state.syncing = true;
   const slow = setTimeout(() => emit("syncing"), 400);
   inflight = (async () => {
@@ -46,6 +47,7 @@ export async function sync() {
       state.syncing = false;
       inflight = null;
       emit("synced");
+      if (again) { again = false; setTimeout(sync, 0); }
     }
   })();
   return inflight;

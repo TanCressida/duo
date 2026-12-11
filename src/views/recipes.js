@@ -8,31 +8,34 @@ import { aiLoading } from "./aiLoading.js";
 import * as K from "../kitchen.js";
 import { cookChoice } from "./cook.js";
 
-const SRC = { ia: "Idée IA", hellofresh: "HelloFresh", manuel: "Maison" };
-const FILTERS = [["all", "Tout"], ["fav", "Favoris"], ["hellofresh", "HelloFresh"], ["quick", "Rapide"], ["ia", "IA"], ["manuel", "Maison"]];
+const FILTERS = [["all", "Tout"], ["fav", "Favoris"], ["quick", "Rapide"], ["doable", "Tout au frigo"], ["new", "À tester"]];
 const SORTS = [["recent", "Récentes"], ["rated", "Mieux notées"], ["cooked", "Plus cuisinées"]];
 let filter = "all", sort = "recent", query = "";
 
 /* ---------- Petits composants ---------- */
 export function heartsStatic(n) {
-  const v = Math.max(0, Math.min(5, Number(n) || 0));
-  return html`<span class="hearts" role="img" aria-label="${v ? `Note : ${v} sur 5` : "Pas encore notée"}">${[1, 2, 3, 4, 5].map((i) => html`<i class="${i <= v ? "on" : ""}" aria-hidden="true">${ic("star", "xs")}</i>`)}</span>`;
+  const M = K.RATING_MAX, v = Math.max(0, Math.min(M, Number(n) || 0));
+  return html`<span class="hearts" role="img" aria-label="${v ? `Note : ${v} sur ${M}, ${K.RATING_LABELS[v]}` : "Pas encore notée"}">${Array.from({ length: M }, (_, i) => i + 1).map((i) => html`<i class="${i <= v ? "on" : ""}" aria-hidden="true">${ic("star", "xs")}</i>`)}</span>`;
 }
-// Note en étoiles (le cœur est réservé au favori) : groupe de boutons radio, un nouveau tap sur la note actuelle la retire.
+// Note en 4 étoiles, sans point milieu : groupe de boutons radio, un nouveau tap sur la note actuelle la retire. Le libellé suit la note.
 export function ratingControl(value, onChange, label = "Note de la recette") {
-  const wrap = el(html`<div class="rating" role="radiogroup" aria-label="${label}">${[1, 2, 3, 4, 5].map((n) => html`<button type="button" class="heart" role="radio" data-n="${n}" aria-checked="false" aria-label="${n} étoile${n > 1 ? "s" : ""} sur 5">${ic("star")}</button>`)}</div>`);
-  let v = Number(value) || 0;
-  const paint = () => wrap.querySelectorAll(".heart").forEach((b) => {
-    const n = Number(b.dataset.n);
-    b.classList.toggle("on", n <= v);
-    b.setAttribute("aria-checked", String(n === v));
-    b.tabIndex = n === (v || 1) ? 0 : -1;
-  });
+  const M = K.RATING_MAX;
+  const wrap = el(html`<div class="rating-wrap"><div class="rating" role="radiogroup" aria-label="${label}">${Array.from({ length: M }, (_, i) => i + 1).map((n) => html`<button type="button" class="heart" role="radio" data-n="${n}" aria-checked="false" aria-label="${n} étoile${n > 1 ? "s" : ""} sur ${M}, ${K.RATING_LABELS[n]}">${ic("star")}</button>`)}</div><span class="rate-lab" aria-hidden="true"></span></div>`);
+  let v = Math.min(M, Number(value) || 0);
+  const paint = () => {
+    wrap.querySelectorAll(".heart").forEach((b) => {
+      const n = Number(b.dataset.n);
+      b.classList.toggle("on", n <= v);
+      b.setAttribute("aria-checked", String(n === v));
+      b.tabIndex = n === (v || 1) ? 0 : -1;
+    });
+    wrap.querySelector(".rate-lab").textContent = K.RATING_LABELS[v] || "";
+  };
   const set = (n) => { v = n === v ? 0 : n; paint(); onChange(v); };
   wrap.querySelectorAll(".heart").forEach((b) => {
     b.onclick = () => set(Number(b.dataset.n));
     b.onkeydown = (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); v = Math.min(5, v + 1); paint(); onChange(v); wrap.querySelector(`[data-n="${Math.max(1, v)}"]`).focus(); }
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); v = Math.min(M, v + 1); paint(); onChange(v); wrap.querySelector(`[data-n="${Math.max(1, v)}"]`).focus(); }
       if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); v = Math.max(0, v - 1); paint(); onChange(v); wrap.querySelector(`[data-n="${Math.max(1, v)}"]`).focus(); }
     };
   });
@@ -46,12 +49,15 @@ function stockChips(list, kind) {
     return html`<li class="tagc ${kind === "ok" ? "ok" : "warn"}"><span class="tagmark" aria-hidden="true">${ic(kind === "ok" ? "check" : "plus", "xs")}</span>${e ? html`<span class="tagemo" aria-hidden="true">${e}</span>` : ""}<span>${K.ingredientLabel(i)}</span></li>`;
   })}</ul>`;
 }
-const metaPills = (r) => html`<span class="r-meta">${r.minutes ? html`<span class="rpill">${ic("clock", "xs")} <span>${r.minutes} min</span></span>` : ""}${r.servings ? html`<span class="rpill"><span>${r.servings} portion${r.servings > 1 ? "s" : ""}</span></span>` : ""}<span class="rpill src-${r.source}"><span>${SRC[r.source] || "Maison"}</span></span></span>`;
+const metaPills = (r, { servings = false } = {}) => {
+  const ings = K.normIngredients(r.ingredients), st = ings.length ? K.stockStatus(ings) : null;
+  return html`<span class="r-meta">${r.minutes ? html`<span class="rpill">${ic("clock", "xs")} <span>${r.minutes} min</span></span>` : ""}${servings && r.servings ? html`<span class="rpill"><span>${r.servings} portion${r.servings > 1 ? "s" : ""}</span></span>` : ""}${st ? (st.buy.length ? html`<span class="rpill buy"><span>Il manque ${st.buy.length}</span></span>` : html`<span class="rpill ok">${ic("check", "xs")} <span>Tout au frigo</span></span>`) : ""}</span>`;
+};
 
 /* ---------- Écran « Recettes » ---------- */
 function sorted(list) {
   const a = list.slice();
-  if (sort === "rated") a.sort((x, y) => (y.rating || 0) - (x.rating || 0) || (y.times_cooked || 0) - (x.times_cooked || 0) || (y.created_at || "").localeCompare(x.created_at || ""));
+  if (sort === "rated") a.sort((x, y) => K.householdRating(y) - K.householdRating(x) || (y.times_cooked || 0) - (x.times_cooked || 0) || (y.created_at || "").localeCompare(x.created_at || ""));
   else if (sort === "cooked") a.sort((x, y) => (y.times_cooked || 0) - (x.times_cooked || 0) || (y.last_cooked_on || "").localeCompare(x.last_cooked_on || ""));
   else a.sort((x, y) => (y.created_at || "").localeCompare(x.created_at || ""));
   return a;
@@ -61,22 +67,29 @@ function visible() {
   return sorted(K.recipes().filter((r) => {
     if (filter === "fav" && !r.favorite) return false;
     if (filter === "quick" && !(r.minutes && r.minutes <= 30)) return false;
-    if (["hellofresh", "ia", "manuel"].includes(filter) && r.source !== filter) return false;
+    if (filter === "new" && r.times_cooked > 0) return false;
+    if (filter === "doable" && !(K.normIngredients(r.ingredients).length && !K.stockStatus(K.normIngredients(r.ingredients)).buy.length)) return false;
     if (q && !K.norm(`${r.title} ${(r.ingredients || []).map((i) => i.name).join(" ")}`).includes(q)) return false;
     return true;
   }));
+}
+// Cœur d'une recette : retire ou remet, avec retour arrière. Un plat jamais travaillé retourne dans « Nos repas, à garder ? ».
+async function toggleFav(r) {
+  if (!r.favorite) { await K.patchRecipe(r.id, { favorite: true }); toast("Ajoutée à nos recettes préférées"); return; }
+  const out = await K.unfavorite(r);
+  toast(out.state === "removed" ? "Remise dans nos repas à garder" : "Retirée des préférées", { label: "Annuler", duration: 6000, run: () => out.undo() });
 }
 function card(r) {
   const row = el(html`<article class="rcard rise-in">
     <button type="button" class="rcard-main" data-open aria-label="${r.title}, ouvrir la recette">
       <span class="r-dish" aria-hidden="true">${emojiOf(r)}</span>
       <span class="grow"><b class="title">${r.title}</b>${metaPills(r)}
-        <span class="rcard-foot">${heartsStatic(r.rating)}<span class="c2 t-note">${r.times_cooked ? `Cuisinée ${r.times_cooked} fois` : "Pas encore cuisinée"}</span></span></span>
+        <span class="rcard-foot">${heartsStatic(K.householdRating(r))}<span class="c2 t-note">${r.times_cooked ? `Cuisinée ${r.times_cooked} fois` : "Pas encore cuisinée"}</span></span></span>
     </button>
     <button type="button" class="fav ${r.favorite ? "on" : ""}" data-fav aria-pressed="${!!r.favorite}" aria-label="Favori : ${r.title}">${ic("heart")}</button>
   </article>`);
   row.querySelector("[data-open]").onclick = () => openRecipe(r.id);
-  row.querySelector("[data-fav]").onclick = () => K.patchRecipe(r.id, { favorite: !r.favorite });
+  row.querySelector("[data-fav]").onclick = () => toggleFav(r);
   return row;
 }
 // Plats déjà posés dans le programme et pas encore dans le carnet : un cœur les garde.
@@ -144,22 +157,37 @@ export function openRecipe(id) {
   const last = r.last_cooked_on ? fmt.dateLong(S.parseISO(r.last_cooked_on)).replace(/\.$/, "") : "";
   const body = el(html`<article class="recipe-sheet">
     <header class="r-hero"><span class="r-dish lg" aria-hidden="true">${emojiOf(r)}</span>
-      <div class="grow"><h3 class="t-head" style="margin:0">${r.title}</h3>${metaPills(r)}</div>
+      <div class="grow"><h3 class="t-head" style="margin:0">${r.title}</h3>${metaPills(r, { servings: true })}</div>
       <button type="button" class="fav lg ${r.favorite ? "on" : ""}" data-fav aria-pressed="${!!r.favorite}" aria-label="Recette préférée : ${r.title}">${ic("heart")}</button></header>
     <div class="rs-rate"><div><p class="r-lab" style="margin:0 0 4px">Ta note</p><span data-rate></span></div></div>
-    <p class="c2 t-sub" style="margin:8px 0 0">${r.times_cooked ? `Cuisinée ${r.times_cooked} fois${last ? `, dernière fois ${last}` : ""}.` : "Pas encore cuisinée."} <a class="rlink-inline" href="${imageSearchUrl(q)}" target="_blank" rel="noopener noreferrer" aria-label="Voir des photos (nouvel onglet)">Voir des photos <span aria-hidden="true">↗</span></a></p>
+    <p class="c2 t-sub rs-duo" data-duo></p>
+    <p class="c2 t-sub" style="margin:8px 0 0" data-cooked>${r.times_cooked ? `Cuisinée ${r.times_cooked} fois${last ? `, dernière fois ${last}` : ""}.` : "Pas encore cuisinée."} <a class="rlink-inline" href="${imageSearchUrl(q)}" target="_blank" rel="noopener noreferrer" aria-label="Voir des photos (nouvel onglet)">Voir des photos <span aria-hidden="true">↗</span></a></p>
     ${ings.length ? html`${st.have.length ? html`<p class="r-lab">Au frigo</p>${stockChips(st.have, "ok")}` : ""}${st.buy.length ? html`<p class="r-lab">À acheter</p>${stockChips(st.buy, "warn")}` : html`<p class="r-lab r-all">Tout est au frigo</p>`}` : html`<p class="c2 t-sub">Aucun ingrédient noté.</p>`}
     ${(r.steps || []).length ? html`<p class="r-lab">Étapes</p><ol class="rsteps">${r.steps.map((s) => html`<li>${s}</li>`)}</ol>` : ""}
     ${r.tip ? html`<p class="r-tip"><b>Astuce.</b> ${r.tip}</p>` : ""}
     ${r.notes ? html`<p class="r-tip"><b>Notes.</b> ${r.notes}</p>` : ""}
   </article>`);
-  body.querySelector("[data-rate]").append(ratingControl(r.rating, (v) => K.patchRecipe(r.id, { rating: v })));
-  const foot = el(html`<div class="stack"><button class="btn primary block" data-plan>${ic("week", "sm")} Planifier</button>
+  const duo = body.querySelector("[data-duo]");
+  const paintDuo = () => {
+    const cur = K.recipeById(id) || r, o = S.other(), theirs = K.otherRating(cur), hh = K.householdRating(cur);
+    const who = o?.display_name || "Ton binôme";
+    duo.replaceChildren(el(html`<span class="rs-duo-row">${o ? html`<span>${who} ${theirs ? html`${heartsStatic(theirs)} <span class="t-note">${K.RATING_LABELS[theirs]}</span>` : html`<span class="t-note">n'a pas encore noté</span>`}</span>` : ""}${hh ? html`<span>Note du foyer ${heartsStatic(hh)}</span>` : ""}</span>`));
+  };
+  body.querySelector("[data-rate]").append(ratingControl(K.myRating(r), async (v) => { await K.rateRecipe(K.recipeById(id) || r, v); paintDuo(); }));
+  paintDuo();
+  const off = S.onChange((why) => { if (!body.isConnected) { off(); return; } if (why === "data" || why === "local") paintDuo(); });
+  const foot = el(html`<div class="stack"><div class="r-actions"><button class="btn primary" data-plan>${ic("week", "sm")} Planifier</button><button class="btn secondary" data-cooked-btn>${ic("check", "sm")} On l'a cuisinée</button></div>
     <div class="r-actions">${st.buy.length ? html`<button class="btn secondary" data-shop aria-label="Ajouter les ingrédients manquants aux courses">${ic("basket", "sm")} Courses (${st.buy.length})</button>` : ""}<button class="btn secondary" data-edit>${ic("edit", "sm")} Modifier</button></div>
     <button class="btn ghost danger block" data-del>Supprimer cette recette</button></div>`);
   const s = openSheet({ className: "u-cuisine", title: "Recette", body, foot, full: true });
   const fav = body.querySelector("[data-fav]");
-  fav.onclick = () => { const on = !fav.classList.contains("on"); fav.classList.toggle("on", on); fav.setAttribute("aria-pressed", on); K.patchRecipe(r.id, { favorite: on }); toast(on ? "Ajoutée à nos recettes préférées" : "Retirée des préférées"); };
+  fav.onclick = async () => {
+    const cur = K.recipeById(id) || r, on = !cur.favorite;
+    fav.classList.toggle("on", on); fav.setAttribute("aria-pressed", on);
+    if (!on && K.untouched(cur) && K.hasMealFor(cur)) { s.close(); }
+    await toggleFav(cur);
+  };
+  foot.querySelector("[data-cooked-btn]").onclick = () => openCookedSheet(K.recipeById(id) || r, (n) => { const c = K.recipeById(id) || r; const l = c.last_cooked_on ? fmt.dateLong(S.parseISO(c.last_cooked_on)).replace(/\.$/, "") : ""; body.querySelector("[data-cooked]").firstChild.textContent = `Cuisinée ${c.times_cooked} fois${l ? `, dernière fois ${l}` : ""}. `; });
   foot.querySelector("[data-plan]").onclick = () => openPlanRecipe(K.recipeById(id) || r);
   foot.querySelector("[data-shop]")?.addEventListener("click", async (ev) => { ev.currentTarget.disabled = true; const n = (await K.addToShopping(st.buy.map((i) => K.ingredientLabel(i)))).length; toast(n ? "Ajouté aux courses" : "Déjà sur la liste"); });
   foot.querySelector("[data-edit]").onclick = () => { s.close(); setTimeout(() => openRecipeForm({ recipe: K.recipeById(id) || r }), 330); };
@@ -340,8 +368,8 @@ export function openKeepRecipe(mealId) {
   const meal = (S.D()?.meals || []).find((m) => m.id === mealId);
   if (!meal) return null;
   const saved = meal.recipe_id ? K.recipeById(meal.recipe_id) : K.recipeByTitle(meal.title);
-  if (saved && saved.rating > 0) return null;
-  let rating = saved?.rating || 0;
+  if (saved && K.myRating(saved) > 0) return null;
+  let rating = saved ? K.myRating(saved) : 0;
   const body = el(html`<div style="text-align:center">
     <p class="t-head" style="margin:0 0 4px">${meal.title}</p>
     <p class="c2 t-sub" style="margin:0 0 14px">${saved ? "Quelle note pour cette recette ?" : "Un plat à refaire ? Garde-le dans notre répertoire avec une note."}</p>
@@ -352,10 +380,35 @@ export function openKeepRecipe(mealId) {
   foot.querySelector("[data-no]").onclick = () => s.close();
   foot.querySelector("[data-ok]").onclick = async () => {
     s.close();
-    if (saved) { await K.patchRecipe(saved.id, { rating }); toast("Note enregistrée"); return; }
-    const row = await K.saveRecipe({ title: meal.title, source: meal.source === "hellofresh" ? "hellofresh" : "manuel", ingredients: K.mealIngredients(meal), emoji: dishEmoji(meal.title) }, { rating, times_cooked: 1, last_cooked_on: meal.day });
+    if (saved) { await K.rateRecipe(saved, rating); toast("Note enregistrée"); return; }
+    const row = await K.saveRecipe({ title: meal.title, source: meal.source === "hellofresh" ? "hellofresh" : "manuel", ingredients: K.mealIngredients(meal), emoji: dishEmoji(meal.title) }, { ...K.ratingPatch({}, rating), times_cooked: 1, last_cooked_on: meal.day });
     if (row && !String(row.id).startsWith("tmp")) await S.write(() => api.update("meals", { id: meal.id }, { recipe_id: row.id }), (D) => Object.assign(D.meals.find((x) => x.id === meal.id) || {}, { recipe_id: row.id }));
     toast("Recette gardée");
+  };
+  return s;
+}
+
+/* ---------- « On l'a cuisinée » : date, compteur, repas prévu clos ---------- */
+export function openCookedSheet(r, onDone) {
+  let day = S.iso(new Date());
+  const today = new Date();
+  const body = el(html`<div>
+    <p class="c2 t-sub" style="margin:0 0 12px">${emojiOf(r)} ${r.title}</p>
+    <p class="r-lab" style="margin-top:0">Quand</p>
+    <div class="chips" data-days><button type="button" class="chip" data-d="${S.iso(today)}">Aujourd'hui</button><button type="button" class="chip" data-d="${S.iso(S.addDays(today, -1))}">Hier</button><button type="button" class="chip" data-d="${S.iso(S.addDays(today, -2))}">Avant-hier</button></div>
+    <div class="field" style="margin-top:12px"><label for="cd">Ou une autre date</label><input class="input" id="cd" type="date" max="${S.iso(today)}" value="${day}"></div>
+  </div>`);
+  const foot = el(html`<div><button class="btn primary block" data-ok>${ic("check", "sm")} On l'a cuisinée</button></div>`);
+  const s = openSheet({ className: "u-cuisine", title: "Cuisinée quand ?", body, foot });
+  const paint = () => { body.querySelectorAll("[data-d]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.d === day)); body.querySelector("#cd").value = day; };
+  body.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { day = b.dataset.d; paint(); });
+  body.querySelector("#cd").onchange = (e) => { day = e.target.value || day; paint(); };
+  paint();
+  foot.querySelector("[data-ok]").onclick = async () => {
+    s.close();
+    const out = await K.markCooked(K.recipeById(r.id) || r, day);
+    onDone?.();
+    toast(out.meal ? "Notée. Le repas prévu ce jour-là est marqué cuisiné" : "Notée, on s'en souviendra", { label: "Annuler", duration: 6000, run: () => out.undo() });
   };
   return s;
 }

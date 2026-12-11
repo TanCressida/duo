@@ -81,7 +81,7 @@ export function openMealSheet(meal, day, slot = "soir") {
   const o = S.other();
   const eaten = !!m.consumed_at;
   const body = el(html`<form novalidate>
-    ${eaten ? html`<p class="banner eaten-banner" role="status">${ic("check", "sm")}<span><b>Mangé</b>${m.consumed_at ? ` le ${fmt.date(new Date(m.consumed_at))}` : ""}. ${(m.consumed?.items || []).filter((i) => i.state === "done").length ? "Les produits terminés ont été retirés du frigo." : ""}</span></p>` : ""}
+    ${eaten ? html`<p class="banner eaten-banner" role="status">${ic("check", "sm")}<span><b>Cuisiné</b>${m.consumed_at ? ` le ${fmt.date(new Date(m.consumed_at))}` : ""}. ${(m.consumed?.items || []).filter((i) => i.state === "done").length ? "Les produits terminés ont été retirés du frigo." : ""}</span></p>` : ""}
     <div class="field"><label for="mt">Plat</label><input class="input" id="mt" maxlength="120" value="${m.title}" autocomplete="off" enterkeyhint="done" placeholder="Gratin de pâtes"></div>
     <div class="mrec">
       <button type="button" class="mrec-fav" data-fav aria-pressed="false">${ic("heart", "sm")}<span class="t"></span></button>
@@ -108,7 +108,7 @@ export function openMealSheet(meal, day, slot = "soir") {
     ${!isNew ? html`<div class="m-more">${eaten ? html`<button type="button" class="btn ghost block" data-reopen>Rouvrir ce repas</button>` : ""}${m.recipe_id && K.recipeById(m.recipe_id) ? html`<button type="button" class="btn ghost block" data-recipe>Voir la recette</button>` : ""}<button type="button" class="btn ghost danger block" data-del>Supprimer</button></div>` : ""}
   </form>`);
   const foot = el(html`<div class="foot-row">
-    ${!isNew && !eaten ? html`<button type="button" class="btn secondary" data-eat>${ic("check", "sm")} On l'a mangé</button>` : ""}
+    ${!isNew && !eaten ? html`<button type="button" class="btn secondary" data-eat>${ic("check", "sm")} On l'a cuisiné</button>` : ""}
     <button type="button" class="btn primary" data-save>${isNew ? "Ajouter" : "Enregistrer"}</button></div>`);
   const s = openSheet({ className: "u-cuisine", title: isNew ? "Nouveau repas" : "Repas", body, foot, full: true, focus: isNew ? "#mt" : null });
   const refresh = () => {
@@ -133,7 +133,7 @@ export function openMealSheet(meal, day, slot = "soir") {
     favBtn.setAttribute("aria-label", on ? "Retirer des préférées" : rec ? "Ajouter aux préférées" : "Garder dans mes recettes");
     rateWrap.hidden = isNew || !(rec || m.consumed_at || (m.day && m.day <= todayIso));
   };
-  rateWrap.querySelector("[data-rate]").append(ratingControl(rec?.rating || 0, async (v) => { const r = await K.rateMeal(S.D().meals.find((x) => x.id === meal.id) || meal, v); if (r) { rec = K.recipeById(r.id) || r; m.recipe_id = r.id.startsWith?.("tmp") ? m.recipe_id : r.id; } paintRec(); }));
+  rateWrap.querySelector("[data-rate]").append(ratingControl(rec ? K.myRating(rec) : 0, async (v) => { const r = await K.rateMeal(S.D().meals.find((x) => x.id === meal.id) || meal, v); if (r) { rec = K.recipeById(r.id) || r; m.recipe_id = r.id.startsWith?.("tmp") ? m.recipe_id : r.id; } paintRec(); }));
   favBtn.onclick = async () => {
     if (isNew) { wantFav = !wantFav; paintRec(); return; }
     if (favBusy) return;
@@ -246,7 +246,7 @@ function slotRow(day, slot, meal) {
   const eaten = !!meal.consumed_at;
   const none = cookKind(meal) === "none";
   const rec = K.recipeOfMeal(meal), fav = !!rec?.favorite;
-  const sub = [meal.special_label, meal.source === "hellofresh" ? "HelloFresh" : "", eaten ? "Mangé" : "", none && !eaten ? "Qui cuisine ?" : ""].filter(Boolean).join(" · ");
+  const sub = [meal.special_label, meal.source === "hellofresh" ? "HelloFresh" : "", eaten ? "Cuisiné" : "", none && !eaten ? "Qui cuisine ?" : ""].filter(Boolean).join(" · ");
   const row = el(html`<div class="mslot row ${eaten ? "eaten" : ""}" data-meal="${meal.id}">
     <button type="button" class="ms-main" data-open aria-label="${meal.title}, ${dl}${meal.special_label ? `, ${meal.special_label}` : ""}${eaten ? ", mangé" : ""}">
       <span class="ms-l">${K.SLOT_LABEL[slot]}</span>

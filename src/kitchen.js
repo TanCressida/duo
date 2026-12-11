@@ -122,15 +122,53 @@ async function linkMeal(meal, recipeId) {
   await S.write(() => api.update("meals", { id: meal.id }, { recipe_id: recipeId }), (D) => Object.assign(D.meals.find((x) => x.id === meal.id) || {}, { recipe_id: recipeId }));
 }
 const asRecipe = (m) => ({ title: m.title, source: m.source === "hellofresh" ? "hellofresh" : "manuel", ingredients: mealIngredients(m), emoji: dishEmoji(m.title) });
-// Un tap : garde le plat dans le répertoire et le met en favori ; un second tap le retire des favoris (la recette reste).
+/* Notes : 4 étoiles, une note par personne, moyenne du foyer arrondie à l'entier supérieur (jamais d'entre-deux). */
+export const RATING_MAX = 4;
+export const RATING_LABELS = ["", "Plus jamais", "Bof", "On refait", "On adore"];
+const clampRate = (v) => Math.max(0, Math.min(RATING_MAX, Math.round(Number(v) || 0)));
+export const ratingsOf = (r) => {
+  const o = r?.ratings && typeof r.ratings === "object" ? r.ratings : {};
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, clampRate(v)]).filter(([, v]) => v > 0));
+};
+export function householdRating(r) {
+  const v = Object.values(ratingsOf(r));
+  if (!v.length) return clampRate(r?.rating);
+  return clampRate(Math.floor(v.reduce((a, b) => a + b, 0) / v.length + 0.5));
+}
+export const myRating = (r) => ratingsOf(r)[S.meId()] || 0;
+export const otherRating = (r) => { const o = S.other(); return o ? ratingsOf(r)[o.user_id] || 0 : 0; };
+export function ratingPatch(r, v) {
+  const ratings = { ...ratingsOf(r) };
+  if (clampRate(v) > 0) ratings[S.meId()] = clampRate(v); else delete ratings[S.meId()];
+  return { ratings, rating: householdRating({ ratings }) };
+}
+export async function rateRecipe(r, v) { await patchRecipe(r.id, ratingPatch(r, v)); }
+
+// Une recette « touchée » porte du vécu (notes, cuisinée, étapes) ; sinon elle n'est qu'un plat gardé d'un tap.
+export const untouched = (r) => !Object.keys(ratingsOf(r)).length && !(r.rating > 0) && !(r.times_cooked > 0) && !r.notes && !r.tip && !(r.steps || []).length;
+export const hasMealFor = (r) => (S.D()?.meals || []).some((m) => m.recipe_id === r.id || (m.title && norm(m.title) === norm(r.title)));
+const RECIPE_COLS = ["title", "emoji", "image_query", "source", "servings", "minutes", "ingredients", "steps", "tip", "notes", "tags", "rating", "ratings", "favorite", "times_cooked", "last_cooked_on"];
+// Retire le cœur. Un plat gardé d'un tap, jamais travaillé, retourne dans « Nos repas, à garder ? » ; sinon il reste (hors favoris).
+// Renvoie "removed" ou "kept" ; undo() rétablit l'état d'avant.
+export async function unfavorite(r) {
+  if (String(r.id).startsWith("tmp")) return { state: "kept", undo: async () => {} };
+  if (untouched(r) && hasMealFor(r)) {
+    const snap = Object.fromEntries(RECIPE_COLS.map((c) => [c, r[c] ?? null])); snap.ratings = r.ratings || {}; snap.tags = r.tags || [];
+    await deleteRecipe(r.id);
+    return { state: "removed", undo: async () => { await saveRecipe(snap, { ...snap }); } };
+  }
+  await patchRecipe(r.id, { favorite: false });
+  return { state: "kept", undo: async () => { await patchRecipe(r.id, { favorite: true }); } };
+}
+// Un tap : garde le plat dans le répertoire ; un second tap le retire (voir unfavorite).
 export async function toggleMealFavorite(meal) {
   const r = recipeOfMeal(meal);
   if (r) {
     if (String(r.id).startsWith("tmp")) return !!r.favorite;
-    const on = !r.favorite;
-    await patchRecipe(r.id, { favorite: on });
+    if (r.favorite) { await unfavorite(r); return false; }
+    await patchRecipe(r.id, { favorite: true });
     if (!meal.recipe_id) await linkMeal(meal, r.id);
-    return on;
+    return true;
   }
   const saved = await saveRecipe(asRecipe(meal), { favorite: true });
   if (saved) await linkMeal(meal, saved.id);
@@ -138,11 +176,21 @@ export async function toggleMealFavorite(meal) {
 }
 export async function rateMeal(meal, rating) {
   const r = recipeOfMeal(meal);
-  if (r && !String(r.id).startsWith("tmp")) { await patchRecipe(r.id, { rating }); if (!meal.recipe_id) await linkMeal(meal, r.id); return r; }
+  if (r && !String(r.id).startsWith("tmp")) { await rateRecipe(r, rating); if (!meal.recipe_id) await linkMeal(meal, r.id); return r; }
   if (r) return r;
-  const saved = await saveRecipe(asRecipe(meal), { rating });
+  const saved = await saveRecipe(asRecipe(meal), ratingPatch({}, rating));
   if (saved) await linkMeal(meal, saved.id);
   return saved;
+}
+// « On l'a cuisinée » : compte une fois, retient la date, et clôt le repas prévu ce jour-là pour ne pas le compter deux fois.
+export async function markCooked(r, day) {
+  const meal = (S.D()?.meals || []).find((m) => m.day === day && !m.consumed_at && (m.recipe_id === r.id || (m.title && norm(m.title) === norm(r.title))));
+  const patch = { times_cooked: (r.times_cooked || 0) + 1, last_cooked_on: !r.last_cooked_on || day > r.last_cooked_on ? day : r.last_cooked_on };
+  const before = { times_cooked: r.times_cooked || 0, last_cooked_on: r.last_cooked_on || null };
+  await patchRecipe(r.id, patch);
+  const at = new Date().toISOString();
+  if (meal) await S.write(() => api.update("meals", { id: meal.id }, { consumed_at: at, recipe_id: r.id }), (D) => Object.assign(D.meals.find((x) => x.id === meal.id) || {}, { consumed_at: at, recipe_id: r.id }));
+  return { meal, undo: async () => { await patchRecipe(r.id, before); if (meal) await S.write(() => api.update("meals", { id: meal.id }, { consumed_at: null }), (D) => Object.assign(D.meals.find((x) => x.id === meal.id) || {}, { consumed_at: null })); } };
 }
 // Repas déjà posés dont le plat n'est pas encore dans le répertoire (un titre, une seule fois), les plus récents d'abord.
 export function unsavedMeals(limit = 6) {

@@ -112,7 +112,7 @@ function tonightHtml(todayIso, now) {
   return html`<section class="card tonight" aria-label="Ce soir"><p class="t-cap c2 upper tn-lab">Ce soir${eaten ? " · mangé" : ""}</p>
     <div class="tn-row"><button type="button" class="tn-main" data-tn-open="${meal.id}" aria-label="Ouvrir ${meal.title}"><span class="r-dish" aria-hidden="true">${dishEmoji(meal.title)}</span><span class="grow"><b class="title" style="display:block">${meal.title}</b><span class="t-note ${none ? "ms-ask" : "c2"}">${none ? "Qui cuisine ? À choisir" : cookSpoken(meal)}</span></span></button>
       <button type="button" class="ms-act ms-cook" data-tn-cook="${meal.id}" aria-label="${cookSpoken(meal)}. Changer">${cookBadge(meal)}</button></div>
-    ${!eaten && (none || late) ? html`<div class="tn-actions">${none ? html`<button type="button" class="btn primary small" data-tn-cook="${meal.id}">Choisir qui cuisine</button>` : ""}${late ? html`<button type="button" class="btn secondary small" data-tn-eat="${meal.id}">${ic("check", "sm")} On l'a mangé</button>` : ""}</div>` : ""}</section>`;
+    ${!eaten && (none || late) ? html`<div class="tn-actions">${none ? html`<button type="button" class="btn primary small" data-tn-cook="${meal.id}">Choisir qui cuisine</button>` : ""}${late ? html`<button type="button" class="btn secondary small" data-tn-eat="${meal.id}">${ic("check", "sm")} On l'a cuisiné</button>` : ""}</div>` : ""}</section>`;
 }
 function cuisineGroup(todayIso, extra) {
   const D = S.D();

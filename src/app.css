@@ -1130,8 +1130,14 @@ html[data-tab="cuisine"][data-cseg="recettes"] .screen, html[data-tab="cuisine"]
 .rcard .r-dish { width: 56px; height: 56px; font-size: 1.9rem; }
 .rcard .title { display: block; font-size: 1rem; font-weight: 650; line-height: 1.25; }
 .rcard-foot { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
-.r-meta .rpill.src-hellofresh { color: #fff; background: color-mix(in oklab, var(--u-cuisine) 88%, #000); }
-.r-meta .rpill.src-ia { background: color-mix(in oklab, var(--u-cuisine) 14%, var(--surface)); color: var(--text); }
+.r-meta .rpill.ok { background: color-mix(in oklab, var(--u-cuisine) 14%, var(--surface)); color: var(--text); }
+.r-meta .rpill.buy { background: var(--inset); color: var(--text2); }
+.rating-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rate-lab { font-size: .8125rem; font-weight: 600; color: var(--text2); min-width: 4.5rem; }
+.rate-big .rating-wrap { flex-direction: column; gap: 2px; }
+.rs-duo { display: block; margin: 2px 0 0; }
+.rs-duo-row { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.rs-duo-row > span { display: inline-flex; align-items: center; gap: 6px; }
 .hearts { display: inline-flex; gap: 1px; color: var(--sep); }
 .hearts i { display: grid; color: var(--sep); }
 .hearts i.on { color: #D48806; }
