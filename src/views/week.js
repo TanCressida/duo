@@ -19,6 +19,8 @@ function defaultMonday() {
   return now.getDay() === 0 ? S.addDays(S.mondayOf(now), 7) : S.mondayOf(now);
 }
 
+export const currentMonday = () => (monday ||= defaultMonday());
+
 function whoPill(slot, day, kind) {
   const w = S.who(slot, { self: "Moi" });
   const pend = S.pendingSwapFor(day, kind);

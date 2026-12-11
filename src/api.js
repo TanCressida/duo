@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { addDays, iso } from "./calendar.js";
 import { classify } from "./categories.js";
 import { parseLocal } from "./listparse.js";
+import { parseWeekLocal, parseCarnetLocal } from "./voiceParse.js";
 
 export const SUPABASE_URL = "https://zjzvkrfncjdnbywuwhdh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_RlrfZ7RQsypXBTPUTKl29A_VLaj87CR";
@@ -60,6 +61,7 @@ function realBackend() {
     recipeCard: ({ image, text }) => fn("recipes", { mode: "card", ...(image ? { image } : { text }) }, true),
     categorize: (items) => fn("categorize", { items }, true),
     parseList: (text) => fn("parse_list", { text }, true),
+    parseVoice: (mode, payload) => fn("parse_voice", { mode, ...payload }, true),
     async loadAll() {
       const from = iso(addDays(new Date(), -190));
       const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry, wishes, savedRecipes, categoryRules] = await Promise.all([
@@ -232,6 +234,18 @@ function demoBackend() {
       const items = parseLocal(text).map((x) => ({ ...x, category: x.category || "epicerie_salee" }));
       if (!items.length) throw Object.assign(new Error("nothing"), { code: "nothing" });
       return { items };
+    },
+    async parseVoice(mode, p) {
+      await wait(1600);
+      if (mode === "week") {
+        const nm = p.names || {};
+        const slots = parseWeekLocal(p.text, { monday: p.monday, avail: p.avail || [], names: [nm.other, ...(nm.helpers || [])].filter(Boolean) });
+        if (!slots.length) throw Object.assign(new Error("nothing"), { code: "nothing" });
+        return { slots };
+      }
+      const entries = parseCarnetLocal(p.text, { today: new Date(p.today + "T12:00:00"), names: [p.names?.other].filter(Boolean) });
+      if (!entries.length) throw Object.assign(new Error("nothing"), { code: "nothing" });
+      return { entries };
     },
     async categorize(items) {
       await wait(1300);

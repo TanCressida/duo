@@ -245,7 +245,7 @@ export function openPlanRecipe(r, { day = null, slot = "soir", onDone } = {}) {
 export function pickRecipe(onPick) {
   const all = K.recipes();
   const body = el(html`<div><label class="search-field">${ic("search")}<input class="input" type="search" enterkeyhint="search" autocomplete="off" placeholder="Chercher dans mes recettes" aria-label="Chercher une recette"></label><div class="list" data-l style="margin-top:12px"></div></div>`);
-  const s = openSheet({ className: "u-cuisine", title: "Mes recettes", body, full: true, focus: "input" });
+  const s = openSheet({ className: "u-cuisine", title: "Mes recettes", body, full: true });
   const l = body.querySelector("[data-l]"), input = body.querySelector("input");
   const draw = () => {
     const q = K.norm(input.value);
@@ -290,7 +290,7 @@ export function openAddRecipe() {
 function openPasteRecipe() {
   const body = el(html`<form novalidate><div class="field"><label for="pt">Texte de la recette</label><textarea class="input" id="pt" rows="9" maxlength="6000" placeholder="Colle ici le titre, les ingrédients et les étapes"></textarea></div></form>`);
   const foot = el(html`<div class="stack"><button class="btn primary block" data-ok>${ic("sparkle", "sm")} Lire avec l'IA</button><button class="btn ghost block" data-manual>Saisir à la main</button></div>`);
-  const s = openSheet({ className: "u-cuisine", title: "Coller une recette", body, foot, focus: "#pt" });
+  const s = openSheet({ className: "u-cuisine", title: "Coller une recette", body, foot });
   foot.querySelector("[data-ok]").onclick = () => { const t = body.querySelector("#pt").value.trim(); if (t.length < 40) { toast(CARD_ERRORS.too_short); return; } s.close(); setTimeout(() => readCard({ text: t }), 320); };
   foot.querySelector("[data-manual]").onclick = () => { const t = body.querySelector("#pt").value; s.close(); setTimeout(() => openRecipeForm({ prefill: { ingredients: [], steps: [], title: "", notes: null, _raw: t } }), 320); };
 }
@@ -336,7 +336,7 @@ export function openRecipeForm({ recipe = null, prefill = null, review = false, 
   </form>`);
   if (base._raw) body.querySelector("#ri").value = "";
   const foot = el(html`<div><button class="btn primary block" data-ok>${recipe ? "Enregistrer" : "Garder la recette"}</button></div>`);
-  const s = openSheet({ className: "u-cuisine", title: recipe ? "Modifier la recette" : review ? "Vérifier la recette" : "Nouvelle recette", body, foot, full: true, focus: recipe || review ? null : "#rt" });
+  const s = openSheet({ className: "u-cuisine", title: recipe ? "Modifier la recette" : review ? "Vérifier la recette" : "Nouvelle recette", body, foot, full: true });
   const paint = () => body.querySelectorAll("[data-src] [data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === (r.source === "hellofresh" ? "hellofresh" : "manuel")));
   body.querySelectorAll("[data-src] [data-v]").forEach((b) => b.onclick = () => { r.source = b.dataset.v; paint(); });
   paint();

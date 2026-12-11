@@ -10,7 +10,7 @@ export function openHelperSheet(onAdded) {
     <p class="t-note c2" style="margin:10px 4px 0">Un nom court s'affiche mieux dans la grille. Les tiers n'ont pas de compte et ne voient rien.</p>
     <button class="btn primary block" type="submit" style="margin-top:18px">Ajouter</button>
   </form>`);
-  const s = openSheet({ title: "Nouveau tiers", body, focus: "#hn" });
+  const s = openSheet({ title: "Nouveau tiers", body });
   body.onsubmit = async (e) => {
     e.preventDefault();
     const name = body.querySelector("#hn").value.trim();

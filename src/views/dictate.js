@@ -28,7 +28,7 @@ export function openDictate({ auto = false } = {}) {
     <section data-step="review" hidden></section>
   </div>`);
   const foot = el(html`<div class="stack"><button class="btn primary block" data-go disabled>${ic("sparkle", "sm")} Ranger avec l'IA</button><button class="btn ghost block" data-back hidden>Modifier le texte</button></div>`);
-  const s = openSheet({ className: "u-cuisine", title: "Dicter une liste", body, foot, full: true, focus: can ? null : "#dtx", onClose: () => ear?.stop() });
+  const s = openSheet({ className: "u-cuisine", title: "Dicter une liste", body, foot, full: true, onClose: () => ear?.stop() });
   const ta = body.querySelector("#dtx"), say = body.querySelector('[data-step="say"]'), review = body.querySelector('[data-step="review"]');
   const go = foot.querySelector("[data-go]"), back = foot.querySelector("[data-back]");
   const errBox = body.querySelector("[data-err]"), stateEl = body.querySelector("[data-state]"), micBtn = body.querySelector("[data-mic]");

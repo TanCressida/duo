@@ -47,7 +47,7 @@ export function openBoxSheet() {
     </div>`)}
   </form>`);
   const foot = el(html`<div><button class="btn primary block" data-save>Enregistrer la box</button></div>`);
-  const s = openSheet({ className: "u-cuisine", title: "Box du mois", body, foot, focus: "#p0" });
+  const s = openSheet({ className: "u-cuisine", title: "Box du mois", body, foot });
   body.querySelectorAll("[data-i]").forEach((card) => {
     const p = draft[Number(card.dataset.i)];
     card.querySelectorAll("[data-day]").forEach((b) => b.onclick = () => {
@@ -110,7 +110,7 @@ export function openMealSheet(meal, day, slot = "soir") {
   const foot = el(html`<div class="foot-row">
     ${!isNew && !eaten ? html`<button type="button" class="btn secondary" data-eat>${ic("check", "sm")} On l'a cuisiné</button>` : ""}
     <button type="button" class="btn primary" data-save>${isNew ? "Ajouter" : "Enregistrer"}</button></div>`);
-  const s = openSheet({ className: "u-cuisine", title: isNew ? "Nouveau repas" : "Repas", body, foot, full: true, focus: isNew ? "#mt" : null });
+  const s = openSheet({ className: "u-cuisine", title: isNew ? "Nouveau repas" : "Repas", body, foot, full: true });
   const refresh = () => {
     body.querySelectorAll("[data-day]").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.day || null) === (m.day || null)));
     body.querySelector("#md").value = m.day || "";

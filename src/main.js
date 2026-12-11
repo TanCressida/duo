@@ -7,6 +7,10 @@ import { ensureAvatarColor, applyMemberColors } from "./avatar.js";
 import { renderLogin, renderActivation } from "./views/auth.js";
 import { renderToday } from "./views/today.js";
 import { renderWeek } from "./views/week.js";
+import { openWeekVoice } from "./views/weekVoice.js";
+import { openCarnetVoice } from "./views/carnetVoice.js";
+import { initAiEntry, refreshAiEntry } from "./aiEntry.js";
+import { AI_COPY } from "./aiCopy.js";
 import { renderCarnet } from "./views/carnet.js";
 import { renderCuisine } from "./views/cuisine.js";
 import { openRecipes, pantry } from "./views/frigo.js";
@@ -145,24 +149,26 @@ function show(force = false) {
   renderTabbar(tab.id);
 }
 
-// Bouton IA : un seul exemplaire, créé une fois, jamais retiré. Il est masqué en CSS sur « Aujourd'hui » uniquement.
+// Bouton IA commun : un seul exemplaire, piloté par l'univers affiché (voir aiEntry.js).
+let aiReady = false;
 function ensureFab() {
-  let fab = document.querySelector(".ai-fab");
-  if (!fab) {
-    fab = el(html`<button class="ai-fab" type="button" aria-label="Idées de recettes avec l'IA">${ic("sparkle", "sm")}<span>Recettes IA</span><small hidden></small></button>`);
-    fab.onclick = () => {
-      if (pantry().length >= 3) return openRecipes();
-      location.hash = "#/cuisine";
-      localStorage.setItem("tandem-cuisine", "frigo");
-      toast("Ajoute au moins 3 produits à ton stock pour lancer les recettes");
-    };
-    document.body.append(fab);
-  }
-  const n = pantry().length;
-  fab.classList.toggle("ready", n >= 3);
-  const cnt = fab.querySelector("small");
-  cnt.hidden = n >= 3;
-  cnt.textContent = `${n}/3`;
+  if (aiReady) return refreshAiEntry();
+  aiReady = true;
+  initAiEntry({
+    cuisine: {
+      tease: AI_COPY.cuisine.tease, aria: AI_COPY.cuisine.aria,
+      visible: (seg) => seg === "courses" || seg === "repas",
+      soft: () => pantry().length < 3,
+      onTap: () => {
+        if (pantry().length >= 3) return openRecipes();
+        location.hash = "#/cuisine";
+        localStorage.setItem("tandem-cuisine", "frigo");
+        toast("Ajoute au moins 3 produits à ton stock pour lancer les recettes");
+      },
+    },
+    semaine: { tease: AI_COPY.semaine.tease, aria: AI_COPY.semaine.aria, onTap: () => openWeekVoice() },
+    carnet: { tease: AI_COPY.carnet.tease, aria: AI_COPY.carnet.aria, onTap: () => openCarnetVoice() },
+  });
 }
 
 addEventListener("hashchange", () => show());

@@ -131,7 +131,7 @@ export function openEntry(e, isNew = false) {
     <div class="field" style="margin-top:16px"><label for="en">Note</label><textarea class="input" id="en" maxlength="500" placeholder="Pique-nique, tenue de sport">${e.notes || ""}</textarea></div>
   </form>`);
   const foot = el(html`<div class="stack"><button class="btn primary block" data-save>${isNew ? "Ajouter" : "Enregistrer"}</button>${!isNew ? html`<button class="btn ghost danger block" data-del>Supprimer</button>` : ""}</div>`);
-  const s = openSheet({ className: "u-carnet", title: isNew ? "Nouvelle entrée" : KINDS[kind].label, body, foot, focus: isNew ? "#et" : null });
+  const s = openSheet({ className: "u-carnet", title: isNew ? "Nouvelle entrée" : KINDS[kind].label, body, foot });
 
   const refresh = () => {
     body.querySelectorAll("[data-kind]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === kind));

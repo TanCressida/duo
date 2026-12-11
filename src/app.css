@@ -747,18 +747,6 @@ html.intro.go .tabbar { animation: rise 640ms var(--ease-spring) 300ms both; }
 [data-theme="amethyste"] ::placeholder { color: #ae9fd8; }
 
 /* ---------- Bouton IA sticky (Cuisine) ---------- */
-.ai-fab { position: fixed; z-index: 19; left: 50%; bottom: calc(var(--tabbar-h) + var(--sab) + 24px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; font-size: .95rem; color: var(--on-accent); background: var(--accent-bg, var(--accent)); box-shadow: 0 10px 26px color-mix(in oklab, var(--accent) 45%, transparent), inset 0 1px 0 rgb(255 255 255 / .3); overflow: hidden; cursor: pointer; animation: fab-in 620ms var(--ease-spring) 500ms both; transition: transform 160ms var(--ease-out), opacity 200ms; -webkit-tap-highlight-color: transparent; }
-.ai-fab::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .38) 50%, transparent 65%); transform: translateX(-120%); animation: fab-shine 3.6s ease-in-out 1.4s infinite; pointer-events: none; }
-.ai-fab svg { animation: fab-twinkle 2.8s ease-in-out infinite; transform-origin: center; }
-.ai-fab small { font-weight: 600; font-size: .72rem; padding: 2px 7px; border-radius: 999px; background: rgb(255 255 255 / .22); }
-.ai-fab:not(.ready) { filter: saturate(.7); }
-.ai-fab:active { transform: translateX(-50%) scale(.94); }
-html.kb-open .ai-fab { opacity: 0; pointer-events: none; }
-@keyframes fab-in { from { opacity: 0; transform: translateX(-50%) translateY(26px) scale(.8); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
-@keyframes fab-shine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
-@keyframes fab-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.25) rotate(14deg); } }
-html.intro:not(.go) .ai-fab { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .ai-fab, .ai-fab::after, .ai-fab svg { animation: none; } }
 
 /* ---------- Scan et dates limites ---------- */
 .dlc.none { background: transparent; color: var(--text3); box-shadow: inset 0 0 0 1px var(--sep); font-weight: 500; }
@@ -806,14 +794,9 @@ html.intro:not(.go) .ai-fab { opacity: 0; }
 .fillbtn[data-reprise] span { white-space: normal; }
 .cell { height: clamp(60px, calc((100dvh - 500px) / 4.6), 88px); }
 /* Bouton IA permanent : masqué seulement sur Aujourd'hui, sans recréation ni rejeu d'animation. */
-html:not([data-tab="cuisine"]) .ai-fab { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 160ms, visibility 0s 160ms; }
-.ai-fab { transition: transform 160ms var(--ease-out), opacity 200ms; }
-.ai-fab small { white-space: nowrap; }
-.ai-fab span { white-space: nowrap; }
 /* Pas de rebond du document : sur iPhone il décollait la barre d'onglets du bas de l'écran. */
 html, body { overscroll-behavior: none; overscroll-behavior-y: none; }
 html { min-height: 100dvh; }
-html:not([data-tab="cuisine"]) .ai-fab { transition: opacity 50ms linear, visibility 0s 50ms, transform 50ms; transform: translateX(-50%) translateY(12px) scale(.9); }
 /* Mercredi : où est-il ? */
 .wedmode { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .wedmode .wq { flex: 1 1 100%; margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--text2); }
@@ -872,10 +855,10 @@ html[data-tab="semaine"] { --next: var(--us-school); } html[data-tab="carnet"] {
 .card.task.swap .kind-ic { background: var(--b-soft); color: var(--text); }
 
 /* Boutons primaires : couleur de l'univers courant, sinon accent du thème */
-.btn.primary, .ai-btn, .ai-fab { background: var(--us, var(--accent-bg, var(--accent))); color: var(--on-us, var(--on-accent)); }
+.btn.primary, .ai-btn { background: var(--us, var(--accent-bg, var(--accent))); color: var(--on-us, var(--on-accent)); }
 html[data-theme] :is(.u-school, .u-couple, .u-cuisine, .u-carnet) .btn.primary, html[data-theme] .btn.primary:is(.u-school, .u-couple, .u-cuisine, .u-carnet),
 html[data-theme][data-tab="semaine"] .btn.primary, html[data-theme][data-tab="cuisine"] .btn.primary, html[data-theme][data-tab="carnet"] .btn.primary,
-html[data-theme][data-tab="cuisine"] .ai-btn, html[data-theme][data-tab="cuisine"] .ai-fab, html[data-theme] .sheet:is(.u-couple, .u-cuisine, .u-school, .u-carnet) .ai-btn {
+html[data-theme][data-tab="cuisine"] .ai-btn, html[data-theme] .sheet:is(.u-couple, .u-cuisine, .u-school, .u-carnet) .ai-btn {
   background: var(--us); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 6px 16px color-mix(in oklab, var(--us) 30%, transparent); }
 .fillbtn.a, .who-btn.a { color: var(--on-a); }
 .tick.on i { background: var(--us, var(--accent)); color: var(--on-us, var(--on-accent)); }
@@ -988,7 +971,6 @@ html, body { height: 100%; overflow: hidden; }
 .zone-pick .zp-l { flex: none; font-size: .8125rem; font-weight: 600; color: var(--text2); white-space: nowrap; }
 .zone-pick .chip { flex: none; min-height: 44px; border-style: dashed; }
 /* Bouton IA flottant : il double le gros bouton du Frigo, il disparaît donc de cet écran, et les listes ménagent sa place ailleurs */
-html[data-tab="cuisine"][data-cseg="frigo"] .ai-fab { opacity: 0; pointer-events: none; visibility: hidden; }
 html[data-tab="cuisine"]:not([data-cseg="frigo"]) .screen { padding-bottom: calc(var(--tabbar-h) + var(--sab) + 96px); }
 .rlink { position: relative; text-decoration: none; color: var(--u-cuisine, var(--accent)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--u-cuisine, var(--accent)) 40%, transparent); background: transparent; }
 .rlink::after { content: ""; position: absolute; inset: -8px -4px; }
@@ -1003,7 +985,6 @@ html[data-tab="cuisine"]:not([data-cseg="frigo"]) .screen { padding-bottom: calc
 /* ======================================================================
    Cuisine, version repas midi et soir : semaine, calendrier, repas mangé, recettes, attente de l'IA
    ====================================================================== */
-html[data-tab="cuisine"][data-cseg="recettes"] .ai-fab { opacity: 0; pointer-events: none; visibility: hidden; }
 html[data-tab="cuisine"][data-cseg="recettes"] .screen, html[data-tab="cuisine"][data-cseg="repas"] .screen { padding-bottom: calc(var(--tabbar-h) + var(--sab) + 96px); }
 .seg button[aria-checked="true"] { color: var(--text); background: var(--surface); box-shadow: var(--shadow1); }
 .seg:has(> button:nth-child(4)) button { font-size: .82rem; padding-inline: 2px; }
@@ -1273,10 +1254,6 @@ details.ing summary { cursor: pointer; min-height: 44px; display: flex; align-it
 
 /* ----- Audit Cuisine (designer + personas) ----- */
 /* Bouton IA : pastille d'icône à droite sur Courses et Repas, pour ne plus recouvrir les actions du bas. */
-html[data-tab="cuisine"][data-cseg="courses"] .ai-fab, html[data-tab="cuisine"][data-cseg="repas"] .ai-fab { left: auto; right: 16px; transform: none; width: 52px; height: 52px; min-height: 52px; padding: 0; justify-content: center; animation: none; }
-html[data-tab="cuisine"][data-cseg="courses"] .ai-fab > span, html[data-tab="cuisine"][data-cseg="repas"] .ai-fab > span,
-html[data-tab="cuisine"][data-cseg="courses"] .ai-fab > small, html[data-tab="cuisine"][data-cseg="repas"] .ai-fab > small { display: none; }
-html[data-tab="cuisine"][data-cseg="courses"] .ai-fab:active, html[data-tab="cuisine"][data-cseg="repas"] .ai-fab:active { transform: scale(.94); }
 /* Fiche d'un repas : pied de page sur une seule rangée, actions rares en bas du contenu. */
 .foot-row { display: flex; gap: 10px; }
 .foot-row .btn { flex: 1; min-width: 0; }
@@ -1354,3 +1331,46 @@ html[data-tab="cuisine"][data-cseg="courses"] .screen, html[data-tab="cuisine"][
 .day-extra .emo { font-size: 1.1rem; width: 20px; }
 .stock-row .se { width: 26px; font-size: 1.3rem; margin-right: 2px; }
 .li > .emo:first-child { width: 24px; font-size: 1.35rem; }
+
+/* ---------- Point d'entrée IA commun (Cuisine, Semaine, Carnet) ---------- */
+.ai-fab { position: fixed; z-index: 19; right: 16px; bottom: calc(var(--tabbar-h) + var(--sab) + 24px); height: 52px; min-width: 52px; padding: 0; border: 0; border-radius: 26px; display: inline-flex; align-items: center; justify-content: flex-end; font: inherit; font-weight: 700; font-size: .92rem; color: #fff; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent;
+  background: var(--us, var(--accent-bg, var(--accent))); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 8px 22px color-mix(in oklab, var(--us, var(--accent)) 38%, transparent);
+  opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(14px) scale(.9); transition: opacity 180ms, transform 280ms var(--ease-spring), visibility 0s 180ms; }
+html[data-aifab="on"] .ai-fab { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: opacity 220ms, transform 360ms var(--ease-spring); }
+html.intro:not(.go) .ai-fab, html.kb-open .ai-fab { opacity: 0; pointer-events: none; }
+.ai-fab:active { transform: scale(.94); }
+.ai-fab.soft { filter: saturate(.7); }
+.ai-fab-ic { width: 52px; height: 52px; flex: none; display: grid; place-items: center; }
+.ai-fab-ic svg { width: 22px; height: 22px; }
+.ai-fab-lab { max-width: 0; opacity: 0; padding-left: 0; white-space: nowrap; overflow: hidden; text-align: right; transition: max-width 480ms cubic-bezier(.5, 0, .15, 1), padding-left 480ms cubic-bezier(.5, 0, .15, 1), opacity 160ms ease-out; }
+.ai-fab.tease .ai-fab-lab { max-width: 230px; opacity: 1; padding-left: 20px; transition: max-width 520ms var(--ease-spring), padding-left 520ms var(--ease-spring), opacity 260ms ease-out 80ms; }
+.ai-fab.tease::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .34) 50%, transparent 65%); transform: translateX(-120%); animation: ai-shine 1.3s ease-in-out .5s 1 both; pointer-events: none; }
+.ai-fab.landed { animation: ai-ripple 760ms ease-out 1; }
+.ai-fab.landed .ai-fab-ic svg { animation: ai-pop 640ms var(--ease-spring) 1; }
+.ai-fab.snap, .ai-fab.snap * { transition: none !important; }
+@keyframes ai-shine { to { transform: translateX(120%); } }
+@keyframes ai-pop { 0% { transform: scale(1) rotate(0); } 35% { transform: scale(1.4) rotate(22deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes ai-ripple { 0% { box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 8px 22px color-mix(in oklab, var(--us, var(--accent)) 38%, transparent), 0 0 0 0 color-mix(in oklab, var(--us, var(--accent)) 45%, transparent); } 100% { box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 8px 22px color-mix(in oklab, var(--us, var(--accent)) 38%, transparent), 0 0 0 16px transparent; } }
+@media (prefers-reduced-motion: reduce) { .ai-fab, .ai-fab *, .ai-fab::after { transition-duration: 1ms !important; animation: none !important; } }
+html[data-aifab="on"] .screen { padding-bottom: calc(var(--tabbar-h) + var(--sab) + 96px); }
+
+/* ---------- Dictées Semaine et Carnet : récapitulatif à valider ---------- */
+.vw-day { padding: 12px 14px; margin-bottom: 10px; }
+.vw-h { margin: 0 0 6px; font-size: 1rem; font-weight: 800; }
+.vw-row { padding: 10px 0; border-top: 1px solid var(--sep); }
+.vw-row:first-of-type { border-top: 0; }
+.vw-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.vw-k { display: flex; flex-direction: column; min-width: 0; }
+.vw-time { display: flex; align-items: center; gap: 8px; flex: none; }
+.vw-time .input { width: 132px; min-height: 40px; }
+.vw-flag { font: inherit; font-style: normal; font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: color-mix(in oklab, #E58A0E 18%, var(--surface)); color: #8a4f00; }
+.vw-time.todo .input, .cv-f.todo .input { border-color: color-mix(in oklab, #E58A0E 60%, var(--sep)); }
+.cv-card { padding: 12px 14px; margin-bottom: 10px; }
+.cv-head { display: flex; align-items: center; gap: 10px; }
+.cv-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in oklab, var(--us, var(--accent)) 12%, var(--surface)); }
+.cv-title { flex: 1; min-width: 0; font-weight: 700; }
+.cv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 12px; }
+.cv-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cv-f > span { font-size: .72rem; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; }
+.cv-f > span .vw-flag { text-transform: none; letter-spacing: 0; }
+.cv-f .input { min-width: 0; width: 100%; }

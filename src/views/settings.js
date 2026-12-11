@@ -200,7 +200,7 @@ function openPassword() {
     <p class="err" role="alert" style="margin-top:8px"></p>
     <button class="btn primary block" type="submit" style="margin-top:8px">Enregistrer</button>
   </form>`);
-  const s = openSheet({ title: "Mot de passe", body, focus: "#p1" });
+  const s = openSheet({ title: "Mot de passe", body });
   body.onsubmit = async (e) => {
     e.preventDefault();
     const a = body.querySelector("#p1").value, b = body.querySelector("#p2").value, err = body.querySelector(".err");
