@@ -6,6 +6,7 @@ import { artFridge } from "../art.js";
 import { foodEmoji, dishEmoji, imageSearchUrl } from "../food.js";
 import { aiLoading } from "./aiLoading.js";
 import * as K from "../kitchen.js";
+import { openCookQuick } from "./cook.js";
 import { defaultZone } from "../categories.js";
 import { effectiveCategory, withCategory } from "../shopcat.js";
 
@@ -320,8 +321,9 @@ export function openRecipes() {
       card.querySelector("[data-shop]")?.addEventListener("click", async (ev) => { ev.currentTarget.disabled = true; await addMissing(missing); toast("Ajouté aux courses"); });
       card.querySelector("[data-cook]").onclick = async (ev) => {
         ev.currentTarget.disabled = true;
-        await K.insertMeal({ title: r.title, source: "maison", day: S.iso(new Date()), slot: "soir", cook_id: S.meId(), together: false, ingredients: asIngredients(r), recipe_id: saved?.id || null });
+        const meal = await K.insertMeal({ title: r.title, source: "maison", day: S.iso(new Date()), slot: "soir", cook_id: null, together: false, ingredients: asIngredients(r), recipe_id: saved?.id || null });
         toast("Au menu de ce soir");
+        if (meal) setTimeout(() => openCookQuick(meal), 450);
       };
       let saved = K.recipeByTitle(r.title);
       const keep = card.querySelector("[data-keep]");

@@ -6,6 +6,7 @@ import { artBasket, artTable } from "../art.js";
 import { renderFrigo, openRecipes, pantry, pending, boughtRow, openTidy } from "./frigo.js";
 import { renderMeals, boxCardVisible, openBoxSheet, openMealSheet } from "./meals.js";
 import { renderRecipes } from "./recipes.js";
+import { openDictate } from "./dictate.js";
 import { CATEGORIES, categoryOf, isStock } from "../categories.js";
 import { withCategory, setCategory, effectiveCategory, scheduleAI, runAI, ai, onAIState, classifiable, hasAIMarks } from "../shopcat.js";
 
@@ -178,7 +179,7 @@ export function renderCuisine() {
     const todo = live.filter((x) => !x.checked);
     const cart = live.filter((x) => x.checked);
     const block = el(html`<div>
-      <form class="add-row" novalidate><input class="input" name="item" placeholder="Ajouter un article, ex. 2 lait" autocomplete="off" enterkeyhint="enter" aria-label="Ajouter un article"><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button></form>
+      <form class="add-row" novalidate><span class="add-field"><input class="input" name="item" placeholder="Ajouter un article, ex. 2 lait" autocomplete="off" enterkeyhint="enter" aria-label="Ajouter un article"><button type="button" class="mic-mini" data-mic aria-label="Dicter ou coller une liste">${ic("mic")}</button></span><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button></form>
       <div class="suggest" data-sug></div>
       ${todo.length ? html`<h2 class="section-title t-cap c2 upper">À acheter <span>${todo.length}</span></h2>
       <div class="shop-tools">
@@ -187,7 +188,7 @@ export function renderCuisine() {
           <div class="seg flat" role="group" aria-label="Affichage de la liste"><button data-v="rayon" aria-pressed="${shopView === "rayon"}">Par rayon</button><button data-v="ajout" aria-pressed="${shopView === "ajout"}">Par ajout</button></div>
           <button class="btn secondary small sort-btn" data-sort aria-label="Trier la liste avec l'IA">${ic("sparkle", "xs")} Trier avec l'IA</button>
         </div>
-      </div>` : html`<section class="card" style="text-align:center;margin-top:16px;padding:20px"><div class="art-wrap">${raw(artBasket())}</div><p class="t-head" style="margin:12px 0 4px">La liste est vide</p><p class="c2 t-sub" style="margin:0">Tape un article, il apparaît chez vous deux.</p></section>`}
+      </div>` : html`<section class="card" style="text-align:center;margin-top:16px;padding:20px"><div class="art-wrap">${raw(artBasket())}</div><p class="t-head" style="margin:12px 0 4px">La liste est vide</p><p class="c2 t-sub" style="margin:0 0 14px">Tape un article, il apparaît chez vous deux.</p><button type="button" class="btn secondary" data-mic2>${ic("mic", "sm")} Dicter une liste</button></section>`}
       <div data-todo ${todo.length ? "" : "hidden"}></div>
       ${cart.length ? html`<h2 class="section-title t-cap c2 upper">Dans le panier <span>${cart.length}</span></h2><div class="list" data-cart></div>
         <button class="btn secondary block" data-finish style="margin-top:14px">${ic("basket", "sm")} Terminer les courses</button>` : ""}
@@ -216,6 +217,8 @@ export function renderCuisine() {
     paintAI(block);
     if (!ai.busy && !ai.error && classifiable(false).length) scheduleAI(1500);
     const form = block.querySelector("form");
+    form.querySelector("[data-mic]").onclick = () => openDictate();
+    block.querySelector("[data-mic2]")?.addEventListener("click", () => openDictate());
     const input = form.item;
     const drawSug = () => {
       const sug = suggestions(input.value.trim(), S.D().shopping.filter((x) => !x.archived_at));

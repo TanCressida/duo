@@ -2,6 +2,7 @@
 import { api } from "./api.js";
 import * as S from "./store.js";
 import { withCategory, scheduleAI } from "./shopcat.js";
+import { dishEmoji } from "./food.js";
 
 /* ---------- Noms d'ingrédients ---------- */
 export const norm = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").replace(/\s+/g, " ").trim();
@@ -113,6 +114,42 @@ export async function saveRecipe(r, extra = {}) {
 }
 export async function patchRecipe(id, patch) {
   await S.write(() => api.update("saved_recipes", { id }, patch), (D) => Object.assign((D.savedRecipes || []).find((x) => x.id === id) || {}, patch));
+}
+// Recette liée à un repas : par son lien, sinon par son titre.
+export const recipeOfMeal = (m) => (m.recipe_id && recipeById(m.recipe_id)) || recipeByTitle(m.title) || null;
+async function linkMeal(meal, recipeId) {
+  if (!meal?.id || String(meal.id).startsWith("tmp") || !recipeId || String(recipeId).startsWith("tmp")) return;
+  await S.write(() => api.update("meals", { id: meal.id }, { recipe_id: recipeId }), (D) => Object.assign(D.meals.find((x) => x.id === meal.id) || {}, { recipe_id: recipeId }));
+}
+const asRecipe = (m) => ({ title: m.title, source: m.source === "hellofresh" ? "hellofresh" : "manuel", ingredients: mealIngredients(m), emoji: dishEmoji(m.title) });
+// Un tap : garde le plat dans le répertoire et le met en favori ; un second tap le retire des favoris (la recette reste).
+export async function toggleMealFavorite(meal) {
+  const r = recipeOfMeal(meal);
+  if (r) {
+    if (String(r.id).startsWith("tmp")) return !!r.favorite;
+    const on = !r.favorite;
+    await patchRecipe(r.id, { favorite: on });
+    if (!meal.recipe_id) await linkMeal(meal, r.id);
+    return on;
+  }
+  const saved = await saveRecipe(asRecipe(meal), { favorite: true });
+  if (saved) await linkMeal(meal, saved.id);
+  return true;
+}
+export async function rateMeal(meal, rating) {
+  const r = recipeOfMeal(meal);
+  if (r && !String(r.id).startsWith("tmp")) { await patchRecipe(r.id, { rating }); if (!meal.recipe_id) await linkMeal(meal, r.id); return r; }
+  if (r) return r;
+  const saved = await saveRecipe(asRecipe(meal), { rating });
+  if (saved) await linkMeal(meal, saved.id);
+  return saved;
+}
+// Repas déjà posés dont le plat n'est pas encore dans le répertoire (un titre, une seule fois), les plus récents d'abord.
+export function unsavedMeals(limit = 6) {
+  const seen = new Set(), out = [];
+  const meals = (S.D()?.meals || []).filter((m) => m.title && !recipeOfMeal(m)).sort((a, b) => String(b.day || "").localeCompare(String(a.day || "")) || String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  for (const m of meals) { const k = norm(m.title); if (seen.has(k)) continue; seen.add(k); out.push(m); if (out.length >= limit) break; }
+  return out;
 }
 export async function deleteRecipe(id) {
   await S.write(() => api.remove("saved_recipes", { id }), (D) => { D.savedRecipes = (D.savedRecipes || []).filter((x) => x.id !== id); });

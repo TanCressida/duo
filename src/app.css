@@ -1201,3 +1201,66 @@ details.ing summary { cursor: pointer; min-height: 44px; display: flex; align-it
 .cat-chips .chip { min-height: 44px; }
 .entry[role="button"] { cursor: pointer; }
 .entry[role="button"]:focus-visible { outline: 3px solid var(--u); outline-offset: -3px; border-radius: 14px; }
+
+/* ----- Qui cuisine, cœur en un tap, alignements du carnet ----- */
+.cav { width: 28px; height: 28px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 13px; font-weight: 700; line-height: 1; background: var(--a); color: var(--on-a); overflow: hidden; flex: none; box-shadow: 0 0 0 2px var(--surface); }
+.cav.p-b { background: var(--b); color: var(--on-b); }
+.cav.lg { width: 40px; height: 40px; font-size: 17px; }
+.cav img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cav.none { background: transparent; color: var(--text2); border: 1.5px dashed var(--text3); box-shadow: none; font-weight: 600; }
+.cav-pair { display: inline-flex; align-items: center; flex: none; }
+.cav-pair .cav + .cav { margin-left: -10px; }
+.cookpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.cookpick .ck { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 84px; padding: 10px 4px; border-radius: 16px; background: var(--inset); color: var(--text); font-size: .8125rem; font-weight: 600; min-width: 0; }
+.cookpick .ck .cav { box-shadow: none; }
+.cookpick .ck .ck-l { max-width: 100%; }
+.cookpick .ck[aria-checked="true"] { background: color-mix(in oklab, var(--u, var(--accent)) 13%, transparent); box-shadow: inset 0 0 0 2px var(--u, var(--accent)); }
+.cookpick .ck:active { transform: scale(.97); }
+.mslot.row { display: flex; align-items: center; gap: 0; padding: 0; min-height: 56px; }
+.mslot.row .ms-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 4px; text-align: left; color: var(--text); border-radius: 12px; }
+.mslot.row .grow { min-width: 0; }
+.mslot .ms-ask { color: var(--u, var(--accent)); font-weight: 600; }
+.ms-act { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--text3); }
+.ms-act:active { background: var(--inset); }
+.ms-cook .cav { box-shadow: none; }
+.ms-cook .cav.none { width: 30px; height: 30px; }
+.ms-fav svg { width: 22px; height: 22px; }
+.ms-fav.on { color: #E0446A; }
+.ms-fav.on svg { fill: currentColor; animation: fav-pop 260ms var(--ease-spring); }
+.wk-title { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.wk-count { font-size: .8125rem; }
+.mrec { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.mrec .chip, .mrec .mrec-fav { min-height: 44px; }
+.mrec-fav { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 999px; background: var(--inset); color: var(--text); font-weight: 600; font-size: .9375rem; }
+.mrec-fav.on { color: #E0446A; background: color-mix(in oklab, #E0446A 12%, transparent); }
+.mrec-fav.on svg { fill: currentColor; }
+.mrec-rate { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.mrec-rate[hidden] { display: none; }
+.rs-row { display: flex; align-items: center; gap: 10px; }
+.rb-sugg { margin-top: 18px; }
+.rb-top .search-field { margin-bottom: 0; }
+.rb-top .search-field .input, .rb-top .btn { min-height: 48px; height: 48px; }
+.rb-top .btn { flex: none; padding: 0 18px; }
+.r-hero .fav.lg { align-self: flex-start; margin: -6px -8px 0 0; }
+
+/* ----- Dictée d'une liste de courses ----- */
+.add-field { position: relative; flex: 1; display: block; min-width: 0; }
+.add-field .input { width: 100%; padding-right: 52px; }
+.mic-mini { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--u, var(--accent)); }
+.mic-mini:active { background: var(--inset); }
+.mic-mini svg { width: 22px; height: 22px; }
+.dict-mic { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 4px 0 18px; }
+.mic-big { position: relative; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: var(--u, var(--accent)); color: #fff; box-shadow: 0 6px 18px color-mix(in srgb, var(--u, var(--accent)) 40%, transparent); transition: transform 160ms var(--ease-spring); }
+.mic-big:active { transform: scale(.94); }
+.mic-big .mic-ic { display: grid; place-items: center; }
+.mic-big svg { width: 34px; height: 34px; }
+.mic-big.live::before, .mic-big.live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--u, var(--accent)); animation: mic-ring 1.6s var(--ease-out) infinite; }
+.mic-big.live::after { animation-delay: .8s; }
+@keyframes mic-ring { from { transform: scale(1); opacity: .6; } to { transform: scale(1.7); opacity: 0; } }
+.dict-state { margin: 0; font-size: .9375rem; font-weight: 600; color: var(--text2); }
+.dict-busy { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 36px 8px 24px; }
+.dict-busy .ai-spark svg { width: 34px; height: 34px; }
+.dict-busy .ai-bar { width: 60%; }
+.dq-row { display: flex; align-items: center; gap: 8px; min-height: 52px; }
+.dq-row .ms-act { margin-right: -8px; }
+@media (prefers-reduced-motion: reduce) { .mic-big.live::before, .mic-big.live::after { animation: none; opacity: .35; } }

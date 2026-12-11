@@ -107,7 +107,7 @@ function cuisineGroup(todayIso, extra) {
   const soonNames = soonItems.slice(0, 3).map((x) => x.name.toLowerCase().replace(/\s*\(.*\)/, "")).join(", ") + (soonItems.length > 3 ? ", etc." : "");
   return groupHtml("cuisine", [
     ...(todays.length
-      ? todays.map((meal) => ({ attr: 'data-goto="repas"', icon: "plate", title: meal.title, sub: `${todays.length > 1 || K.slotOfMeal(meal) === "midi" ? K.SLOT_LABEL[K.slotOfMeal(meal)] + " · " : ""}${meal.cook_id ? `Cuisine : ${S.nameOf(meal.cook_id, { self: "toi" })}` : K.slotOfMeal(meal) === "midi" ? "Au menu ce midi" : "Au menu ce soir"}${meal.consumed_at ? " · Mangé" : ""}` }))
+      ? todays.map((meal) => ({ attr: 'data-goto="repas"', icon: "plate", title: meal.title, sub: `${todays.length > 1 || K.slotOfMeal(meal) === "midi" ? K.SLOT_LABEL[K.slotOfMeal(meal)] + " · " : ""}${meal.together ? "Vous cuisinez ensemble" : meal.cook_id ? `Cuisine : ${S.nameOf(meal.cook_id, { self: "toi" })}` : meal.consumed_at ? "" : "Qui cuisine ? À choisir"}${meal.consumed_at ? " · Mangé" : ""}` }))
       : [{ attr: 'data-goto="repas"', icon: "plate", title: "Rien de prévu ce soir", sub: "Choisir un repas" }]),
     ...(special ? [{ attr: `data-special="${special.day}"`, icon: "star", title: `${special.special_label}, ${inDays(S.parseISO(special.day))}`, sub: `${fmt.dateLong(S.parseISO(special.day))} · voir la semaine` }] : []),
     { attr: 'data-goto="courses"', icon: "basket", title: "Courses", sub: toBuy ? `${toBuy} article${toBuy > 1 ? "s" : ""} à acheter` : "Liste vide" },

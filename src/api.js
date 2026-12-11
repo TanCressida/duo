@@ -2,6 +2,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { addDays, iso } from "./calendar.js";
 import { classify } from "./categories.js";
+import { parseLocal } from "./listparse.js";
 
 export const SUPABASE_URL = "https://zjzvkrfncjdnbywuwhdh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_RlrfZ7RQsypXBTPUTKl29A_VLaj87CR";
@@ -58,6 +59,7 @@ function realBackend() {
     scanPantry: (image) => fn("recipes", { mode: "scan", image }, true),
     recipeCard: ({ image, text }) => fn("recipes", { mode: "card", ...(image ? { image } : { text }) }, true),
     categorize: (items) => fn("categorize", { items }, true),
+    parseList: (text) => fn("parse_list", { text }, true),
     async loadAll() {
       const from = iso(addDays(new Date(), -190));
       const [household, members, helpers, slots, overrides, swaps, liaison, meals, shopping, dateNights, pantry, wishes, savedRecipes, categoryRules] = await Promise.all([
@@ -68,7 +70,7 @@ function realBackend() {
         sb.from("day_overrides").select("*").gte("day", from).then(must),
         sb.from("swaps").select("*").order("created_at", { ascending: false }).limit(50).then(must),
         sb.from("liaison").select("*").order("due_date", { ascending: true, nullsFirst: false }).then(must),
-        sb.from("meals").select("*").order("created_at", { ascending: false }).limit(200).then(must),
+        sb.from("meals").select("*").order("created_at", { ascending: false }).limit(1500).then(must),
         sb.from("shopping").select("*").order("created_at", { ascending: false }).limit(300).then(must),
         sb.from("date_nights").select("*").order("day").then(must),
         sb.from("pantry").select("*").order("created_at", { ascending: false }).limit(300).then(must),
@@ -224,6 +226,12 @@ function demoBackend() {
       await wait(2400);
       if (!image && (text || "").length < 20) throw Object.assign(new Error("format"), { code: "format" });
       return { title: "Gratin dauphinois de courge et lardons", emoji: "🥔", image_query: "gratin de courge et lardons", servings: 2, minutes: 45, ingredients: [{ name: "Courge butternut", qty: "1" }, { name: "Lardons fumés", qty: "150 g" }, { name: "Crème fraîche", qty: "20 cl" }, { name: "Gruyère râpé", qty: "60 g" }, { name: "Oignon", qty: "1" }, { name: "Ail", qty: "2 gousses" }], steps: ["Préchauffer le four à 200 °C.", "Éplucher la courge, la couper en fines lamelles.", "Faire revenir l'oignon et les lardons 5 minutes.", "Disposer en couches avec la crème et l'ail.", "Parsemer de gruyère, enfourner 30 minutes."], tip: "Ajoutez de la noix de muscade dans la crème." };
+    },
+    async parseList(text) {
+      await wait(1500);
+      const items = parseLocal(text).map((x) => ({ ...x, category: x.category || "epicerie_salee" }));
+      if (!items.length) throw Object.assign(new Error("nothing"), { code: "nothing" });
+      return { items };
     },
     async categorize(items) {
       await wait(1300);
