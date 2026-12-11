@@ -1,6 +1,7 @@
 // Cuisine sans interface : rapprochement ingrédients et stock, lecture de lignes, recettes enregistrées, repas.
 import { api } from "./api.js";
 import * as S from "./store.js";
+import { withCategory, scheduleAI } from "./shopcat.js";
 
 /* ---------- Noms d'ingrédients ---------- */
 export const norm = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").replace(/\s+/g, " ").trim();
@@ -77,9 +78,10 @@ export function stockStatus(ingredients) {
 /* ---------- Courses ---------- */
 export async function addToShopping(names) {
   const have = new Set((S.D().shopping || []).filter((x) => !x.checked && !x.archived_at).map((x) => norm(x.name)));
-  const rows = [...new Set(names.map((n) => String(n).trim()).filter(Boolean))].filter((n) => !have.has(norm(n))).map((n) => ({ name: cap(n).slice(0, 80), qty: null }));
+  const rows = [...new Set(names.map((n) => String(n).trim()).filter(Boolean))].filter((n) => !have.has(norm(n))).map((n) => withCategory({ name: cap(n).slice(0, 80), qty: null }));
   if (!rows.length) return [];
   const out = await S.write(() => api.insert("shopping", rows), (D) => D.shopping.unshift(...rows.map((r, i) => ({ id: "tmp" + i + Date.now(), checked: false, added_by: S.meId(), created_at: new Date().toISOString(), ...r }))));
+  scheduleAI();
   return Array.isArray(out) ? out : [];
 }
 

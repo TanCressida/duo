@@ -6,6 +6,8 @@ import { artFridge } from "../art.js";
 import { foodEmoji, dishEmoji, imageSearchUrl } from "../food.js";
 import { aiLoading } from "./aiLoading.js";
 import * as K from "../kitchen.js";
+import { defaultZone } from "../categories.js";
+import { effectiveCategory, withCategory } from "../shopcat.js";
 
 const ZONES = [
   { id: "frigo", label: "Frigo", icon: "fridge" },
@@ -37,16 +39,17 @@ function dlc(it) {
 /* ---------- Courses achetées : arrivée automatique au frigo, infos à compléter ---------- */
 const FREEZER = /surgel|glace|sorbet|nuggets|petits pois/i;
 const CUPBOARD = /pâtes|pates|riz\b|farine|sucre|huile|vinaigre|conserve|boîte|boite|café|cafe|céréales|biscuit|semoule|lentilles|chips|compote|concassées/i;
-export function guessZone(name) {
+export function guessZone(name, byCategory = null) {
   const k = name.trim().toLowerCase();
   const seen = pantry().find((p) => p.name.toLowerCase() === k && p.zone);
   if (seen) return seen.zone;
+  if (byCategory) return byCategory; // zone d'après le rayon (surgelés, boissons, crèmerie...)
   if (FREEZER.test(k)) return "congelo";
   if (CUPBOARD.test(k)) return "placard";
   return "frigo";
 }
 export const pending = () => pantry().filter((x) => x.needs_info);
-export const boughtRow = (it) => ({ name: it.name, qty: it.qty || null, zone: guessZone(it.name), expires_on: null, needs_info: true, from_shopping: it.id });
+export const boughtRow = (it) => ({ name: it.name, qty: it.qty || null, zone: guessZone(it.name, defaultZone(effectiveCategory(it))), expires_on: null, needs_info: true, from_shopping: it.id });
 
 /* ---------- Date limite : demandée pour chaque produit, saisie rapide ou lue sur photo ---------- */
 const isoOf = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return S.iso(d); };
@@ -224,7 +227,7 @@ function openItem(it) {
   foot.querySelector("[data-used]").onclick = async () => {
     s.close();
     await remove();
-    await S.write(() => api.insert("shopping", { name: it.name.slice(0, 80), qty: null }), (D) => D.shopping.unshift({ id: "tmp" + Date.now(), checked: false, added_by: S.meId(), created_at: new Date().toISOString(), name: it.name, qty: null }));
+    await S.write(() => api.insert("shopping", withCategory({ name: it.name.slice(0, 80), qty: null })), (D) => D.shopping.unshift({ id: "tmp" + Date.now(), checked: false, added_by: S.meId(), created_at: new Date().toISOString(), ...withCategory({ name: it.name, qty: null }) }));
     toast(`${it.name} ajouté aux courses`);
   };
   foot.querySelector("[data-del]").onclick = async () => { s.close(); await remove(); toast("Retiré du stock"); };

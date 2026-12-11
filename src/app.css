@@ -1172,3 +1172,32 @@ details.ing summary { cursor: pointer; min-height: 44px; display: flex; align-it
 .mslot .grow, .rcard-main .grow, .wk-nav .grow, .r-hero .grow, .eat-name .grow { flex: 1; min-width: 0; }
 .mslot .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mslot .chev { color: var(--text3); flex: none; }
+
+/* ---------- Courses par rayon et tri par l'IA ---------- */
+.shop-tools { margin: -2px 0 6px; }
+.shop-bar { display: flex; align-items: center; gap: 10px; }
+.shop-bar .seg.flat { flex: 1; min-width: 0; }
+.shop-bar .seg.flat button { min-height: 44px; }
+.sort-btn { min-height: 44px; flex: none; gap: 6px; padding: 0 14px; color: var(--u); }
+.sort-btn svg { color: var(--u); }
+.ai-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 4px 6px; font-size: 0.8rem; line-height: 1.4; color: var(--text2); }
+.ai-line:empty { display: none; }
+.ai-line .ai-spark { flex: none; display: inline-grid; place-items: center; color: var(--u); }
+.ai-line .ai-spark + span { flex: 1 1 0; min-width: 0; }
+.ai-line .ai-spark svg { width: 15px; height: 15px; }
+.ai-line .retry { min-height: 44px; padding: 0 8px; color: var(--u); font-weight: 650; font-size: 0.8rem; }
+.ai-bar { flex-basis: 100%; display: block; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--u) 14%, transparent); overflow: hidden; position: relative; }
+.ai-bar::after { content: ""; position: absolute; inset: 0; width: 38%; border-radius: 3px; background: var(--u); animation: ai-slide 1.3s ease-in-out infinite; }
+@keyframes ai-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(280%); } }
+.ai-spark.twinkle svg { animation: ai-twinkle 1.1s ease-in-out infinite; }
+@keyframes ai-twinkle { 0%, 100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .ai-bar::after { animation: none; width: 55%; } .ai-spark.twinkle svg { animation: none; } }
+.ai-mark { display: inline-grid; place-items: center; margin-left: 6px; color: var(--u); vertical-align: -2px; }
+.ai-mark svg { width: 13px; height: 13px; }
+.shop-group { margin-top: 18px; }
+.shop-cat { display: flex; align-items: center; gap: 8px; margin: 0 4px 8px; font-size: 0.765rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--text2); }
+.shop-cat .e { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; font-size: .9rem; background: color-mix(in srgb, var(--ct) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ct) 22%, transparent); }
+.shop-cat .n { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text3); }
+.cat-chips .chip { min-height: 44px; }
+.entry[role="button"] { cursor: pointer; }
+.entry[role="button"]:focus-visible { outline: 3px solid var(--u); outline-offset: -3px; border-radius: 14px; }
