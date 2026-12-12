@@ -1679,3 +1679,19 @@ html[data-theme] .btn.primary, html[data-theme][data-tab] .btn.primary, html[dat
 :is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .cd-pin { box-shadow: 0 0 0 2.5px #1C1E24; }
 .cd-pin.past { opacity: 1; filter: saturate(.5) brightness(1.06); }
 .entry > .grow[role="button"] { min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+
+/* Palette pop : framboise pour l'action, violet pour le carnet, voiles pastel */
+:root { --act: #D1176A; --act-soft: #FDE4EF; --ink2: #5A4A55; --veil: #FBD6E6; --us-carnet: #6D28D9; --u-carnet: #6D28D9; }
+html[data-moment="matin"] { --veil: #FFE1C2; }
+html[data-moment="jour"] { --veil: #FBD6E6; }
+html[data-moment="doree"] { --veil: #FFD3C0; }
+html[data-moment="soir"] { --veil: #E6D8FA; }
+html[data-moment="nuit"] { --veil: #D9DDF7; }
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) { --act: #FF7EB6; --on-act: #2A0716; --act-soft: rgb(255 126 182 / .16); --ink2: #CFC4CC; --u-carnet: #C4A5FF; --us-carnet: #7C45E8; }
+.todo-badge::before { background: var(--act); }
+.card.task.todo-card .btn.primary { box-shadow: none; }
+.card.task.todo-card .btn.secondary { color: var(--act); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--act) 55%, transparent); }
+.ai-fab-ic { box-shadow: 0 0 0 3px #fff, 0 8px 18px color-mix(in oklab, var(--act) 38%, transparent); }
+.cd-done { stroke: color-mix(in oklab, var(--act) 70%, #FFC2DC); }
+:root { --act: #C2185B; --act-soft: #FDE8F1; }
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) { --act: #FF7EB6; --act-soft: rgb(255 126 182 / .16); }

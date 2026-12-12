@@ -157,7 +157,7 @@ export function renderWeek({ fresh } = {}) {
   };
   list.addEventListener("pointerup", end);
   list.addEventListener("pointercancel", () => { x0 = null; list.style.transform = ""; });
-  if (isCurrent && scrolledFor !== S.iso(mon)) { scrolledFor = S.iso(mon); scrollToToday(view); }
+  scrolledFor = S.iso(mon); // pas d'ancre automatique : l'écran s'ouvre en haut
   return view;
 }
 

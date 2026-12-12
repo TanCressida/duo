@@ -338,7 +338,7 @@ export function renderMeals() {
     view.querySelector("[data-cal]").onclick = () => openCalendar((k) => { goToWeek(k); draw(); });
     view.querySelector("[data-box]").onclick = () => openBoxSheet();
     root.replaceChildren(view);
-    if (cur && !scrolledToday) { scrolledToday = true; scrollToToday(root); }
+    scrolledToday = true; // pas d'ancre automatique : l'écran s'ouvre en haut
   };
   draw();
   return root;
