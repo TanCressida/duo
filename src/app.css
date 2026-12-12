@@ -1582,3 +1582,100 @@ html[data-aifab="on"] [data-finish] { width: calc(100% - 68px); }
 .card.task.todo-card .btn.primary { background: #C77700; color: #fff; box-shadow: 0 6px 16px -6px #C77700; }
 .card.task.todo-card .btn.secondary { color: #7A4A00; box-shadow: inset 0 0 0 1.5px #C77700; }
 :is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .todo-badge { color: #FFD79A; background: color-mix(in oklab, var(--c-amber) 28%, var(--surface)); }
+
+/* =====================================================================
+   Refonte v2 : base ivoire, voile coloré en tête d'écran, un seul bloc d'action,
+   barre à 5 emplacements avec bouton de dictée central.
+   ===================================================================== */
+:root { --ivory: #FBF8F3; --act: #A63F0A; --act-soft: #FBEBDD; --ink2: #5B4F45; --veil: #F6DFC3; --veil-h: 300px; --dock-h: 64px; --tabbar-h: 64px; }
+html[data-moment="matin"] { --veil: #FCE8C9; }
+html[data-moment="jour"] { --veil: #E4EEF7; }
+html[data-moment="doree"] { --veil: #F8D9B4; }
+html[data-moment="soir"] { --veil: #EBDDF0; }
+html[data-moment="nuit"] { --veil: #DCE0F2; }
+:is([data-theme="ardoise"], [data-theme="sauge"], [data-theme="sable"], [data-theme="lagon"], [data-theme="bordeaux"]) { --bg: #FBF8F3; --bg2: #FBF8F3; --inset: #F3EEE6; }
+:is([data-theme="ardoise"], [data-theme="sauge"], [data-theme="sable"], [data-theme="lagon"], [data-theme="bordeaux"]) body::before { background: var(--ivory); }
+:is([data-theme="ardoise"], [data-theme="sauge"], [data-theme="sable"], [data-theme="lagon"], [data-theme="bordeaux"]) .tabbar .pill { background: var(--act-soft); box-shadow: none; }
+:is([data-theme="ardoise"], [data-theme="sauge"], [data-theme="sable"], [data-theme="lagon"], [data-theme="bordeaux"]) .aura { height: var(--veil-h); background: linear-gradient(180deg, var(--veil) 0%, color-mix(in oklab, var(--veil) 45%, var(--ivory)) 55%, transparent 100%); opacity: 1; }
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .aura { height: 240px; background: radial-gradient(70% 90% at 15% 0%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 75%); }
+:is([data-theme="ardoise"], [data-theme="sauge"], [data-theme="sable"], [data-theme="lagon"], [data-theme="bordeaux"]) { --text3: #62574D; }
+
+/* En-tête : date, avatar, phrase d'état */
+.head-v2 { padding: calc(var(--sat) + 14px) 20px 6px; display: block; }
+.head-v2 .hd-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.head-v2 .hd-date { font-size: .8125rem; font-weight: 650; color: var(--ink2); letter-spacing: .01em; } .head-v2 .hd-date::first-letter { text-transform: uppercase; }
+.head-v2 .head-actions { display: flex; align-items: center; gap: 8px; }
+.head-v2 .icon-btn { width: 44px; height: 44px; }
+.head-v2 .avatar { width: 44px; height: 44px; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgb(60 40 20 / .14); }
+.phrase { margin: 6px 0 4px; font: 800 1.875rem/1.12 ui-rounded, -apple-system, system-ui, sans-serif; letter-spacing: -.02em; color: var(--text); text-wrap: balance; }
+
+/* Carte des trajets et cadran */
+.card.today-card.hero { padding: 14px 16px 10px; }
+.cadran { position: relative; margin: 2px auto 8px; width: 100%; max-width: 350px; aspect-ratio: 350 / 190; }
+.cadran svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cd-track { fill: none; stroke: color-mix(in oklab, var(--ink2) 16%, transparent); stroke-width: 6; stroke-linecap: round; }
+.cd-done { fill: none; stroke: color-mix(in oklab, var(--act) 55%, #F2B97A); stroke-width: 6; stroke-linecap: round; }
+.cd-halo { fill: #F7C873; opacity: .35; } .cd-sun { fill: #F3A93C; stroke: #fff; stroke-width: 3; }
+.cd-pin { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 999px; display: grid; place-items: center; font-weight: 800; font-size: .9rem; box-shadow: 0 0 0 2.5px #fff, 0 2px 6px rgb(60 40 20 / .18); overflow: hidden; }
+.cd-pin img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cd-pin.none { background: #fff; color: var(--ink2); border: 2px dashed color-mix(in oklab, var(--act) 60%, transparent); box-shadow: none; }
+.cd-pin.past { opacity: .55; }
+.cd-lab { position: absolute; transform: translate(14px, -50%); margin-top: 0; font-size: .75rem; font-weight: 650; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.cd-lab.past { opacity: .7; }
+.cd-center { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0; width: 60%; }
+.cd-center b { font: 800 2.25rem/1 ui-rounded, -apple-system, system-ui, sans-serif; letter-spacing: -.02em; color: var(--text); }
+.cd-center span { font-size: .8125rem; font-weight: 600; color: var(--ink2); margin-top: 2px; }
+
+/* À faire : une pile de 3 cartes, une couleur d'action */
+.todo-sec { margin-top: 4px; }
+.sect-h { display: flex; align-items: center; gap: 8px; margin: 18px 4px 8px; font-size: .75rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+.sect-h .n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--act); color: #fff; font-size: .75rem; letter-spacing: 0; }
+.todo-list { display: flex; flex-direction: column; gap: 10px; }
+.todo-list[hidden] { display: none; }
+.todo-list.more { margin-top: 10px; }
+.more-btn { margin: 10px auto 0; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; color: var(--act); font: inherit; font-weight: 700; font-size: .9375rem; cursor: pointer; display: block; }
+.card.task { background: #fff; border-radius: 20px; padding: 14px 14px 14px 18px; box-shadow: 0 1px 2px rgb(60 40 20 / .06), 0 4px 14px rgb(60 40 20 / .06); overflow: hidden; }
+.card.task::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--act); }
+.card.task .btn.small { min-height: 44px; padding: 0 16px; border-radius: 14px; font-weight: 700; }
+.card.task .btn.primary { background: var(--act); color: #fff; box-shadow: none; }
+.card.task .btn.secondary { background: transparent; color: var(--act); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--act) 55%, transparent); }
+.card.task.todo-card { background: #fff; box-shadow: 0 1px 2px rgb(60 40 20 / .06), 0 4px 14px rgb(60 40 20 / .06); }
+.card.task.todo-card .btn.primary { background: var(--act); }
+.todo-badge { color: var(--act); background: var(--act-soft); }
+
+/* Barre à 5 emplacements : 2 onglets, bouton central, 2 onglets */
+.tabbar { height: var(--dock-h); border-radius: 26px; padding: 4px 6px; left: calc(10px + var(--sal)); right: calc(10px + var(--sar)); }
+.tabbar.glass { background: rgb(255 255 255 / .94); }
+.tabbar .tab { min-width: 48px; font-size: .71875rem; letter-spacing: -.01em; color: var(--ink2); gap: 3px; }
+.tabbar .tab svg { width: 24px; height: 24px; }
+.tabbar .tab[aria-current="page"] { color: var(--act); }
+.tabbar .pill { background: var(--act-soft); box-shadow: none; }
+.dock-gap { flex: 0 0 70px; }
+.badge { background: var(--act); color: #fff; }
+.ai-fab { right: auto; left: 50%; bottom: calc(max(8px, calc(var(--sab) - 10px)) + 8px); margin-left: -30px; width: 60px; height: auto; min-width: 0; flex-direction: column; justify-content: flex-start; align-items: center; gap: 2px; overflow: visible; background: transparent; box-shadow: none; color: var(--ink2); z-index: 21; font-size: .75rem; font-weight: 700; }
+.ai-fab-ic { width: 54px; height: 54px; border-radius: 999px; background: var(--act); color: #fff; box-shadow: 0 0 0 3px #fff, 0 8px 18px rgb(166 63 10 / .32); margin-top: -26px; }
+.ai-fab-ic svg { width: 26px; height: 26px; }
+.ai-fab-lab, .ai-fab.tease .ai-fab-lab { max-width: none; opacity: 1; padding: 0; text-align: center; order: 2; font-size: .75rem; color: var(--ink2); }
+.ai-fab.tease::after { display: none; }
+.ai-fab.soft .ai-fab-ic { background: color-mix(in oklab, var(--act) 70%, #fff); }
+html[data-aifab="on"] .screen { padding-bottom: calc(var(--dock-h) + var(--sab) + 40px); }
+.ai-fab:focus-visible, .tabbar .tab:focus-visible, .more-btn:focus-visible, .card.task .btn:focus-visible { outline: 3px solid #1B5FBF; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .todo-badge::before { animation: none; } }
+.cd-lab.r { transform: translate(calc(-100% - 14px), -50%); }
+
+/* Une seule couleur d'action, claire et sombre */
+:root { --on-act: #fff; }
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) { --act: #F29A5E; --on-act: #2A1203; --act-soft: rgb(242 154 94 / .16); --ink2: #C9C2BA; }
+.tabbar .tab[data-tab][aria-current="page"] { color: var(--act) !important; }
+html[data-tab] .tabbar .pill { background: var(--act-soft) !important; box-shadow: none; }
+html[data-theme] .btn.primary, html[data-theme][data-tab] .btn.primary, html[data-theme] .card.task .btn.primary { background: var(--act); color: var(--on-act); }
+.sect-h .n, .badge { background: var(--act); color: var(--on-act); }
+.ai-fab-ic { background: var(--act); color: var(--on-act); }
+.card.task::before { background: var(--act); }
+.card.task .btn.secondary { color: var(--act); }
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .card.task, :is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .card.task.todo-card { background: var(--surface); }
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .tabbar.glass { background: rgb(28 30 36 / .94); }
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .ai-fab-ic { box-shadow: 0 0 0 3px #1C1E24, 0 8px 18px rgb(0 0 0 / .4); }
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .cd-pin { box-shadow: 0 0 0 2.5px #1C1E24; }
+.cd-pin.past { opacity: 1; filter: saturate(.5) brightness(1.06); }
+.entry > .grow[role="button"] { min-height: 44px; display: flex; flex-direction: column; justify-content: center; }

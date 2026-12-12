@@ -32,6 +32,59 @@ function nextSchoolDay(from) {
   return null;
 }
 
+// Phrase d'état : la seule ligne à lire en 2 secondes.
+function statePhrase(now, todayIso, focusIso, isSchool, sdToday) {
+  const kid = S.kidName(), meId = S.meId(), tomorrow = S.iso(S.addDays(now, 1));
+  const subj = (w) => (w.kind === "member" ? (w.id === meId ? "Tu" : w.name) : w.kind === "helper" ? w.name : null);
+  if (!focusIso) return sdToday.school ? "Aucun jour d'école à venir." : "Pas d'école à venir.";
+  if (focusIso === todayIso) {
+    for (const k of S.kindsOf(focusIso)) {
+      const sl = S.slotOf(focusIso, k), time = sl?.time || (k === "matin" ? "08:30" : "16:30");
+      if (at(focusIso, time) <= now) continue;
+      const w = S.who(sl), who = subj(w);
+      const verb = k === "matin" ? "dépose" : "récupère";
+      if (!who) return `Le ${k === "matin" ? "dépôt" : "retour"} de ${fmt.heure(time)} reste à définir.`;
+      return `${who} ${who === "Tu" ? verb + "s" : verb} ${kid} à ${fmt.heure(time)}.`;
+    }
+  }
+  const missing = S.kindsOf(focusIso).filter((k) => { const w = S.who(S.slotOf(focusIso, k)); return !(w.kind === "member" || w.kind === "helper"); }).length;
+  const label = focusIso === tomorrow ? "demain" : fmt.jour(S.parseISO(focusIso));
+  if (!isSchool && focusIso !== tomorrow) return missing ? `${missing} trajet${missing > 1 ? "s" : ""} à définir ${label}.` : `Pas d'école aujourd'hui. Prochain jour : ${label}.`;
+  return missing ? `${missing} trajet${missing > 1 ? "s" : ""} à définir ${label}.` : `Tout est calé pour ${label}.`;
+}
+
+// Cadran : la journée d'école en arc, le soleil à l'heure actuelle, une pastille par trajet.
+const ARC = { cx: 175, cy: 150, r: 135, from: 6.5 * 60, to: 19.5 * 60 };
+const arcPt = (f) => { const a = Math.PI * (1 - f); return [ARC.cx + ARC.r * Math.cos(a), ARC.cy - ARC.r * Math.sin(a)]; };
+function cadranHtml(day, now) {
+  const mins = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const frac = (m) => Math.min(1, Math.max(0, (m - ARC.from) / (ARC.to - ARC.from)));
+  const nowF = frac(now.getHours() * 60 + now.getMinutes());
+  const [sx, sy] = arcPt(nowF);
+  const kinds = S.kindsOf(day);
+  let next = null;
+  const pins = kinds.map((k) => {
+    const sl = S.slotOf(day, k), time = sl?.time || (k === "matin" ? "08:30" : "16:30");
+    const f = frac(mins(time)), [x, y] = arcPt(f), past = at(day, time) <= now;
+    if (!past && !next) next = { k, time, target: at(day, time) };
+    const w = S.who(sl), av = w.kind === "member" ? avatarOf(w.id) : null;
+    const inner = av?.img ? html`<img src="${av.img}" alt="">` : (w.initial || "?");
+    return html`<span class="cd-pin ${w.kind === "member" ? "av-" + w.color : w.kind === "helper" ? "av-t" : "none"} ${past ? "past" : ""}" style="left:${(x / 350 * 100).toFixed(2)}%;top:${(y / 190 * 100).toFixed(2)}%">${inner}</span><span class="cd-lab ${f > .5 ? "r" : ""} ${past ? "past" : ""}" style="left:${(x / 350 * 100).toFixed(2)}%;top:${(y / 190 * 100).toFixed(2)}%">${fmt.heure(time)}</span>`;
+  });
+  const left = next ? Math.round((next.target - now) / 60000) : null;
+  const big = next ? (left < 60 ? `${Math.max(left, 1)} min` : fmt.heure(next.time)) : "Terminé";
+  const sub = next ? (left < 60 ? `avant ${next.k === "matin" ? "le dépôt" : "la récupération"}` : `${next.k === "matin" ? "Dépôt" : "Récupération"}, ${relTime(next.target)}`) : "Les trajets du jour sont faits";
+  return html`<div class="cadran" role="img" aria-label="${big}, ${sub}">
+    <svg viewBox="0 0 350 190" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+      <path class="cd-track" d="M ${arcPt(0)[0]} ${arcPt(0)[1]} A ${ARC.r} ${ARC.r} 0 0 1 ${arcPt(1)[0]} ${arcPt(1)[1]}"/>
+      ${nowF > 0 ? html`<path class="cd-done" d="M ${arcPt(0)[0]} ${arcPt(0)[1]} A ${ARC.r} ${ARC.r} 0 0 1 ${sx} ${sy}"/>` : ""}
+      <circle class="cd-halo" cx="${sx}" cy="${sy}" r="22"/><circle class="cd-sun" cx="${sx}" cy="${sy}" r="12"/>
+    </svg>
+    ${pins}
+    <div class="cd-center"><b class="num">${big}</b><span>${sub}</span></div>
+  </div>`;
+}
+
 function lineHtml(day, kind) {
   const slot = S.slotOf(day, kind);
   const w = S.who(slot, { self: "Moi" });
@@ -41,7 +94,7 @@ function lineHtml(day, kind) {
   const isToday = day === S.iso(new Date());
   const whoHtml = w.kind === "member" || w.kind === "helper"
     ? pillHtml(w)
-    : w.kind === "tbd" ? html`<span class="who none">À trouver</span>` : html`<span class="who none">À répartir</span>`;
+    : w.kind === "tbd" ? html`<span class="who none">À trouver</span>` : html`<span class="who none">À définir</span>`;
   return html`<button class="today-line pressable" data-day="${day}" data-kind="${kind}">
     <span class="kind-ic">${ic(kind === "matin" ? "sun" : "moon", "sm")}</span>
     <span class="lbl"><b class="rounded num">${S.kindLabel(day, kind)}${S.schoolDay(day).mode === "home" ? "" : " " + fmt.heure(time)}</b>
@@ -166,31 +219,31 @@ export function renderToday() {
   const me = S.me();
   const tasks = buildTasks(now);
   const of = (u) => tasks.filter((t) => t.uni === u);
-  const couple = coupleGroup(now, of("couple"));
+  const couple = coupleGroup(now, []);
   const hasTonight = K.mealsOn(todayIso).some((m) => K.slotOfMeal(m) === "soir");
   const view = el(html`<main class="screen">
     <div class="aura" style="--next:${auraVar}" aria-hidden="true"></div>
-    <header class="head">
-      <div><h1 class="t-large"><span class="pastille lg emo-p" aria-hidden="true"><span class="emo">☀️</span></span>Aujourd'hui</h1><p class="sub c2 t-sub" style="margin:2px 0 0">${fmt.dateLong(now)}</p></div>
-      <div class="head-actions"><button class="icon-btn head-search" data-search aria-label="Rechercher">${ic("search")}</button>
-      <button class="avatar av-${S.colorOf(S.meId())}" style="${avatarOf(S.meId()).style}" data-settings aria-label="Réglages">${avatarOf(S.meId()).img ? html`<img src="${avatarOf(S.meId()).img}" alt="">` : (me?.display_name || "?").charAt(0)}</button></div>
+    <header class="head head-v2">
+      <div class="hd-top"><span class="hd-date">${fmt.dateLong(now)}</span>
+        <div class="head-actions"><button class="icon-btn head-search" data-search aria-label="Rechercher">${ic("search")}</button>
+        <button class="avatar av-${S.colorOf(S.meId())}" style="${avatarOf(S.meId()).style}" data-settings aria-label="Réglages">${avatarOf(S.meId()).img ? html`<img src="${avatarOf(S.meId()).img}" alt="">` : (me?.display_name || "?").charAt(0)}</button></div></div>
+      <h1 class="phrase">${statePhrase(now, todayIso, focusIso, isSchool, sdToday)}</h1>
     </header>
     ${!S.state.online ? html`<div class="banner">${ic("cloudoff", "sm")}<span>Hors ligne : tes modifications ne seront pas enregistrées avant le retour du réseau.</span></div>` : ""}
     ${!isSchool ? html`<div class="banner">${ic(sdToday.type === "vacances" ? "suitcase" : sdToday.wednesday ? "ball" : "flag", "sm")}<span>Pas d'école aujourd'hui${sdToday.label && sdToday.type !== "weekend" ? ` : ${sdToday.label.toLowerCase()}` : ""}.</span></div>` : ""}
     <div class="stack stagger">
-      ${hasTonight ? tonightHtml(todayIso, now) : ""}
-      <section class="grp school">${headHtml("school")}
-      ${focusIso ? html`<section class="card today-card" aria-label="${cardTitle}">
-        <div class="row" style="padding:10px 0 2px"><h2 class="t-3" style="flex:1">${cardTitle}</h2><button class="btn ghost small" data-kid style="margin-right:-12px">Pour ${S.kidName()} ${ic("right", "xs")}</button></div>
+      ${focusIso ? html`<section class="card today-card hero" aria-label="${cardTitle}">
+        <div class="row" style="padding:2px 0 0"><h2 class="t-3" style="flex:1">${cardTitle}</h2><button class="btn ghost small" data-kid style="margin-right:-12px">Pour ${S.kidName()} ${ic("right", "xs")}</button></div>
+        ${focusIso === todayIso ? cadranHtml(focusIso, now) : ""}
         ${S.kindsOf(focusIso).map((k) => lineHtml(focusIso, k))}
         ${eveningHtml(focusIso)}
       </section>` : html`<section class="card"><p class="c2" style="margin:0">Aucun jour d'école à venir dans le calendrier.</p></section>`}
-      ${of("school")}</section>
-      ${hasTonight ? "" : tonightHtml(todayIso, now)}
-      ${of("carnet").length ? html`<section class="grp carnet">${headHtml("carnet")}${of("carnet")}</section>` : ""}
+      ${tasks.length ? html`<section class="todo-sec" aria-label="À faire"><h2 class="sect-h">À faire <span class="n">${tasks.length}</span></h2>
+        <div class="todo-list">${tasks.slice(0, 3)}</div>
+        ${tasks.length > 3 ? html`<div class="todo-list more" hidden>${tasks.slice(3)}</div><button type="button" class="more-btn" data-more aria-expanded="false">Voir les ${tasks.length - 3} autres</button>` : ""}</section>` : ""}
+      ${tonightHtml(todayIso, now)}
       ${couple.html}
-      ${cuisineGroup(todayIso, of("cuisine"))}
-      ${of("other")}
+      ${cuisineGroup(todayIso, [])}
     </div>
   </main>`);
   view.querySelector("[data-settings]").onclick = openSettings;
@@ -206,6 +259,10 @@ export function renderToday() {
   view.querySelectorAll("[data-tn-cook]").forEach((b) => b.onclick = () => openCookQuick(S.D().meals.find((m) => m.id === b.dataset.tnCook)));
   view.querySelectorAll("[data-tn-eat]").forEach((b) => b.onclick = () => openEaten(b.dataset.tnEat));
   view.querySelectorAll("[data-goto]").forEach((b) => b.onclick = () => { localStorage.setItem("tandem-cuisine", b.dataset.goto); location.hash = "#/cuisine"; });
+  view.querySelector("[data-more]")?.addEventListener("click", (e) => {
+    const b = e.currentTarget, more = view.querySelector(".todo-list.more"), open = more.hidden;
+    more.hidden = !open; b.setAttribute("aria-expanded", String(open)); b.textContent = open ? "Voir moins" : `Voir les ${tasks.length - 3} autres`;
+  });
   bindTasks(view);
   return view;
 }
@@ -216,8 +273,7 @@ let primaryUsed = false;
 function task({ icon, title, text, actions = [], key, cls = "", badge = "" }) {
   const id = Math.random().toString(36).slice(2);
   handlers[id] = actions;
-  const primaryHere = !primaryUsed && actions.length > 0;
-  if (primaryHere) primaryUsed = true;
+  const primaryHere = actions.length > 0;
   const card = html`<section class="card task u-${uniOf(icon)} ${cls}" data-task="${id}" ${key ? html`data-key="${key}"` : ""}>
     <span class="kind-ic">${ico(icon, "sm")}</span>
     <div class="grow">${badge ? html`<span class="todo-badge">${badge}</span>` : ""}<p class="t-head" style="margin:0">${title}</p>${text ? html`<p class="t-sub c2" style="margin:2px 0 0">${text.replace(/\.\.$/, ".")}</p>` : ""}

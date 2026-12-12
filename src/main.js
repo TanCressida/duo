@@ -116,7 +116,7 @@ function renderTabbar(active) {
   if (!tabbar) {
     tabbar = el(html`<nav class="tabbar glass no-select" aria-label="Navigation">
       <span class="pill" aria-hidden="true"></span>
-      ${TABS.map((t) => html`<a class="tab" href="#/${t.id}" data-tab="${t.id}">${ic(t.icon)}<span>${t.label}</span></a>`)}
+      ${TABS.map((t, i) => html`${i === 2 ? html`<span class="dock-gap" aria-hidden="true"></span>` : ""}<a class="tab" href="#/${t.id}" data-tab="${t.id}">${ic(t.icon)}<span>${t.label}</span></a>`)}
     </nav>`);
     document.body.append(tabbar);
     document.body.classList.add("has-tabs");
@@ -176,13 +176,22 @@ function show(force = false) {
   renderTabbar(tab.id);
 }
 
+// Voile du haut d'écran : la teinte suit le moment de la journée, le fond reste fixe.
+function setMoment() {
+  const h = new Date().getHours();
+  document.documentElement.dataset.moment = h < 6 ? "nuit" : h < 10 ? "matin" : h < 16 ? "jour" : h < 19 ? "doree" : h < 22 ? "soir" : "nuit";
+}
+setMoment(); setInterval(setMoment, 5 * 60e3);
+
 // Bouton IA commun : un seul exemplaire, piloté par l'univers affiché (voir aiEntry.js).
 let aiReady = false;
 function ensureFab() {
   if (aiReady) return refreshAiEntry();
   aiReady = true;
   initAiEntry({
+    today: { cap: "Dicter", tease: AI_COPY.today.tease, aria: AI_COPY.today.aria, icon: "mic", onTap: () => openCarnetVoice() },
     cuisine: {
+      cap: AI_COPY.cuisine.cap,
       tease: AI_COPY.cuisine.tease, aria: AI_COPY.cuisine.aria,
       visible: () => true,
       soft: () => pantry().length < 3,
@@ -193,8 +202,8 @@ function ensureFab() {
         toast("Ajoute au moins 3 produits à ton stock pour lancer les recettes");
       },
     },
-    semaine: { tease: AI_COPY.semaine.tease, aria: AI_COPY.semaine.aria, onTap: () => openWeekVoice() },
-    carnet: { tease: AI_COPY.carnet.tease, aria: AI_COPY.carnet.aria, onTap: () => openCarnetVoice() },
+    semaine: { cap: "Dicter", tease: AI_COPY.semaine.tease, aria: AI_COPY.semaine.aria, icon: "mic", onTap: () => openWeekVoice() },
+    carnet: { cap: "Dicter", tease: AI_COPY.carnet.tease, aria: AI_COPY.carnet.aria, icon: "mic", onTap: () => openCarnetVoice() },
   });
 }
 

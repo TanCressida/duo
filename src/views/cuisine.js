@@ -63,10 +63,11 @@ function itemRow(it, { flat = false } = {}) {
   </div>`);
   row.querySelector(".tick").onclick = (e) => { e.stopPropagation(); row.querySelector(".tick").classList.toggle("on"); row.classList.add("leaving"); setTimeout(() => toggleItem(it), 280); };
   if (!it.checked) {
-    row.setAttribute("role", "button"); row.tabIndex = 0;
-    row.setAttribute("aria-label", `Modifier ${it.name}`);
+    const main = row.querySelector(".grow");
+    main.setAttribute("role", "button"); main.tabIndex = 0;
+    main.setAttribute("aria-label", `Modifier ${it.name}`);
     row.addEventListener("click", (e) => { if (!e.target.closest(".tick")) openItemSheet(it); });
-    row.addEventListener("keydown", (e) => { if (e.target === row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openItemSheet(it); } });
+    main.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openItemSheet(it); } });
   }
   return swipeable(row, { label: "Supprimer", onAction: () => S.write(() => api.remove("shopping", { id: it.id }), (D) => { D.shopping = D.shopping.filter((x) => x.id !== it.id); }) });
 }

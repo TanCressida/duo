@@ -60,12 +60,12 @@ function update() {
   if (curId !== id) {
     endTease(true); clearTimeout(startT);
     curId = id;
-    fab.querySelector(".ai-fab-lab").textContent = u.tease;
+    fab.querySelector(".ai-fab-lab").textContent = u.cap || "Dicter";
+    fab.querySelector(".ai-fab-ic").innerHTML = ic(u.icon || "sparkle", "sm").s;
     fab.setAttribute("aria-label", u.aria);
   }
   fab.classList.toggle("soft", !!u.soft?.());
   root.dataset.aifab = "on";
-  if (!seen.has(id) && !fab.classList.contains("tease")) startTease(id);
 }
 
 // cfg : { cuisine: { tease, aria, visible(seg), onTap, soft() }, semaine: {...}, carnet: {...} }

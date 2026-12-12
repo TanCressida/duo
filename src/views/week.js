@@ -27,7 +27,7 @@ function whoPill(slot, day, kind) {
   if (w.kind === "member" || w.kind === "helper") return pillHtml(w, pend ? html` <span class="c3 t-cap2">à confirmer</span>` : "");
   const past = day < S.iso(new Date());
   if (w.kind === "tbd") return html`<span class="who none ${past ? "past" : ""}">${past ? "Non trouvé" : "À trouver"}</span>`;
-  return html`<span class="who none ${past ? "past" : ""}">${past ? "Non réparti" : "À répartir"}</span>`;
+  return html`<span class="who none ${past ? "past" : ""}">${past ? "Non défini" : "À définir"}</span>`;
 }
 
 // Comme dans Cuisine : à l'ouverture, l'écran se cale sur aujourd'hui, les jours passés restent au-dessus.

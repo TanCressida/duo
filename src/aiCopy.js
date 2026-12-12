@@ -1,6 +1,7 @@
 // Textes des points d'entrée IA : une seule voix pour les trois univers. Tutoiement à l'impératif pour inviter, « je » pour l'action en cours, forme neutre pour un résultat.
 export const AI_COPY = {
-  cuisine: { tease: "Qu'est-ce qu'on mange ?", aria: "Demander une idée de recette" },
+  today: { tease: "Dicter", aria: "Dicter une note, une course ou un trajet" },
+  cuisine: { tease: "Qu'est-ce qu'on mange ?", aria: "Demander une idée de recette", cap: "Idées" },
   semaine: {
     tease: "Qui dépose, qui récupère ?", aria: "Dicter qui dépose et récupère",
     title: "La semaine de Guddu, en une phrase",
