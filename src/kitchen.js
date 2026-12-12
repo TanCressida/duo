@@ -188,9 +188,11 @@ export async function rateMeal(meal, rating) {
 // « On l'a cuisinée » : compte une fois, retient la date, et clôt le repas prévu ce jour-là pour ne pas le compter deux fois.
 export async function markCooked(r, day) {
   const meal = (S.D()?.meals || []).find((m) => m.day === day && !m.consumed_at && (m.recipe_id === r.id || (m.title && norm(m.title) === norm(r.title))));
-  const patch = { times_cooked: (r.times_cooked || 0) + 1, last_cooked_on: !r.last_cooked_on || day > r.last_cooked_on ? day : r.last_cooked_on };
+  // Même règle que « Mangé » (eaten.js) : un plat n'est compté qu'une fois pour un jour donné.
+  const already = r.last_cooked_on === day;
+  const patch = { times_cooked: (r.times_cooked || 0) + (already ? 0 : 1), last_cooked_on: !r.last_cooked_on || day > r.last_cooked_on ? day : r.last_cooked_on };
   const before = { times_cooked: r.times_cooked || 0, last_cooked_on: r.last_cooked_on || null };
-  await patchRecipe(r.id, patch);
+  if (!already) await patchRecipe(r.id, patch);
   const at = new Date().toISOString();
   if (meal) await S.write(() => api.update("meals", { id: meal.id }, { consumed_at: at, recipe_id: r.id }), (D) => Object.assign(D.meals.find((x) => x.id === meal.id) || {}, { consumed_at: at, recipe_id: r.id }));
   return { meal, undo: async () => { await patchRecipe(r.id, before); if (meal) await S.write(() => api.update("meals", { id: meal.id }, { consumed_at: null }), (D) => Object.assign(D.meals.find((x) => x.id === meal.id) || {}, { consumed_at: null })); } };

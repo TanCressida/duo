@@ -277,7 +277,7 @@ function scrollToToday(root) {
   requestAnimationFrame(() => {
     const t = root.querySelector(".wk-day.today"), sc = document.getElementById("app");
     if (!t || !sc || !sc.contains(t)) return;
-    const top = t.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12;
+    const top = t.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 56;
     if (top > 80) sc.scrollTo({ top, behavior: "auto" });
   });
 }

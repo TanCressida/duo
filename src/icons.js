@@ -21,6 +21,7 @@ const P = {
   plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
   close: '<path d="M6 6l12 12"/><path d="M18 6 6 18"/>',
   left: '<path d="m15 5-7 7 7 7"/>',
+  up: '<path d="m5 15 7-7 7 7"/>',
   right: '<path d="m9 5 7 7-7 7"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',

@@ -23,14 +23,14 @@ export function openNotifSheet() {
   const o = S.other();
   const st = notifState();
   const body = el(html`<div>
-    <p class="c2" style="margin:0">Tandem ne te dérange que pour trois choses :</p>
+    <p class="c2" style="margin:0">Golday ne te dérange que pour trois choses :</p>
     <ul class="steps" style="padding:0;margin:16px 0 0">
       <li><span class="n">${ic("week", "sm")}</span><span>Le dimanche à 17h, si la semaine qui vient n'est pas encore répartie. Jamais pendant les vacances.</span></li>
       <li><span class="n">${ic("swap", "sm")}</span><span>Quand ${o?.display_name || "l'autre"} te confie un trajet, pour que tu confirmes.</span></li>
       <li><span class="n">${ic("heart", "sm")}</span><span>Quand une soirée à deux est proposée.</span></li>
     </ul>
-    ${st === "browser" ? html`<div class="banner" style="margin-top:18px">${ic("addhome", "sm")}<span>Sur iPhone, les notifications ne marchent qu'une fois Tandem ajouté à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil ».</span></div>` : ""}
-    ${st === "denied" ? html`<div class="banner" style="margin-top:18px">${ic("bell", "sm")}<span>Les notifications sont bloquées. Pour les réactiver : Réglages iOS, Notifications, Tandem. Si Tandem n'y figure pas, supprime l'appli de l'écran d'accueil puis ajoute-la à nouveau depuis Safari.</span></div>` : ""}
+    ${st === "browser" ? html`<div class="banner" style="margin-top:18px">${ic("addhome", "sm")}<span>Sur iPhone, les notifications ne marchent qu'une fois Golday ajouté à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil ».</span></div>` : ""}
+    ${st === "denied" ? html`<div class="banner" style="margin-top:18px">${ic("bell", "sm")}<span>Les notifications sont bloquées. Pour les réactiver : Réglages iOS, Notifications, Golday. Si Golday n'y figure pas, supprime l'appli de l'écran d'accueil puis ajoute-la à nouveau depuis Safari.</span></div>` : ""}
   </div>`);
   const foot = el(html`<div class="stack">
     ${st === "default" ? html`<button class="btn primary block" data-on>Activer les notifications</button>` : ""}

@@ -111,8 +111,10 @@ export function openEaten(mealId) {
     const at = new Date().toISOString();
     const journal = { by: S.meId(), items: use.map((r) => ({ name: r.item.name, state: r.state })), extra: skip ? [] : extra.slice(), hors: hors.map((i) => i.name) };
     const patch = { consumed_at: at, consumed: journal };
-    const rpatch = recipe ? { times_cooked: (recipe.times_cooked || 0) + 1, last_cooked_on: meal.day } : null;
-    const before = recipe ? { times_cooked: recipe.times_cooked || 0, last_cooked_on: recipe.last_cooked_on || null } : null;
+    // Un plat compte une seule fois pour un jour donné : si « Cuisinée » l'a déjà compté ce jour-là, on ne recompte pas.
+    const counts = recipe && recipe.last_cooked_on !== meal.day;
+    const rpatch = counts ? { times_cooked: (recipe.times_cooked || 0) + 1, last_cooked_on: meal.day } : null;
+    const before = counts ? { times_cooked: recipe.times_cooked || 0, last_cooked_on: recipe.last_cooked_on || null } : null;
     s.close();
     await S.write(async () => {
       for (const it of removed) await api.remove("pantry", { id: it.id });

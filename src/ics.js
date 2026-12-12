@@ -55,7 +55,7 @@ export function buildIcs(scope = "me") {
       add(`liaison-${e.id}`, [`DTSTART;VALUE=DATE:${ymd(e.due_date)}`, `DTEND;VALUE=DATE:${ymd(next)}`, `SUMMARY:${esc(label)}`]);
     }
   }
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tandem//FR", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Tandem", ...ev.flat(), "END:VCALENDAR"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Golday//FR", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Golday", ...ev.flat(), "END:VCALENDAR"];
   return { text: lines.map(fold).join("\r\n") + "\r\n", count: ev.length };
 }
 
@@ -64,7 +64,7 @@ export async function shareIcs(scope) {
   if (!count) return { count: 0 };
   const file = new File([text], "tandem.ics", { type: "text/calendar" });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: "Tandem" }); return { count }; }
+    try { await navigator.share({ files: [file], title: "Golday" }); return { count }; }
     catch (e) { if (e?.name === "AbortError") return { count, cancelled: true }; }
   }
   const url = URL.createObjectURL(file);

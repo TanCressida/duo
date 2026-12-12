@@ -1,5 +1,5 @@
-// Service worker de Tandem : cache de l'application et notifications push.
-const VERSION = "202612112307";
+// Service worker de Golday : cache de l'application et notifications push.
+const VERSION = "202612120928";
 const CACHE = `tandem-${VERSION}`;
 const SHELL = ["./", "./index.html", `./app.js?v=${VERSION}`, `./app.css?v=${VERSION}`, `./theme.js?v=${VERSION}`, "./manifest.webmanifest", "./icons/icon-192.png", "./icons/apple-touch-icon.png"];
 
@@ -31,7 +31,7 @@ self.addEventListener("fetch", (e) => {
 });
 
 self.addEventListener("push", (e) => {
-  let msg = { title: "Tandem", body: "" };
+  let msg = { title: "Golday", body: "" };
   try { msg = { ...msg, ...e.data.json() }; } catch { msg.body = e.data ? e.data.text() : ""; }
   e.waitUntil(self.registration.showNotification(msg.title, {
     body: msg.body,

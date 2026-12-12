@@ -1,6 +1,6 @@
 {
-  "name": "Tandem",
-  "short_name": "Tandem",
+  "name": "Golday",
+  "short_name": "Golday",
   "description": "Les trajets de la semaine, à deux.",
   "lang": "fr",
   "start_url": "./#/",
@@ -8,8 +8,8 @@
   "id": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0E0F12",
-  "theme_color": "#0E0F12",
+  "background_color": "#0A4231",
+  "theme_color": "#0A4231",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

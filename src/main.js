@@ -86,6 +86,32 @@ function route() {
 let current = null; // onglet affiché
 let tabbar = null;
 
+// Retour en haut : un bouton discret en haut d'écran, visible seulement quand on remonte (Semaine et Cuisine/Repas).
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function scrollTop0() { const sc = document.getElementById("app"); if (sc && sc.scrollTop > 0) sc.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" }); }
+function initToTop() {
+  const sc = document.getElementById("app");
+  if (!sc || document.querySelector(".to-top")) return;
+  const b = el(html`<button type="button" class="to-top" aria-label="Remonter en haut de la semaine" tabindex="-1">${ic("up", "sm")}<span>Haut de la semaine</span></button>`);
+  document.body.append(b);
+  let last = 0, up = 0, away = 0, timer = null, armed = true;
+  const eligible = () => !!sc.querySelector(".day-card[data-day], .wk-day");
+  const hide = () => { b.classList.remove("on"); b.tabIndex = -1; clearTimeout(timer); };
+  const show = () => { b.classList.add("on"); b.tabIndex = 0; clearTimeout(timer); timer = setTimeout(hide, 3000); };
+  sc.addEventListener("scroll", () => {
+    const y = sc.scrollTop, dy = y - last; last = y;
+    if (!eligible() || y < 24) { up = 0; if (y < 24) { armed = true; away = 0; } return hide(); }
+    if (dy > 0) { away = Math.max(away, y); up = 0; if (dy > 24) hide(); return; }
+    if (!armed && away > 160 + 0 && y < away - 40) armed = true;
+    up += -dy;
+    if (armed && y > 160 && up > 40) show();
+  }, { passive: true });
+  b.addEventListener("click", () => { hide(); armed = false; away = 0; up = 0; scrollTop0(); });
+  addEventListener("hashchange", () => { hide(); up = 0; });
+  new MutationObserver(() => { if (document.querySelector("#sheets")?.children.length) hide(); }).observe(document.body, { childList: true, subtree: true });
+  window.__toTop = { show, hide };
+}
+
 function renderTabbar(active) {
   if (!tabbar) {
     tabbar = el(html`<nav class="tabbar glass no-select" aria-label="Navigation">
@@ -96,6 +122,7 @@ function renderTabbar(active) {
     document.body.classList.add("has-tabs");
   }
   const tabs = [...tabbar.querySelectorAll(".tab")];
+  if (!tabbar.dataset.topBound) { tabbar.dataset.topBound = "1"; tabbar.addEventListener("click", (e) => { const a = e.target.closest(".tab"); if (a && a.hasAttribute("aria-current")) { e.preventDefault(); scrollTop0(); } }); initToTop(); }
   tabs.forEach((a) => a.toggleAttribute("aria-current", false));
   const act = tabs.find((a) => a.dataset.tab === active);
   if (act) {
@@ -157,7 +184,7 @@ function ensureFab() {
   initAiEntry({
     cuisine: {
       tease: AI_COPY.cuisine.tease, aria: AI_COPY.cuisine.aria,
-      visible: (seg) => seg !== "recettes",
+      visible: () => true,
       soft: () => pantry().length < 3,
       onTap: () => {
         if (pantry().length >= 3) return openRecipes();
@@ -226,7 +253,7 @@ async function start() {
   try { await boot(); } catch (e) {
     console.error(e);
     reveal();
-    if (!app.firstElementChild || app.querySelector(".splash")) app.innerHTML = `<div class="auth"><p class="c2">Tandem a rencontré un problème au démarrage.</p><p class="c3 t-note" style="word-break:break-word">${String(e?.message || e).slice(0, 160).replace(/[<>&]/g, "")}</p></div>`;
+    if (!app.firstElementChild || app.querySelector(".splash")) app.innerHTML = `<div class="auth"><p class="c2">Golday a rencontré un problème au démarrage.</p><p class="c3 t-note" style="word-break:break-word">${String(e?.message || e).slice(0, 160).replace(/[<>&]/g, "")}</p></div>`;
   }
 }
 async function boot() {
@@ -238,7 +265,7 @@ async function boot() {
     show(true);
     reveal();
     startRealtime();
-    try { await sync(); } catch { if (!state.data) app.innerHTML = '<div class="auth"><p class="c2">Connexion impossible. Vérifie le réseau puis rouvre Tandem.</p></div>'; }
+    try { await sync(); } catch { if (!state.data) app.innerHTML = '<div class="auth"><p class="c2">Connexion impossible. Vérifie le réseau puis rouvre Golday.</p></div>'; }
     ensureAvatarColor();
     maybeOpenSundayPaint();
     refreshPush();

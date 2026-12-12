@@ -8,7 +8,7 @@ const logo = html`<img class="logo" src="icons/icon-192.png" alt="" width="76" h
 
 export function renderLogin(root) {
   const view = el(html`<main class="auth enter">
-    <div class="brand">${logo}<div><h1 class="t-1">Tandem</h1><p class="c2 t-sub" style="margin:6px 0 0">Les trajets de la semaine, à deux.</p></div></div>
+    <div class="brand">${logo}<div><h1 class="t-1">Golday</h1><p class="c2 t-sub" style="margin:6px 0 0">Les trajets de la semaine, à deux.</p></div></div>
     <form novalidate>
       <div class="field"><label for="email">E-mail</label><input class="input" id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></div>
       <div class="field"><label for="pw">Mot de passe</label><input class="input" id="pw" name="password" type="password" autocomplete="current-password" required></div>
@@ -51,12 +51,12 @@ export async function renderActivation(root, token) {
   let name = info.display_name && info.display_name !== "Elle" ? info.display_name : "";
 
   const steps = [
-    () => html`<div class="brand left">${logo}<h1 class="t-1">Bienvenue dans Tandem</h1>
+    () => html`<div class="brand left">${logo}<h1 class="t-1">Bienvenue dans Golday</h1>
         <p class="c2" style="margin:0">Une appli privée pour vous deux : qui dépose et qui récupère votre fils, le carnet de l'école, les repas et vos soirées.</p></div>
-        ${inAppBrowser() ? html`<div class="banner">${ic("share", "sm")}<span>Ouvre ce lien dans Safari pour pouvoir installer Tandem sur ton écran d'accueil.</span></div>
+        ${inAppBrowser() ? html`<div class="banner">${ic("share", "sm")}<span>Ouvre ce lien dans Safari pour pouvoir installer Golday sur ton écran d'accueil.</span></div>
           <button class="btn secondary block" data-copy type="button">${ic("copy", "sm")} Copier le lien</button>` : ""}
         <button class="btn primary block" data-next type="button">Commencer</button>`,
-    () => html`<h1 class="t-2" style="margin-bottom:18px">Ce que Tandem garde</h1>
+    () => html`<h1 class="t-2" style="margin-bottom:18px">Ce que Golday garde</h1>
         <ul class="steps" style="padding:0;margin:0 0 24px">
           <li><span class="n">${ic("lock", "sm")}</span><span>Votre planning, le carnet, les repas et les courses. Rien d'autre : ni position, ni contacts, ni photos.</span></li>
           <li><span class="n">${ic("people", "sm")}</span><span>Seuls vos deux comptes y ont accès. Ton mot de passe n'est connu que de toi.</span></li>
@@ -74,12 +74,12 @@ export async function renderActivation(root, token) {
           <p class="err" role="alert"></p>
           <button class="btn primary block" type="submit">Enregistrer</button>
         </form>`,
-    () => html`<h1 class="t-2" style="margin-bottom:6px">Installe Tandem</h1>
-        <p class="c2 t-sub" style="margin:0 0 20px">Tandem s'utilise depuis ton écran d'accueil, en plein écran, avec les notifications.</p>
+    () => html`<h1 class="t-2" style="margin-bottom:6px">Installe Golday</h1>
+        <p class="c2 t-sub" style="margin:0 0 20px">Golday s'utilise depuis ton écran d'accueil, en plein écran, avec les notifications.</p>
         <ol class="steps" style="padding:0;margin:0 0 20px">
           <li><span class="n">1</span><span>Touche ${ic("share", "sm")} Partager dans Safari.</span></li>
           <li><span class="n">2</span><span>Choisis « Sur l'écran d'accueil », puis Ajouter.</span></li>
-          <li><span class="n">3</span><span>Ouvre Tandem depuis ton écran d'accueil et connecte-toi une 2ème fois : ton trousseau remplira tout.</span></li>
+          <li><span class="n">3</span><span>Ouvre Golday depuis ton écran d'accueil et connecte-toi une 2ème fois : ton trousseau remplira tout.</span></li>
         </ol>
         <a class="btn secondary block" href="#/">J'ai installé l'appli</a>`,
   ];

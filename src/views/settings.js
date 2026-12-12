@@ -7,7 +7,7 @@ import { THEMES, applyTheme } from "../themes.js";
 import { notifState, openNotifSheet } from "./notifs.js";
 import { enablePush, dropPush } from "../push.js";
 import { openHelperSheet } from "./helpers.js";
-import { avatarOf, photoToAvatar } from "../avatar.js";
+import { avatarOf, photoToAvatar, MEMBER_COLORS, applyMemberColors } from "../avatar.js";
 
 export function openSettings() {
   const s = openSheet({ title: "Réglages", full: true });
@@ -21,6 +21,7 @@ export function openSettings() {
     const otherPush = S.state.pushStatus.find((p) => p.user_id === o?.user_id);
     const mem = S.members();
     const mav = avatarOf(S.meId());
+    const otherColor = (S.other()?.member_color || "").toLowerCase();
     const myIsA = mem[0]?.user_id === S.meId();
     const myTarget = myIsA ? hh.target_a : 100 - hh.target_a;
     const body = el(html`<div>
@@ -34,7 +35,11 @@ export function openSettings() {
               ${mav.img ? html`<button class="link" data-photo-rm>Retirer la photo</button>` : ""}
             </div>
           </div>
-          ${mav.img ? html`<p class="t-note c3" style="margin:12px 0 0">La couleur de fond se règle toute seule d'après ta photo.</p>` : ""}
+          <div class="mcolors" style="margin-top:14px">
+            <p class="t-head" style="margin:0 0 4px">Ta couleur dans l'appli</p>
+            <p class="t-note c2" style="margin:0 0 10px">Pastilles, répartition de la semaine et récap du mois.</p>
+            <div class="swatches" role="radiogroup" aria-label="Ma couleur">${MEMBER_COLORS.map((c) => html`<button type="button" class="mswatch" role="radio" aria-checked="${(me.member_color || "").toLowerCase() === c.hex.toLowerCase()}" aria-label="${c.name}" title="${c.name}" data-mcolor="${c.hex}" ${otherColor === c.hex.toLowerCase() ? "disabled" : ""} style="--sw:${c.hex}"></button>`)}<button type="button" class="mswatch auto" role="radio" aria-checked="${!me.member_color}" aria-label="Automatique" title="Automatique${mav.img ? ", d'après ta photo" : ""}" data-mcolor="">A</button></div>
+          </div>
         </div>
         <div class="list" style="margin-top:12px">
           <label class="li plain"><span class="grow">Prénom</span><input class="input" data-f="display_name" value="${me.display_name}" maxlength="14" style="max-width:55%;min-height:44px;text-align:right;border:0;background:transparent;padding:0"></label>
@@ -102,7 +107,7 @@ export function openSettings() {
         ${log.length ? html`<div class="card" style="margin-top:12px"><p class="t-head" style="margin:0 0 6px">Liens de récupération créés pour ton compte</p>${log.map((l) => html`<p class="t-note c2" style="margin:4px 0 0">Par ${l.by_name || "?"} le ${new Date(l.created_at).toLocaleDateString("fr-FR")}${l.used_at && new Date(l.used_at) - new Date(l.created_at) > 1000 ? `, utilisé le ${new Date(l.used_at).toLocaleDateString("fr-FR")}` : ""}</p>`)}</div>` : ""}
         <button class="btn ghost danger block" data-del style="margin-top:12px">Supprimer mon compte</button>
       </section>
-      <p class="t-note c3" style="text-align:center;margin-top:28px">Tandem, données hébergées à Paris. Aucune publicité, aucune mesure d'audience.</p>
+      <p class="t-note c3" style="text-align:center;margin-top:28px">Golday, données hébergées à Paris. Aucune publicité, aucune mesure d'audience.</p>
     </div>`);
     body.style.display = "flex"; body.style.flexDirection = "column"; body.style.gap = "26px";
     s.body.replaceChildren(body);
@@ -122,6 +127,12 @@ export function openSettings() {
       try { const p = await photoToAvatar(f); await saveAvatar({ avatar_img: p.img, avatar_color: p.color }); toast("Photo enregistrée"); }
       catch { toast("Cette photo ne peut pas être lue"); }
     };
+    body.querySelectorAll("[data-mcolor]").forEach((b) => b.onclick = async () => {
+      const v = b.dataset.mcolor || null;
+      await saveAvatar({ member_color: v });
+      applyMemberColors();
+      toast("Couleur enregistrée");
+    });
     body.querySelector("[data-photo-rm]")?.addEventListener("click", () => saveAvatar({ avatar_img: null, avatar_color: null }));
     body.querySelectorAll("[data-theme-id]").forEach((b) => b.onclick = async () => {
       const id = b.dataset.themeId;
@@ -225,7 +236,7 @@ async function openRecovery(o) {
       const share = el(html`<div class="stack"><button class="btn primary block" data-share>${ic("share", "sm")} Envoyer le lien</button><button class="btn secondary block" data-copy>${ic("copy", "sm")} Copier</button></div>`);
       foot.replaceChildren(share);
       share.querySelector("[data-share]").onclick = async () => {
-        try { await navigator.share({ title: "Tandem", text: "Ton lien pour choisir un nouveau mot de passe Tandem (à ouvrir dans Safari) :", url: r.link }); }
+        try { await navigator.share({ title: "Golday", text: "Ton lien pour choisir un nouveau mot de passe Golday (à ouvrir dans Safari) :", url: r.link }); }
         catch { /* annulé */ }
       };
       share.querySelector("[data-copy]").onclick = async () => { try { await navigator.clipboard.writeText(r.link); toast("Lien copié"); } catch { toast("Copie impossible"); } };

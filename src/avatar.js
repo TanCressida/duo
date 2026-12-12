@@ -14,6 +14,18 @@ export const AV_COLORS = [
 ];
 
 const HEX = /^#[0-9a-f]{6}$/i;
+
+// Couleurs proposées dans Réglages pour identifier chaque personne dans toute l'appli.
+export const MEMBER_COLORS = [
+  { id: "azur", name: "Azur", hex: "#2F62E0" },
+  { id: "sarcelle", name: "Sarcelle", hex: "#1F9E8F" },
+  { id: "brun", name: "Cacao", hex: "#8A4B24" },
+  { id: "ambre", name: "Ambre", hex: "#E39A2B" },
+  { id: "emeraude", name: "Émeraude", hex: "#12875A" },
+  { id: "violet", name: "Violet", hex: "#6D4BE0" },
+  { id: "rose", name: "Rose", hex: "#D6457A" },
+  { id: "ardoise", name: "Ardoise", hex: "#3B4252" },
+];
 const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 export function colorSpec(v) {
   const c = AV_COLORS.find((x) => x.id === v);
@@ -25,13 +37,12 @@ export function colorSpec(v) {
 // Style en ligne d'un avatar : vide quand la couleur d'identité du thème s'applique.
 export function avatarOf(userId) {
   const m = S.members().find((x) => x.user_id === userId);
-  const c = colorSpec(m?.avatar_color);
   return {
     initial: (m?.display_name || "?").charAt(0),
     img: m?.avatar_img || null,
-    custom: !!c,
-    style: c ? `background:${c.bg};color:${c.fg}` : "",
-    pillStyle: c ? `background:color-mix(in oklab, ${c.bg} 20%, transparent)` : "",
+    custom: false,
+    style: "",
+    pillStyle: "",
   };
 }
 
@@ -117,21 +128,23 @@ export function applyMemberColors() {
   const dark = DARK.includes(root.dataset.theme);
   const mem = S.members().slice(0, 2);
   // Teinte de chacun : celle de la photo quand elle en a une, sinon (photo grise ou très sombre) une teinte écartée de l'autre.
-  const base = mem.map((m) => (HEX.test(m.avatar_color || "") && m.avatar_img ? hexToHsl(m.avatar_color) : null));
-  const hue = base.map((c) => (c && c[1] >= 0.12 ? c[0] : null));
+  const chosen = mem.map((m) => HEX.test(m.member_color || ""));
+  const base = mem.map((m, i) => (chosen[i] ? hexToHsl(m.member_color) : HEX.test(m.avatar_color || "") && m.avatar_img ? hexToHsl(m.avatar_color) : null));
+  const hue = base.map((c, i) => (chosen[i] ? c[0] : c && c[1] >= 0.12 ? c[0] : null));
   const gap = (x, y) => { const d = Math.abs(x - y) % 360; return Math.min(d, 360 - d); };
   if (hue[0] == null && hue[1] == null) { if (base[0]) hue[0] = 25; if (base[1]) hue[1] = 175; }
   else if (hue[0] == null && base[0]) hue[0] = (hue[1] + 150) % 360;
   else if (hue[1] == null && base[1]) hue[1] = (hue[0] + 150) % 360;
-  if (hue[0] != null && hue[1] != null && gap(hue[0], hue[1]) < 60) hue[1] = (hue[0] + 150) % 360;
+  if (hue[0] != null && hue[1] != null && gap(hue[0], hue[1]) < 60 && !chosen[1]) hue[1] = (hue[0] + 150) % 360;
   mem.forEach((m, i) => {
     const k = i === 0 ? "a" : "b";
     const keys = [`--${k}`, `--on-${k}`, `--${k}-soft`, `--${k}-line`];
     if (!base[i]) { keys.forEach((p) => root.style.removeProperty(p)); return; }
     let [, s, l] = base[i];
     const h = hue[i] ?? base[i][0];
-    s = Math.min(0.78, Math.max(0.5, s));
-    l = dark ? Math.min(0.72, Math.max(0.58, l)) : Math.min(0.44, Math.max(0.3, l));
+    // Couleur choisie : respectée telle quelle en clair, éclaircie seulement en thème sombre pour rester lisible.
+    if (chosen[i]) { s = Math.max(0.4, s); l = dark ? Math.min(0.72, Math.max(0.56, l + 0.08)) : Math.min(0.5, Math.max(0.26, l)); }
+    else { s = Math.min(0.78, Math.max(0.5, s)); l = dark ? Math.min(0.72, Math.max(0.58, l)) : Math.min(0.44, Math.max(0.3, l)); }
     const bg = hslToHex(h, s, l);
     const rgb = [1, 3, 5].map((j) => parseInt(bg.slice(j, j + 2), 16)).join(",");
     root.style.setProperty(`--${k}`, bg);

@@ -33,9 +33,9 @@ function whoPill(slot, day, kind) {
 let scrolledFor = null;
 function scrollToToday(root) {
   requestAnimationFrame(() => {
-    const t = root.querySelector(".day-card.today"), sc = document.getElementById("app");
+    const t = root.querySelector(".day-card.today, .we-card.today"), sc = document.getElementById("app");
     if (!t || !sc || !sc.contains(t)) return;
-    const top = t.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12;
+    const top = t.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 56;
     if (top > 80) sc.scrollTo({ top, behavior: "auto" });
   });
 }
@@ -102,14 +102,15 @@ export function renderWeek({ fresh } = {}) {
         <div class="segbar ${st.complete ? "done" : ""}" aria-hidden="true">${st.segs.map((c) => html`<i class="${c}"></i>`)}<span class="cont" style="background:${segGradient(st)}"></span></div>
       </section>` : S.holidayInWeek(mon) ? "" : html`<section class="card" style="text-align:center;padding:20px"><div class="art-wrap">${raw(artSchool())}</div><p class="t-head" style="margin:12px 0 0">Pas d'école cette semaine</p><p class="t-note c2" style="margin:2px 0 0">Aucun trajet à prévoir.</p></section>`}
       ${[0, 1, 2, 3, 4].map((i) => dayCard(S.addDays(mon, i)))}
-      <section class="card day-card ${weToday ? "today" : ""} ${wePast ? "past" : ""}">
-        <div class="dh"><b>Week-end</b><span class="t-note c2">${sat.getDate()} et ${sun.getDate()}</span>${weToday ? html`<span class="tag today">Aujourd'hui</span>` : ""}</div>
-        ${weMeals.map((m) => html`<button class="day-extra" data-meal="${m.id}" style="width:100%;text-align:left">${ic("plate", "sm")}<span style="flex:1">${m.title}</span><span class="c3">${fmt.jourC(S.parseISO(m.day))}</span></button>`)}
-        ${weNights.map((n) => html`<button class="day-extra" data-night="${n.id}" style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Soirée à deux</span><span class="c3">${fmt.jourC(S.parseISO(n.day))}</span></button>`)}
-        <button class="day-extra" data-newnight style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Prévoir une soirée à deux</span>${ic("plus", "sm")}</button>
+      <section class="card we-card ${weToday ? "today" : ""} ${wePast ? "past" : ""}" aria-label="Week-end">
+        <span class="we-sun" aria-hidden="true"></span>
+        <div class="we-head"><span class="we-emo" aria-hidden="true">🌿</span><div><b class="we-title">Week-end</b><span class="we-sub">${sat.getDate()} et ${sun.getDate()} ${fmt.mois(sun).toLowerCase()}</span></div>${weToday ? html`<span class="tag today">Aujourd'hui</span>` : ""}</div>
+        ${weNights.map((n) => html`<button class="we-row night" data-night="${n.id}"><span class="we-ico">💞</span><span class="grow"><b>Soirée à deux</b><small>${fmt.jour(S.parseISO(n.day))}${n.time ? " à " + fmt.heure(n.time) : ""}${n.helper_id ? ", " + (S.helperById(n.helper_id)?.name || "") : ", garde à choisir"}</small></span>${ic("right", "sm chev")}</button>`)}
+        ${weMeals.map((m) => html`<button class="we-row" data-meal="${m.id}"><span class="we-ico">🍽️</span><span class="grow"><b>${m.title}</b><small>${fmt.jour(S.parseISO(m.day))}</small></span>${ic("right", "sm chev")}</button>`)}
+        <button class="we-add" data-newnight>${ic("plus", "sm")}<span>${weNights.length ? "Ajouter une autre soirée" : "Prévoir une soirée à deux"}</span></button>
       </section>
-      <button class="card li pressable" data-ritual style="padding:14px 16px">${ic("target")}<span class="grow">Le point de la semaine</span>${ritualOpen() ? html`<span class="tag">${ritualOpen()} à caler</span>` : ""}${ic("right", "sm chev")}</button>
-      <button class="card li pressable" data-balance style="padding:14px 16px">${ic("target")}<span class="grow">Récap de ${fmt.mois(month)}</span>${ic("right", "sm chev")}</button>
+      <button class="card rit-card pressable" data-ritual><span class="rit-emo" aria-hidden="true">🎯</span><span class="grow"><b>Le point de la semaine</b><small>Dix minutes pour caler la suite</small></span>${ritualOpen() ? html`<span class="tag">${ritualOpen()} à caler</span>` : ""}${ic("right", "sm chev")}</button>
+      ${(() => { const bl = S.balance(month.getFullYear(), month.getMonth()); const tt = bl.a + bl.b; const pa = tt ? Math.round((bl.a / tt) * 100) : 50; return html`<button class="card rec-card pressable" data-balance><span class="rec-ring" style="--pa:${pa}%" aria-hidden="true"><i></i></span><span class="grow"><b>Récap de ${fmt.mois(month)}</b><small>${tt ? "Qui a fait quoi, trajet après trajet" : "Le mois à deux, en un coup d'œil"}</small></span>${ic("right", "sm chev")}</button>`; })()}
     </div>
   </main>`);
 
@@ -223,11 +224,11 @@ export function openBalance() {
     body.replaceChildren(el(html`<div>
       <div class="recap-nav"><button class="icon-btn" data-prev aria-label="Mois précédent">${ic("left")}</button><b class="t-head">${fmt.mois(ref)} ${y}</b><button class="icon-btn" data-next aria-label="Mois suivant" ${isNow ? "disabled" : ""}>${ic("right")}</button></div>
       <div class="recap-top">${ring(A, B)}<div class="recap-rows">${row(nameA, "a", "a", pa, r.a)}${row(nameB, "b", "b", pb, r.b)}</div></div>
-      <p class="t-head" style="margin:14px 0 2px">${!tot ? "Pas encore de trajet ce mois-ci" : gap <= 2 ? "Vous êtes dans votre cible" : `Écart de ${gap} créneau${gap > 1 ? "x" : ""} avec votre cible`}</p>
+      <p class="t-head recap-verdict" style="margin:16px 0 2px"><span aria-hidden="true">${!tot ? "🌱" : gap <= 2 ? "🤝" : "⚖️"}</span> ${!tot ? "Pas encore de trajet ce mois-ci" : gap <= 2 ? "Vous êtes dans votre cible" : `Écart de ${gap} créneau${gap > 1 ? "x" : ""} avec votre cible`}</p>
       <p class="t-note c2" style="margin:0 0 14px">Cible ${targetA}/${100 - targetA}, réglable dans les réglages. Lundis, mardis, jeudis et vendredis d'école.</p>
       <div class="recap-chips">
-        <div class="rc"><b class="num">${r.wa + r.wb}</b><span>mercredi${r.wa + r.wb > 1 ? "s" : ""} couverts${r.wa + r.wb ? html`<small>${nameA} ${r.wa}, ${nameB} ${r.wb}</small>` : ""}</span></div>
-        <div class="rc"><b class="num">${r.t + r.wt}</b><span>confié${r.t + r.wt > 1 ? "s" : ""} à un tiers</span></div>
+        <div class="rc"><i class="rc-e" aria-hidden="true">🎒</i><b class="num">${r.wa + r.wb}</b><span>mercredi${r.wa + r.wb > 1 ? "s" : ""} couverts${r.wa + r.wb ? html`<small>${nameA} ${r.wa}, ${nameB} ${r.wb}</small>` : ""}</span></div>
+        <div class="rc"><i class="rc-e" aria-hidden="true">🫶</i><b class="num">${r.t + r.wt}</b><span>confié${r.t + r.wt > 1 ? "s" : ""} à un tiers</span></div>
       </div>
       <div class="mini-bars">${months.map((mo) => { const b = S.balance(mo.getFullYear(), mo.getMonth()); const t = b.a + b.b; return html`<div class="m"><div class="bb"><span style="background:var(--a);width:${t ? (b.a / t) * 100 : 0}%"></span><span style="background:var(--b);flex:1;${t ? "" : "opacity:0"}"></span></div><span class="t-cap2 c2">${fmt.mois(mo).slice(0, 3) + "."}</span></div>`; })}</div>
     </div>`));
