@@ -1483,3 +1483,9 @@ html[data-tab="cuisine"] .tabbar .pill { background: color-mix(in oklab, var(--u
 .recap-top { background: var(--inset); box-shadow: none; }
 .recap-chips .rc, .recap-chips .rc:nth-child(2) { background: var(--inset); }
 .rec-ring { box-shadow: none; } .rit-emo { box-shadow: none; }
+/* En-têtes : pastille emoji plus compacte pour laisser la place au titre */
+.head h1 .pastille.lg { width: 38px; height: 38px; border-radius: 14px; }
+.head h1 .pastille.emo-p .emo { font-size: 1.3rem; }
+html[data-tab="semaine"] .head h1.t-1 { gap: 8px; }
+html[data-tab="semaine"] .head h1.t-1.long { font-size: 1.05rem; }
+html[data-tab="semaine"] .head h1.t-1.long .pastille.lg { width: 34px; height: 34px; }
