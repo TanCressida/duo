@@ -159,7 +159,7 @@ export function renderCuisine(opts = {}) {
   if (opts.fresh) resetMealsScroll();
   document.documentElement.dataset.cseg = segment;
   const view = el(html`<main class="screen">
-    <header class="head"><div><h1 class="t-large"><span class="pastille lg emo-p" aria-hidden="true">${ico("cuisine", "sm")}</span>Cuisine</h1></div>
+    <header class="head"><div><h1 class="t-large"><span class="pastille lg emo-p" aria-hidden="true"><span class="emo">🍳</span></span>Cuisine</h1></div>
       ${segment === "courses" ? html`<button class="icon-btn" data-hist aria-label="Historique">${ic("history")}</button>` : ""}</header>
     <div class="seg" role="group" aria-label="Section" style="margin-bottom:18px">
       <button data-seg="courses" aria-pressed="${segment === "courses"}">Courses</button>

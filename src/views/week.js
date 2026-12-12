@@ -66,12 +66,12 @@ export function renderWeek({ fresh } = {}) {
       return html`<section class="card day-card off ${isToday ? "today" : ""} ${past ? "past" : ""}" data-day="${day}"><div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b><span class="t-note c2">Centre de loisirs</span><button class="btn ghost small" data-wed="${day}" style="margin-left:auto">Activer</button></div></section>`;
     }
     return html`<section class="card day-card ${school ? "" : "off"} ${isToday ? "today" : ""} ${past ? "past" : ""}" data-day="${day}" ${isToday ? "aria-current=date" : ""}>
-      <div class="dh"><b>${fmt.jourCap(d)} ${d.getDate()}</b>${isToday ? html`<span class="tag today">Aujourd'hui</span>` : ""}${tag ? html`<span class="tag">${tag}</span>` : ""}</div>
+      <div class="dh"><i class="dh-e" aria-hidden="true">${sd.type === "vacances" ? "🏖️" : sd.type === "ferie" ? "🎈" : sd.wednesday ? "🌳" : school ? "🎒" : "🛋️"}</i><b>${fmt.jourCap(d)} ${d.getDate()}</b>${isToday ? html`<span class="tag today">Aujourd'hui</span>` : ""}${tag ? html`<span class="tag">${tag}</span>` : ""}</div>
       ${sd.wednesday ? html`<div class="day-extra" style="border:0">${ic("ball", "sm")}<span>${sd.mode ? S.WED_MODES[sd.mode] + (sd.mode === "other" && sd.place ? " : " + sd.place : "") : "Mercredi : à préciser"}</span></div>` : ""}
       ${school ? S.kindsOf(day).map((k) => {
         const slot = S.slotOf(day, k);
         const time = slot?.time || (k === "matin" ? "08:30" : d.getDay() === 3 ? "17:00" : "16:30");
-        return html`<button class="slot-row pressable" data-slot="${day}|${k}"><span class="when"><b class="num">${fmt.heure(time)}</b><span>${S.kindLabel(day, k)}</span></span><span class="grow">${whoPill(slot, day, k)}</span></button>`;
+        return html`<button class="slot-row pressable" data-slot="${day}|${k}"><span class="when"><i class="se" aria-hidden="true">${k === "matin" ? "🌅" : "🌇"}</i><b class="num">${fmt.heure(time)}</b><span>${S.kindLabel(day, k)}</span></span><span class="grow">${whoPill(slot, day, k)}</span></button>`;
       }) : !sd.wednesday ? html`<div class="day-extra" style="border:0">${ic(sd.type === "vacances" ? "suitcase" : "flag", "sm")}<span>${sd.label}</span></div>` : ""}
       ${meals.map((meal) => html`<button class="day-extra" data-meal="${meal.id}" style="width:100%;text-align:left">${ic("plate", "sm")}<span style="flex:1">${meals.length > 1 || K.slotOfMeal(meal) === "midi" ? html`<span class="c3">${K.SLOT_LABEL[K.slotOfMeal(meal)]} · </span>` : ""}${meal.special_label ? html`<span aria-hidden="true">${ic("star", "xs")} </span>` : ""}${meal.title}</span>${meal.together ? html`<span class="c3">Ensemble</span>` : meal.cook_id ? html`<span class="c3">${S.nameOf(meal.cook_id)}</span>` : ""}</button>`)}
       ${night ? html`<button class="day-extra" data-night="${night.id}" style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Soirée à deux${night.time ? " à " + fmt.heure(night.time) : ""}</span>${night.helper_id ? html`<span class="c3">${S.helperById(night.helper_id)?.name || ""}</span>` : ""}</button>` : ""}
@@ -86,7 +86,7 @@ export function renderWeek({ fresh } = {}) {
 
   const view = el(html`<main class="screen">
     <header class="head">
-      <div style="min-width:0"><h1 class="t-1 ${label.length > 14 ? "long" : ""}" style="white-space:nowrap"><span class="pastille lg emo-p" aria-hidden="true">${ico("week", "sm")}</span>${label}</h1><p class="sub c2 t-sub" style="margin:2px 0 0">du ${fmt.date(mon)} au ${fmt.date(S.addDays(mon, 4))}</p></div>
+      <div style="min-width:0"><h1 class="t-1 ${label.length > 14 ? "long" : ""}" style="white-space:nowrap"><span class="pastille lg emo-p" aria-hidden="true"><span class="emo">🗓️</span></span>${label}</h1><p class="sub c2 t-sub" style="margin:2px 0 0">du ${fmt.date(mon)} au ${fmt.date(S.addDays(mon, 4))}</p></div>
       <div class="week-nav">
         <button class="icon-btn" data-prev aria-label="Semaine précédente">${ic("left")}</button>
         <button class="icon-btn" data-next aria-label="Semaine suivante">${ic("right")}</button>

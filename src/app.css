@@ -1393,7 +1393,7 @@ html[data-aifab="on"] .screen { padding-bottom: calc(var(--tabbar-h) + var(--sab
 
 /* Cartes de fin d'écran Semaine : week-end, point de la semaine, récap du mois (ambiance, pas des cartes de trajets) */
 .we-card { position: relative; overflow: hidden; padding: 18px 16px 14px; border: 0; display: flex; flex-direction: column; gap: 8px;
-  background: linear-gradient(150deg, color-mix(in oklab, #FFB45A 30%, var(--surface)) 0%, color-mix(in oklab, #FF7A9C 22%, var(--surface)) 62%, color-mix(in oklab, #9B7BFF 18%, var(--surface)) 100%);
+  background: linear-gradient(150deg, color-mix(in oklab, var(--h1) calc(var(--wash-k) * 1.07), var(--surface)) 0%, color-mix(in oklab, var(--h2) calc(var(--wash-k) * .78), var(--surface)) 62%, color-mix(in oklab, var(--h3) calc(var(--wash-k) * .64), var(--surface)) 100%);
   box-shadow: 0 1px 0 rgb(255 255 255 / .35) inset, var(--shadow1); }
 .we-card > * { position: relative; }
 .we-sun { position: absolute !important; right: -34px; top: -38px; width: 150px; height: 150px; border-radius: 50%;
@@ -1443,3 +1443,59 @@ html[data-aifab="on"] .screen { padding-bottom: calc(var(--tabbar-h) + var(--sab
 .to-top.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition: opacity 180ms, transform 220ms var(--ease-out); }
 html.kb-open .to-top { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .to-top, .to-top.on { transition-duration: 1ms; } }
+
+/* ================= DA lifestyle : un foyer en fin de journée =================
+   Trois matières : moment (dégradé 3 teintes + halo), wash (2 teintes très douces), plat (surface).
+   Tout passe par ces jetons, qui s'adaptent aux thèmes clairs et sombres. */
+:root {
+  --c-amber: #FFB45A; --c-rose: #FF7A9C; --c-lilac: #9B7BFF; --c-mint: #5CD6C0; --c-sky: #4A8DFF;
+  --h1: var(--c-amber); --h2: var(--c-rose); --h3: var(--c-lilac);
+  --wash-k: 28%; --wash-soft: 11%;
+  --ico-bg: rgb(255 255 255 / .6); --row-fill: color-mix(in oklab, var(--surface) 72%, transparent); --row-hi: rgb(255 255 255 / .5);
+  --r-card: 26px; --r-sheet: 32px; --r-tile: 18px;
+}
+[data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"] {
+  --wash-k: 15%; --wash-soft: 7%; --ico-bg: rgb(255 255 255 / .14); --row-fill: color-mix(in oklab, var(--surface) 55%, transparent); --row-hi: rgb(255 255 255 / .1);
+}
+[data-theme="graphite"] { --wash-k: 8%; --wash-soft: 4%; }
+.we-row { background: var(--row-fill); box-shadow: 0 1px 0 var(--row-hi) inset; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.we-ico, .we-emo, .rit-emo { background: var(--ico-bg); }
+.rit-card { background: linear-gradient(135deg, color-mix(in oklab, var(--c-mint) calc(var(--wash-k) * .86), var(--surface)), color-mix(in oklab, var(--c-sky) calc(var(--wash-k) * .64), var(--surface))); }
+.rec-card { background: linear-gradient(135deg, color-mix(in oklab, var(--c-lilac) calc(var(--wash-k) * .86), var(--surface)), color-mix(in oklab, var(--c-rose) calc(var(--wash-k) * .72), var(--surface))); }
+
+/* Wash : toutes les cartes prennent la lumière de leur univers (bleu école, vert cuisine, ambre carnet, rose couple). */
+:where(.screen) .card:not(.we-card):not(.rit-card):not(.rec-card):not(.glass) {
+  background: linear-gradient(155deg, color-mix(in oklab, var(--u, var(--c-amber)) var(--wash-soft), var(--surface)) 0%, var(--surface) 72%);
+  box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--us, var(--accent)) 34%, transparent), 0 1px 2px rgb(16 24 40 / .05);
+}
+[data-theme="minuit"] :where(.screen) .card:not(.we-card):not(.rit-card):not(.rec-card),
+[data-theme="graphite"] :where(.screen) .card:not(.we-card):not(.rit-card):not(.rec-card),
+[data-theme="cobalt"] :where(.screen) .card:not(.we-card):not(.rit-card):not(.rec-card),
+[data-theme="amethyste"] :where(.screen) .card:not(.we-card):not(.rit-card):not(.rec-card) { box-shadow: inset 0 0 0 1px var(--glass-line); }
+/* Ce soir et soirée à deux : les « moments » de l'écran Aujourd'hui */
+.card.tonight { background: linear-gradient(150deg, color-mix(in oklab, var(--c-rose) calc(var(--wash-k) * .8), var(--surface)) 0%, color-mix(in oklab, var(--c-amber) calc(var(--wash-k) * .7), var(--surface)) 100%) !important; }
+/* Jour courant en Semaine : wash bleu plus présent, liseré ; jours passés : surface plate, texte lisible */
+.day-card.today { background: linear-gradient(155deg, color-mix(in oklab, var(--u-school) calc(var(--wash-soft) * 2), var(--surface)) 0%, var(--surface) 75%) !important; }
+.day-card:not(.today):not(.past):not(.off) { background: linear-gradient(155deg, color-mix(in oklab, var(--u-school) calc(var(--wash-soft) * 1.5), var(--surface)) 0%, var(--surface) 70%) !important; }
+.day-card.past { background: color-mix(in oklab, var(--surface) 62%, var(--bg)) !important; box-shadow: 0 1px 2px rgb(16 24 40 / .03) !important; }
+.day-card.past > * { opacity: .78; }
+.day-card .dh { align-items: center; }
+.dh-e { font-style: normal; width: 30px; height: 30px; border-radius: 11px; display: inline-grid; place-items: center; font-size: 17px; background: color-mix(in oklab, var(--u-school) 13%, var(--surface)); flex: none; }
+.slot-row .when { align-items: center; }
+.se { font-style: normal; font-size: 16px; width: 22px; text-align: center; }
+
+/* En-têtes d'écran : grosse pastille emoji */
+.head h1 .pastille.lg { width: 44px; height: 44px; border-radius: 16px; }
+.head h1 .pastille.emo-p .emo { font-size: 1.5rem; line-height: 1; }
+.head .sub { font-size: .9rem; }
+/* Barre d'onglets : pastille active teintée par l'univers */
+.tabbar .pill { background: color-mix(in oklab, var(--us, var(--accent)) 16%, rgb(255 255 255 / .6)) !important; }
+[data-theme="minuit"] .tabbar .pill, [data-theme="graphite"] .tabbar .pill, [data-theme="cobalt"] .tabbar .pill, [data-theme="amethyste"] .tabbar .pill { background: color-mix(in oklab, var(--us, var(--accent)) 24%, rgb(255 255 255 / .08)) !important; }
+/* Feuilles : plus arrondies, bandeau de lumière en haut */
+.sheet { border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: linear-gradient(180deg, color-mix(in oklab, var(--u, var(--c-amber)) calc(var(--wash-soft) * 1.4), var(--surface)) 0, var(--surface) 140px); }
+/* Boutons principaux : ombre teintée */
+.btn.primary { box-shadow: 0 10px 22px -10px color-mix(in oklab, var(--us, var(--accent)) 55%, transparent); }
+.we-card .we-sun { opacity: var(--halo-o, .95); }
+[data-theme="minuit"] .we-sun, [data-theme="graphite"] .we-sun, [data-theme="cobalt"] .we-sun, [data-theme="amethyste"] .we-sun { --halo-o: .35; }
+:where(.screen) .list { background: linear-gradient(155deg, color-mix(in oklab, var(--u, var(--c-amber)) var(--wash-soft), var(--surface)) 0%, var(--surface) 72%); box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--us, var(--accent)) 30%, transparent), 0 1px 2px rgb(16 24 40 / .05); }
+[data-theme="minuit"] :where(.screen) .list, [data-theme="graphite"] :where(.screen) .list, [data-theme="cobalt"] :where(.screen) .list, [data-theme="amethyste"] :where(.screen) .list { box-shadow: inset 0 0 0 1px var(--glass-line); }
