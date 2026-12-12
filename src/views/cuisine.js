@@ -101,7 +101,7 @@ function openHistory() {
   const byDay = new Map();
   for (const it of old) { const k = it.archived_at.slice(0, 10); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(it); }
   const body = el(html`<div>${byDay.size ? [...byDay.entries()].slice(0, 12).map(([d, items]) => html`<h3 class="t-cap c2 upper" style="margin:16px 4px 8px">${fmt.dateLong(S.parseISO(d))}</h3>
-    <div class="chips">${items.map((it) => html`<button class="chip" data-n="${it.name}">${ic("plus", "xs")} ${it.name}</button>`)}</div>`) : html`<div style="text-align:center;padding:8px 0 4px"><div class="art-wrap">${raw(artBasket())}</div><p class="c2" style="margin:12px 0 0">Les courses terminées apparaîtront ici. Un tap remet un article dans la liste.</p></div>`}</div>`);
+    <div class="chips">${items.map((it) => html`<button class="chip" data-n="${it.name}">${ic("plus", "xs")} ${it.name}</button>`)}</div>`) : html`<div class="empty-state flat"><div class="es-disc sm" aria-hidden="true">🧾</div><p class="es-s">Les courses terminées apparaîtront ici. Un tap remet un article dans la liste.</p></div>`}</div>`);
   openSheet({ className: "u-cuisine", title: "Historique des courses", body });
   body.querySelectorAll("[data-n]").forEach((b) => b.onclick = () => { addItem(b.dataset.n); b.disabled = true; b.style.opacity = ".4"; toast(`${b.dataset.n} remis dans la liste`); });
 }
@@ -199,7 +199,7 @@ export function renderCuisine(opts = {}) {
           <div class="seg flat" role="group" aria-label="Affichage de la liste"><button data-v="rayon" aria-pressed="${shopView === "rayon"}">Par rayon</button><button data-v="ajout" aria-pressed="${shopView === "ajout"}">Par ajout</button></div>
           <button class="btn secondary small sort-btn" data-sort aria-label="Trier la liste avec l'IA">${ic("sparkle", "xs")} Trier avec l'IA</button>
         </div>
-      </div>` : html`<section class="card" style="text-align:center;margin-top:16px;padding:20px"><div class="art-wrap">${raw(artBasket())}</div><p class="t-head" style="margin:12px 0 4px">La liste est vide</p><p class="c2 t-sub" style="margin:0 0 14px">Tape un article, il apparaît chez vous deux.</p><button type="button" class="btn secondary" data-mic2>${ic("mic", "sm")} Dicter une liste</button></section>`}
+      </div>` : html`<section class="card empty-state" style="margin-top:16px"><div class="es-disc" aria-hidden="true">🧺</div><p class="es-t">La liste est vide</p><p class="es-s">Tape un article, il apparaît chez vous deux.</p><button type="button" class="btn secondary" data-mic2>${ic("mic", "sm")} Dicter une liste</button></section>`}
       <div data-todo ${todo.length ? "" : "hidden"}></div>
       ${cart.length ? html`<h2 class="section-title t-cap c2 upper">Dans le panier <span>${cart.length}</span></h2><div class="list" data-cart></div>
         <button class="btn secondary block" data-finish style="margin-top:14px">${ic("basket", "sm")} Terminer les courses</button>` : ""}

@@ -128,9 +128,9 @@ export function renderRecipes() {
     const rows = visible();
     count.textContent = all.length ? `${rows.length} recette${rows.length > 1 ? "s" : ""}` : "";
     if (!all.length) {
-      list.replaceChildren(el(html`<section class="card rb-empty"><div class="art-wrap">${raw(artTable())}</div>
-        <p class="t-head" style="margin:12px 0 4px">Aucune recette gardée pour l'instant</p>
-        <p class="c2 t-sub" style="margin:0 0 16px">Touche le cœur d'un repas ou d'une idée de l'IA pour le garder ici. Tu peux aussi photographier une carte HelloFresh.</p>
+      list.replaceChildren(el(html`<section class="card rb-empty empty-state"><div class="es-disc" aria-hidden="true">🍲</div>
+        <p class="es-t">Aucune recette gardée pour l'instant</p>
+        <p class="es-s">Touche le cœur d'un repas ou d'une idée de l'IA pour le garder ici. Tu peux aussi photographier une carte HelloFresh.</p>
         <button class="btn primary" data-add2>${ic("plus", "sm")} Ajouter une recette</button></section>`), suggestions());
       list.querySelector("[data-add2]").onclick = () => openAddRecipe();
       return;

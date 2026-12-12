@@ -360,7 +360,7 @@ export function renderFrigo() {
     <div class="scan-row">${raw(photoBtn(`${ic("camera", "sm").s} Scanner des produits ou une date`, "btn ghost block scan-btn"))}</div>
     <div class="zone-pick" role="group" aria-label="Ajouter dans"><span class="zp-l" aria-hidden="true">Ajouter dans :</span>${ZONES.map((z) => html`<button type="button" class="chip" data-z="${z.id}" aria-pressed="${z.id === addZone}">${z.label}</button>`)}</div>
     <div class="suggest" data-sug></div>
-    ${all.length ? "" : html`<section class="card" style="text-align:center;margin-top:16px;padding:20px"><div class="art-wrap">${raw(artFridge())}</div><p class="t-head" style="margin:12px 0 4px">Le stock est vide</p><p class="c2 t-sub" style="margin:0">Note ce qu'il y a dans le frigo et le placard : l'assistant s'en sert pour proposer des recettes.</p></section>`}
+    ${all.length ? "" : html`<section class="card empty-state" style="margin-top:16px"><div class="es-disc" aria-hidden="true">🧊</div><p class="es-t">Le stock est vide</p><p class="es-s">Note ce qu'il y a dans le frigo et le placard : l'assistant s'en sert pour proposer des recettes.</p></section>`}
     <div data-zones></div>
   </div>`);
   const zonesEl = block.querySelector("[data-zones]");

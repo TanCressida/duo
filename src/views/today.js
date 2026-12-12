@@ -167,6 +167,7 @@ export function renderToday() {
   const tasks = buildTasks(now);
   const of = (u) => tasks.filter((t) => t.uni === u);
   const couple = coupleGroup(now, of("couple"));
+  const hasTonight = K.mealsOn(todayIso).some((m) => K.slotOfMeal(m) === "soir");
   const view = el(html`<main class="screen">
     <div class="aura" style="--next:${auraVar}" aria-hidden="true"></div>
     <header class="head">
@@ -177,7 +178,7 @@ export function renderToday() {
     ${!S.state.online ? html`<div class="banner">${ic("cloudoff", "sm")}<span>Hors ligne : tes modifications ne seront pas enregistrées avant le retour du réseau.</span></div>` : ""}
     ${!isSchool ? html`<div class="banner">${ic(sdToday.type === "vacances" ? "suitcase" : sdToday.wednesday ? "ball" : "flag", "sm")}<span>Pas d'école aujourd'hui${sdToday.label && sdToday.type !== "weekend" ? ` : ${sdToday.label.toLowerCase()}` : ""}.</span></div>` : ""}
     <div class="stack stagger">
-      ${tonightHtml(todayIso, now)}
+      ${hasTonight ? tonightHtml(todayIso, now) : ""}
       <section class="grp school">${headHtml("school")}
       ${focusIso ? html`<section class="card today-card" aria-label="${cardTitle}">
         <div class="row" style="padding:10px 0 2px"><h2 class="t-3" style="flex:1">${cardTitle}</h2><button class="btn ghost small" data-kid style="margin-right:-12px">Pour ${S.kidName()} ${ic("right", "xs")}</button></div>
@@ -185,6 +186,7 @@ export function renderToday() {
         ${eveningHtml(focusIso)}
       </section>` : html`<section class="card"><p class="c2" style="margin:0">Aucun jour d'école à venir dans le calendrier.</p></section>`}
       ${of("school")}</section>
+      ${hasTonight ? "" : tonightHtml(todayIso, now)}
       ${of("carnet").length ? html`<section class="grp carnet">${headHtml("carnet")}${of("carnet")}</section>` : ""}
       ${couple.html}
       ${cuisineGroup(todayIso, of("cuisine"))}
@@ -274,13 +276,13 @@ function buildTasks(now) {
   }
   // 5. Carnet : échéances proches.
   const soon = (iso, n) => iso && iso <= S.iso(S.addDays(now, n));
-  for (const e of D.liaison.filter((x) => !x.done && x.due_date && x.due_date >= S.iso(S.addDays(now, -7)))) {
+  for (const e of D.liaison.filter((x) => !x.done && x.due_date && x.due_date >= S.iso(S.addDays(now, -7))).sort((a, b) => (a.due_date < b.due_date ? -1 : a.due_date > b.due_date ? 1 : 0))) {
     const window = e.kind === "sortie" ? 3 : 2;
     if (!soon(e.due_date, window)) continue;
     const k = KINDS[e.kind];
     const d = S.parseISO(e.due_date);
     const late = e.due_date < S.iso(now);
-    out.push(task({ icon: k.icon, title: e.title, text: `${k.label}, ${late ? "en retard depuis " : ""}${e.due_date === S.iso(now) ? "aujourd'hui" : e.due_date === S.iso(S.addDays(now, 1)) ? "demain" : `${fmt.dateLong(d)}, ${inDays(d)}`}${e.amount_cents ? `, ${fmt.euros(e.amount_cents)}` : ""}${e.owner_id ? `, pour ${S.nameOf(e.owner_id, { self: "toi" })}` : ""}.`, actions: [{ label: "Fait", run: async () => { const { markDone } = await import("./carnet.js"); markDone(e, true); } }, { label: "Ouvrir", run: () => openEntry(e) }] }));
+    out.push(task({ icon: k.icon, title: e.title, text: `${k.label}, ${late ? "en retard depuis " : ""}${e.due_date === S.iso(now) ? "aujourd'hui" : e.due_date === S.iso(S.addDays(now, 1)) ? "demain" : `${fmt.dateLong(d)}, ${inDays(d)}`}${e.amount_cents ? `, ${fmt.euros(e.amount_cents)}` : ""}${e.owner_id ? `, pour ${S.nameOf(e.owner_id, { self: "toi" })}` : ""}.`, cls: e.due_date <= S.iso(S.addDays(now, 1)) ? "due-soon-card" : "", actions: [{ label: "Fait", run: async () => { const { markDone } = await import("./carnet.js"); markDone(e, true); } }, { label: "Ouvrir", run: () => openEntry(e) }] }));
   }
   // 6. Soirée à deux des 7 jours sans garde décidée : seule carte d'action. Quand tout est réglé, la ligne du groupe « À deux » suffit.
   for (const n of nightsSoon(now).filter((x) => !x.helper_id)) {

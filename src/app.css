@@ -1543,3 +1543,31 @@ html[data-aifab="on"] [data-finish] { width: calc(100% - 68px); }
 
 /* Sombre : Ce soir garde un vrai dégradé chaud */
 :is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .card.tonight { background: linear-gradient(150deg, color-mix(in oklab, var(--c-rose) 20%, var(--surface)) 0%, color-mix(in oklab, var(--c-amber) 15%, var(--surface)) 100%) !important; }
+
+/* ================= États vides : un même composant ================= */
+.card.empty-state, .empty-state.flat { text-align: center; padding: 26px 20px 22px; background: transparent; box-shadow: none; }
+.es-disc { width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; font-size: 42px; line-height: 1;
+  background: radial-gradient(circle at 35% 28%, color-mix(in oklab, var(--c-amber) 40%, var(--surface)), color-mix(in oklab, var(--us, var(--c-rose)) 16%, var(--surface))); }
+.es-disc.sm { width: 56px; height: 56px; font-size: 28px; margin-bottom: 10px; }
+.es-t { margin: 0 0 6px; font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; }
+.es-s { margin: 0 auto 16px; max-width: 30ch; font-size: .9rem; color: var(--text2); line-height: 1.45; }
+.card.empty-state { border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--sep); }
+
+/* Repas : un jour sans repas tient sur une ligne */
+.wk-fold { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 6px 4px 10px; }
+.wk-fold-act { display: flex; gap: 8px; }
+.wk-fold .ms-add { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: .8125rem; font-weight: 600; border: 1px dashed var(--sep); color: var(--text2); background: transparent; }
+.wk-fold .ms-add:active { background: var(--inset); }
+
+/* Échéances proches : le terracotta signale l'urgence */
+.entry .meta .due-soon { color: #B04A1E; font-weight: 700; }
+.card.task.due-soon-card .kind-ic { background: color-mix(in oklab, #E0693A 20%, var(--surface)); }
+.card.task.due-soon-card .t-sub { color: #B04A1E; font-weight: 600; }
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) :is(.entry .meta .due-soon, .card.task.due-soon-card .t-sub) { color: #FFA27A; }
+
+/* Frigo : les contrôles d'ajout prennent moins de hauteur, le stock remonte */
+.scan-row { margin-top: 4px; }
+.scan-btn { min-height: 40px; font-size: .95rem; font-weight: 600; color: var(--text2); }
+.zone-pick { margin-top: 4px; }
+.zone-pick .chip { min-height: 40px; }
+.suggest { margin-top: 6px; }

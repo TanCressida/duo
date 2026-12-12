@@ -17,6 +17,10 @@ function nextSchoolDayIso() {
   for (let i = 1; i < 30; i++) { const d = S.iso(S.addDays(new Date(), i)); if (S.schoolDay(d).school) return d; }
   return S.iso(S.addDays(new Date(), 1));
 }
+function isUrgent(e) {
+  if (e.done || !e.due_date) return false;
+  return e.due_date <= S.iso(S.addDays(new Date(), 1));
+}
 function dueLabel(e) {
   if (!e.due_date) return "Sans échéance";
   const t = S.iso(new Date()), tm = S.iso(S.addDays(new Date(), 1));
@@ -36,7 +40,7 @@ function entryRow(e) {
   const row = el(html`<div class="entry ${e.done ? "done" : ""}" data-id="${e.id}">
     <button class="tick ${e.done ? "on" : ""}" aria-label="${e.done ? "Marquer à faire" : "Marquer fait"}" aria-pressed="${e.done}"><i>${ic("check", "xs")}</i></button>
     <button class="grow" style="text-align:left" data-open><span class="title" style="display:block">${e.title}</span>
-      <span class="meta">${ico(k.icon, "xs")}<span>${dueLabel(e)}</span>${e.amount_cents ? html`<span>· ${fmt.euros(e.amount_cents)}</span>` : ""}<span>·</span>${ownerPill}</span></button>
+      <span class="meta">${ico(k.icon, "xs")}<span class="${isUrgent(e) ? "due-soon" : ""}">${dueLabel(e)}</span>${e.amount_cents ? html`<span>· ${fmt.euros(e.amount_cents)}</span>` : ""}<span>·</span>${ownerPill}</span></button>
   </div>`);
   row.querySelector(".tick").onclick = () => {
     const t = row.querySelector(".tick");
@@ -71,7 +75,7 @@ export function renderCarnet() {
     <header class="head"><div><h1 class="t-large"><span class="pastille lg emo-p" aria-hidden="true"><span class="emo">📓</span></span>Carnet</h1><p class="sub c2 t-sub" style="margin:2px 0 0">Ce que l'école attend de toi</p></div>
       <button class="icon-btn" data-add aria-label="Ajouter au carnet">${ic("plus")}</button></header>
     <div data-groups></div>
-    ${!open.length ? html`<section class="card" style="text-align:center;padding:20px"><div class="art-wrap">${raw(artNotes())}</div><p class="t-head" style="margin:12px 0 6px">Le carnet est vide</p><p class="c2 t-sub" style="margin:0 0 16px">Ajoute ici les mots à signer, les sorties, l'argent à donner et les rendez-vous.</p><button class="btn primary" data-add2>Ajouter</button></section>` : ""}
+    ${!open.length ? html`<section class="card empty-state"><div class="es-disc" aria-hidden="true">📓</div><p class="es-t">Rien d'urgent pour l'instant</p><p class="es-s">Les mots à signer, les sorties, l'argent à donner et les rendez-vous arriveront ici.</p><button class="btn primary" data-add2>Ajouter</button></section>` : ""}
     ${done.length ? html`<button class="section-title t-sub c2" data-toggle style="width:100%">Fait (${done.length})${ic(showDone ? "down" : "right", "sm")}</button>` : ""}
     <div data-done></div>
   </main>`);

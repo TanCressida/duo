@@ -312,12 +312,17 @@ export function renderMeals() {
       })}</div>
       <h2 class="section-title t-cap c2 upper">Box du mois <button class="link t-sub" data-box style="text-transform:none;letter-spacing:0">${box.length ? "Ajouter" : "Saisir"}</button></h2>
       ${box.length ? html`<div class="list">${box.map((m) => html`<button class="li" data-meal="${m.id}">${ico("box")}<span class="grow"><span class="ellipsis" style="display:block;font-weight:500">${m.title}</span><span class="t-note c2">${m.day ? `${fmt.jourC(S.parseISO(m.day))} ${fmt.date(S.parseISO(m.day))} · ${cookLabel(m)}` : "À placer sur un soir"}</span></span>${ic("right", "sm chev")}</button>`)}</div>`
-        : html`<section class="card" style="text-align:center;padding:18px"><div class="art-wrap">${raw(artTable())}</div><p class="c2 t-sub" style="margin:12px 0 0">Les 2 plats HelloFresh du mois arrivent le 1er dimanche. Une carte te le rappellera sur l'accueil.</p></section>`}
+        : html`<section class="card" style="text-align:center;padding:18px"><div class="es-disc sm" aria-hidden="true">📦</div><p class="c2 t-sub" style="margin:0">Les 2 plats HelloFresh du mois arrivent le 1er dimanche. Une carte te le rappellera sur l'accueil.</p></section>`}
       ${unplaced.length ? html`<h2 class="section-title t-cap c2 upper">Pas encore placés</h2><div class="list">${unplaced.map((m) => html`<button class="li" data-meal="${m.id}">${ic("plate")}<span class="grow"><span class="ellipsis" style="display:block;font-weight:500">${m.title}</span><span class="t-note c2">${cookLabel(m)}</span></span>${ic("right", "sm chev")}</button>`)}</div>` : ""}
     </div>`);
     view.querySelectorAll(".wk-day").forEach((sec) => {
       const k = sec.dataset.k, host = sec.querySelector("[data-slots]");
       const list = K.mealsOn(k);
+      if (!list.length) {
+        const dl = fmt.dateLong(S.parseISO(k));
+        host.append(el(html`<div class="wk-fold"><span class="c2 t-sub">Rien de prévu</span><span class="wk-fold-act"><button type="button" class="ms-add" data-add="${k}" data-slot="midi" aria-label="Ajouter un repas, ${dl}, midi">${ic("plus", "xs")} Midi</button><button type="button" class="ms-add" data-add="${k}" data-slot="soir" aria-label="Ajouter un repas, ${dl}, soir">${ic("plus", "xs")} Soir</button></span></div>`));
+        return;
+      }
       for (const slot of ["midi", "soir"]) {
         const ms = list.filter((m) => K.slotOfMeal(m) === slot);
         if (!ms.length) host.append(slotRow(k, slot, null));
