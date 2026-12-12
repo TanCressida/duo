@@ -1418,9 +1418,7 @@ html[data-aifab="on"] .screen { padding-bottom: calc(var(--tabbar-h) + var(--sab
 .rit-card, .rec-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; padding: 16px; cursor: pointer; color: var(--text); position: relative; overflow: hidden; }
 .rit-card b, .rec-card b { display: block; font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
 .rit-card small, .rec-card small { display: block; font-size: 12.5px; color: var(--text2); margin-top: 2px; }
-.rit-card { background: linear-gradient(135deg, color-mix(in oklab, #5CD6C0 24%, var(--surface)), color-mix(in oklab, #4A8DFF 18%, var(--surface))); }
 .rit-emo { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; font-size: 25px; background: rgb(255 255 255 / .55); box-shadow: 0 4px 10px rgb(20 80 90 / .14); flex: none; }
-.rec-card { background: linear-gradient(135deg, color-mix(in oklab, #C9A7FF 24%, var(--surface)), color-mix(in oklab, #FF9EC0 20%, var(--surface))); }
 .rec-ring { width: 46px; height: 46px; border-radius: 50%; flex: none; display: grid; place-items: center; background: conic-gradient(var(--a) 0 var(--pa), var(--b) 0 100%); box-shadow: 0 4px 10px rgb(80 40 120 / .16); }
 .rec-ring i { width: 28px; height: 28px; border-radius: 50%; background: color-mix(in oklab, var(--surface) 88%, #fff); display: block; }
 [data-theme="minuit"] .we-emo, [data-theme="graphite"] .we-emo, [data-theme="cobalt"] .we-emo, [data-theme="amethyste"] .we-emo,
@@ -1460,42 +1458,28 @@ html.kb-open .to-top { opacity: 0; pointer-events: none; }
 [data-theme="graphite"] { --wash-k: 8%; --wash-soft: 4%; }
 .we-row { background: var(--row-fill); box-shadow: 0 1px 0 var(--row-hi) inset; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .we-ico, .we-emo, .rit-emo { background: var(--ico-bg); }
-.rit-card { background: linear-gradient(135deg, color-mix(in oklab, var(--c-mint) calc(var(--wash-k) * .86), var(--surface)), color-mix(in oklab, var(--c-sky) calc(var(--wash-k) * .64), var(--surface))); }
-.rec-card { background: linear-gradient(135deg, color-mix(in oklab, var(--c-lilac) calc(var(--wash-k) * .86), var(--surface)), color-mix(in oklab, var(--c-rose) calc(var(--wash-k) * .72), var(--surface))); }
 
-/* Wash : toutes les cartes prennent la lumière de leur univers (bleu école, vert cuisine, ambre carnet, rose couple). */
-:where(.screen) .card:not(.we-card):not(.rit-card):not(.rec-card):not(.glass) {
-  background: linear-gradient(155deg, color-mix(in oklab, var(--u, var(--c-amber)) var(--wash-soft), var(--surface)) 0%, var(--surface) 72%);
-  box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--us, var(--accent)) 34%, transparent), 0 1px 2px rgb(16 24 40 / .05);
-}
-[data-theme="minuit"] :where(.screen) .card:not(.we-card):not(.rit-card):not(.rec-card),
-[data-theme="graphite"] :where(.screen) .card:not(.we-card):not(.rit-card):not(.rec-card),
-[data-theme="cobalt"] :where(.screen) .card:not(.we-card):not(.rit-card):not(.rec-card),
-[data-theme="amethyste"] :where(.screen) .card:not(.we-card):not(.rit-card):not(.rec-card) { box-shadow: inset 0 0 0 1px var(--glass-line); }
 /* Ce soir et soirée à deux : les « moments » de l'écran Aujourd'hui */
-.card.tonight { background: linear-gradient(150deg, color-mix(in oklab, var(--c-rose) calc(var(--wash-k) * .8), var(--surface)) 0%, color-mix(in oklab, var(--c-amber) calc(var(--wash-k) * .7), var(--surface)) 100%) !important; }
-/* Jour courant en Semaine : wash bleu plus présent, liseré ; jours passés : surface plate, texte lisible */
-.day-card.today { background: linear-gradient(155deg, color-mix(in oklab, var(--u-school) calc(var(--wash-soft) * 2), var(--surface)) 0%, var(--surface) 75%) !important; }
-.day-card:not(.today):not(.past):not(.off) { background: linear-gradient(155deg, color-mix(in oklab, var(--u-school) calc(var(--wash-soft) * 1.5), var(--surface)) 0%, var(--surface) 70%) !important; }
+.card.tonight { background: linear-gradient(150deg, color-mix(in oklab, var(--c-rose) calc(var(--wash-k) * .6), var(--surface)) 0%, color-mix(in oklab, var(--c-amber) calc(var(--wash-k) * .5), var(--surface)) 100%) !important; }
+/* Jour courant : liseré bleu seulement ; jours passés : surface plate, texte lisible */
 .day-card.past { background: color-mix(in oklab, var(--surface) 62%, var(--bg)) !important; box-shadow: 0 1px 2px rgb(16 24 40 / .03) !important; }
 .day-card.past > * { opacity: .78; }
 .day-card .dh { align-items: center; }
-.dh-e { font-style: normal; width: 30px; height: 30px; border-radius: 11px; display: inline-grid; place-items: center; font-size: 17px; background: color-mix(in oklab, var(--u-school) 13%, var(--surface)); flex: none; }
-.slot-row .when { align-items: center; }
-.se { font-style: normal; font-size: 16px; width: 22px; text-align: center; }
 
 /* En-têtes d'écran : grosse pastille emoji */
 .head h1 .pastille.lg { width: 44px; height: 44px; border-radius: 16px; }
 .head h1 .pastille.emo-p .emo { font-size: 1.5rem; line-height: 1; }
 .head .sub { font-size: .9rem; }
-/* Barre d'onglets : pastille active teintée par l'univers */
-.tabbar .pill { background: color-mix(in oklab, var(--us, var(--accent)) 16%, rgb(255 255 255 / .6)) !important; }
-[data-theme="minuit"] .tabbar .pill, [data-theme="graphite"] .tabbar .pill, [data-theme="cobalt"] .tabbar .pill, [data-theme="amethyste"] .tabbar .pill { background: color-mix(in oklab, var(--us, var(--accent)) 24%, rgb(255 255 255 / .08)) !important; }
-/* Feuilles : plus arrondies, bandeau de lumière en haut */
-.sheet { border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: linear-gradient(180deg, color-mix(in oklab, var(--u, var(--c-amber)) calc(var(--wash-soft) * 1.4), var(--surface)) 0, var(--surface) 140px); }
-/* Boutons principaux : ombre teintée */
-.btn.primary { box-shadow: 0 10px 22px -10px color-mix(in oklab, var(--us, var(--accent)) 55%, transparent); }
+/* Feuilles : seul le rayon change */
+.sheet { border-radius: var(--r-sheet) var(--r-sheet) 0 0; }
+/* Barre d'onglets : pastille active teintée très légèrement */
+html[data-tab="semaine"] .tabbar .pill { background: color-mix(in oklab, var(--us-school) 10%, transparent) !important; }
+html[data-tab="carnet"] .tabbar .pill { background: color-mix(in oklab, var(--us-carnet) 10%, transparent) !important; }
+html[data-tab="cuisine"] .tabbar .pill { background: color-mix(in oklab, var(--us-cuisine) 10%, transparent) !important; }
 .we-card .we-sun { opacity: var(--halo-o, .95); }
 [data-theme="minuit"] .we-sun, [data-theme="graphite"] .we-sun, [data-theme="cobalt"] .we-sun, [data-theme="amethyste"] .we-sun { --halo-o: .35; }
-:where(.screen) .list { background: linear-gradient(155deg, color-mix(in oklab, var(--u, var(--c-amber)) var(--wash-soft), var(--surface)) 0%, var(--surface) 72%); box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--us, var(--accent)) 30%, transparent), 0 1px 2px rgb(16 24 40 / .05); }
-[data-theme="minuit"] :where(.screen) .list, [data-theme="graphite"] :where(.screen) .list, [data-theme="cobalt"] :where(.screen) .list, [data-theme="amethyste"] :where(.screen) .list { box-shadow: inset 0 0 0 1px var(--glass-line); }
+.rit-card, .rec-card { background: linear-gradient(135deg, color-mix(in oklab, var(--c-amber) calc(var(--wash-k) * .4), var(--surface)), color-mix(in oklab, var(--c-rose) calc(var(--wash-k) * .32), var(--surface))); box-shadow: var(--shadow1); }
+.btn.primary { box-shadow: 0 1px 2px rgb(16 24 40 / .14); }
+.recap-top { background: var(--inset); box-shadow: none; }
+.recap-chips .rc, .recap-chips .rc:nth-child(2) { background: var(--inset); }
+.rec-ring { box-shadow: none; } .rit-emo { box-shadow: none; }
