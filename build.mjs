@@ -23,4 +23,6 @@ cpSync("src/manifest.webmanifest", "docs/manifest.webmanifest");
 cpSync("src/theme.js", "docs/theme.js");
 cpSync("src/icons", "docs/icons", { recursive: true });
 writeFileSync("docs/.nojekyll", "");
+// Version classique figée (avant la refonte), servie sous /classic/.
+cpSync("classic-dist", "docs/classic", { recursive: true });
 console.log("build", version);

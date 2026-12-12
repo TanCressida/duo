@@ -1,5 +1,10 @@
 // Thème appliqué avant le premier rendu pour éviter un flash, et barre d'état adaptée.
 (function () {
+  // Choix de version : ?ui=new revient à la nouvelle, le choix « classique » renvoie vers /classic/.
+  try {
+    if (/[?&]ui=new/.test(location.search)) { localStorage.removeItem("golday-ui"); history.replaceState(null, "", location.pathname + location.hash); }
+    else if (localStorage.getItem("golday-ui") === "classic" && !/[?&]demo/.test(location.search)) { location.replace("./classic/" + location.hash); return; }
+  } catch (e) {}
   var t = "auto";
   try { t = localStorage.getItem("tandem-theme") || "auto"; } catch (e) {}
   var dark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
