@@ -1571,3 +1571,14 @@ html[data-aifab="on"] [data-finish] { width: calc(100% - 68px); }
 .zone-pick { margin-top: 4px; }
 .zone-pick .chip { min-height: 40px; }
 .suggest { margin-top: 6px; }
+
+/* Carte « action attendue » : se distingue des cartes d'information */
+.card.task.todo-card { background: color-mix(in oklab, var(--c-amber) 16%, var(--surface)); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--c-amber) 70%, var(--surface)); }
+.card.task.todo-card .kind-ic { background: color-mix(in oklab, var(--c-amber) 38%, var(--surface)); }
+.todo-badge { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 6px; padding: 3px 9px 3px 8px; border-radius: 999px; font-size: .6875rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #7A4A00; background: color-mix(in oklab, var(--c-amber) 55%, var(--surface)); }
+.todo-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #C77700; animation: todoPulse 1.8s ease-in-out infinite; }
+@keyframes todoPulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .todo-badge::before { animation: none; } }
+.card.task.todo-card .btn.primary { background: #C77700; color: #fff; box-shadow: 0 6px 16px -6px #C77700; }
+.card.task.todo-card .btn.secondary { color: #7A4A00; box-shadow: inset 0 0 0 1.5px #C77700; }
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .todo-badge { color: #FFD79A; background: color-mix(in oklab, var(--c-amber) 28%, var(--surface)); }

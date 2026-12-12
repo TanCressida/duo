@@ -213,14 +213,14 @@ export function renderToday() {
 /* ---------- Cartes « À traiter » ---------- */
 let handlers = {};
 let primaryUsed = false;
-function task({ icon, title, text, actions = [], key, cls = "" }) {
+function task({ icon, title, text, actions = [], key, cls = "", badge = "" }) {
   const id = Math.random().toString(36).slice(2);
   handlers[id] = actions;
   const primaryHere = !primaryUsed && actions.length > 0;
   if (primaryHere) primaryUsed = true;
   const card = html`<section class="card task u-${uniOf(icon)} ${cls}" data-task="${id}" ${key ? html`data-key="${key}"` : ""}>
     <span class="kind-ic">${ico(icon, "sm")}</span>
-    <div class="grow"><p class="t-head" style="margin:0">${title}</p>${text ? html`<p class="t-sub c2" style="margin:2px 0 0">${text.replace(/\.\.$/, ".")}</p>` : ""}
+    <div class="grow">${badge ? html`<span class="todo-badge">${badge}</span>` : ""}<p class="t-head" style="margin:0">${title}</p>${text ? html`<p class="t-sub c2" style="margin:2px 0 0">${text.replace(/\.\.$/, ".")}</p>` : ""}
       ${actions.length ? html`<div class="actions">${actions.map((a, i) => html`<button class="btn small ${i === 0 && primaryHere ? "primary" : "secondary"}" data-a="${i}">${a.label}</button>`)}</div>` : ""}
     </div>
   </section>`;
@@ -262,11 +262,11 @@ function buildTasks(now) {
   const cur = S.weekStatus(thisMon);
   const remainingThisWeek = cur.school.filter((d) => d >= S.iso(now));
   const curMissing = remainingThisWeek.reduce((n, d) => n + ["matin", "soir"].filter((k) => { const w = S.who(S.slotOf(d, k)); return !(w.kind === "member" || w.kind === "helper"); }).length, 0);
-  if (curMissing) out.push(task({ icon: "brush", title: "Cette semaine n'est pas complète", text: `Il reste ${curMissing} créneau${curMissing > 1 ? "x" : ""} sans personne.`, actions: [{ label: "Répartir", run: () => openPaint(thisMon) }] }));
+  if (curMissing) out.push(task({ icon: "brush", title: "Qui fait quoi cette semaine ?", cls: "todo-card", badge: "À définir", text: `${curMissing} trajet${curMissing > 1 ? "s" : ""} attend${curMissing > 1 ? "ent" : ""} quelqu'un.`, actions: [{ label: "Définir", run: () => openPaint(thisMon) }] }));
   const wd = now.getDay();
   if (wd === 0 || wd >= 4) {
     const nx = S.weekStatus(nextMon);
-    if (nx.total && !nx.complete) out.push(task({ icon: "week", title: `La semaine du ${fmt.date(nextMon)} n'est pas encore répartie`, text: `Il reste ${nx.total - nx.filled} créneau${nx.total - nx.filled > 1 ? "x" : ""}.`, actions: [{ label: "Répartir", run: () => openPaint(nextMon) }] }));
+    if (nx.total && !nx.complete) out.push(task({ icon: "week", title: `Qui fait quoi la semaine du ${fmt.date(nextMon)} ?`, cls: "todo-card", badge: "À définir", text: `${nx.total - nx.filled} trajet${nx.total - nx.filled > 1 ? "s" : ""} sans personne pour l'instant.`, actions: [{ label: "Définir", run: () => openPaint(nextMon) }] }));
   }
   // 4. Créneaux « À trouver ».
   for (const s of D.slots.filter((x) => x.tbd && x.day >= S.iso(now) && x.day < S.iso(S.addDays(nextMon, 7)))) {

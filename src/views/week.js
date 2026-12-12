@@ -99,7 +99,7 @@ export function renderWeek({ fresh } = {}) {
       ${st.total ? html`<section class="card completion">
         <div class="row"><div style="flex:1"><p class="t-head" style="margin:0">${st.complete ? "Semaine bouclée" : `${st.total - st.filled} créneau${st.total - st.filled > 1 ? "x" : ""} à répartir`}</p>
           <p class="t-note c2" style="margin:2px 0 0">${st.complete ? "Chaque trajet a quelqu'un." : "Deux minutes à deux, au pinceau."}</p></div>
-          <button class="btn ${st.complete ? "secondary" : "primary"} small" data-paint>${st.complete ? "Modifier" : "Répartir"}</button></div>
+          <button class="btn ${st.complete ? "secondary" : "primary"} small" data-paint>${st.complete ? "Modifier" : "Définir"}</button></div>
         <div class="segbar ${st.complete ? "done" : ""}" aria-hidden="true">${st.segs.map((c) => html`<i class="${c}"></i>`)}<span class="cont" style="background:${segGradient(st)}"></span></div>
       </section>` : S.holidayInWeek(mon) ? "" : html`<section class="card" style="text-align:center;padding:20px"><div class="art-wrap">${raw(artSchool())}</div><p class="t-head" style="margin:12px 0 0">Pas d'école cette semaine</p><p class="t-note c2" style="margin:2px 0 0">Aucun trajet à prévoir.</p></section>`}
       ${[0, 1, 2, 3, 4].map((i) => dayCard(S.addDays(mon, i)))}
