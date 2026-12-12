@@ -117,8 +117,8 @@ function coupleGroup(now, extra) {
 function tonightHtml(todayIso, now) {
   const meal = K.mealsOn(todayIso).find((m) => K.slotOfMeal(m) === "soir");
   if (!meal) {
-    return html`<section class="card tonight" aria-label="Ce soir"><p class="t-cap c2 upper tn-lab">Ce soir</p>
-      <div class="tn-row"><span class="r-dish" aria-hidden="true">🍽️</span><span class="grow"><b class="title" style="display:block">Rien de prévu</b><span class="t-note c2">Un repas à poser, ou une idée avec le frigo.</span></span></div>
+    return html`<section class="card tonight tn-empty" aria-label="Ce soir"><p class="t-cap c2 upper tn-lab">Ce soir</p>
+      <div class="tn-row"><span class="r-dish" aria-hidden="true">🍽️</span><span class="grow"><b class="title" style="display:block">Rien de prévu</b></span></div>
       <div class="tn-actions"><button type="button" class="btn primary small" data-tn-new>Choisir un repas</button><button type="button" class="btn secondary small" data-goto="frigo">Idées avec le frigo</button></div></section>`;
   }
   const none = cookKind(meal) === "none", eaten = !!meal.consumed_at, late = now.getHours() >= 19;
@@ -170,7 +170,7 @@ export function renderToday() {
   const view = el(html`<main class="screen">
     <div class="aura" style="--next:${auraVar}" aria-hidden="true"></div>
     <header class="head">
-      <div><h1 class="t-large">Aujourd'hui</h1><p class="sub c2 t-sub" style="margin:2px 0 0">${fmt.dateLong(now)}</p></div>
+      <div><h1 class="t-large"><span class="pastille lg emo-p" aria-hidden="true"><span class="emo">☀️</span></span>Aujourd'hui</h1><p class="sub c2 t-sub" style="margin:2px 0 0">${fmt.dateLong(now)}</p></div>
       <div class="head-actions"><button class="icon-btn head-search" data-search aria-label="Rechercher">${ic("search")}</button>
       <button class="avatar av-${S.colorOf(S.meId())}" style="${avatarOf(S.meId()).style}" data-settings aria-label="Réglages">${avatarOf(S.meId()).img ? html`<img src="${avatarOf(S.meId()).img}" alt="">` : (me?.display_name || "?").charAt(0)}</button></div>
     </header>

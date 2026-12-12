@@ -154,12 +154,20 @@ function paintAI(root = document) {
 }
 
 /* ---------- Écran ---------- */
+function cuisineSub() {
+  const D = S.D();
+  const toBuy = (D.shopping || []).filter((x) => !x.checked && !x.archived_at).length;
+  if (segment === "courses") return toBuy ? `${toBuy} article${toBuy > 1 ? "s" : ""} à acheter` : "Liste vide";
+  if (segment === "frigo") { const n = pantry().length; return n ? `${n} produit${n > 1 ? "s" : ""} en stock` : "Stock vide"; }
+  if (segment === "repas") return "Ce qu'on mange cette semaine";
+  return "Nos plats, à portée de main";
+}
 export function renderCuisine(opts = {}) {
   const D = S.D();
   if (opts.fresh) resetMealsScroll();
   document.documentElement.dataset.cseg = segment;
   const view = el(html`<main class="screen">
-    <header class="head"><div><h1 class="t-large"><span class="pastille lg emo-p" aria-hidden="true"><span class="emo">🍳</span></span>Cuisine</h1></div>
+    <header class="head"><div><h1 class="t-large"><span class="pastille lg emo-p" aria-hidden="true"><span class="emo">🍳</span></span>Cuisine</h1><p class="sub c2 t-sub" style="margin:2px 0 0">${cuisineSub()}</p></div>
       ${segment === "courses" ? html`<button class="icon-btn" data-hist aria-label="Historique">${ic("history")}</button>` : ""}</header>
     <div class="seg" role="group" aria-label="Section" style="margin-bottom:18px">
       <button data-seg="courses" aria-pressed="${segment === "courses"}">Courses</button>

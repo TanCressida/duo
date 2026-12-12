@@ -355,7 +355,7 @@ export function renderFrigo() {
   const todo = pending();
   const block = el(html`<div>
     ${todo.length ? html`<button class="li tidy-card" data-tidy>${ic("basket", "sm")}<span class="grow"><span class="title">${todo.length} produit${todo.length > 1 ? "s" : ""} à ranger</span><span class="t-note c2" style="display:block">Quantité, rangement et date limite à compléter</span></span><span class="dlc todo">Compléter</span></button>` : ""}
-    ${soon.length ? html`<div class="banner" style="margin:0 0 14px">${ic("clock", "sm")}<span>À consommer vite : ${soon.slice(0, 3).map((x) => x.name.toLowerCase().replace(/\s*\(.*\)/, "")).join(", ")}${soon.length > 3 ? ", etc." : ""}.</span></div>` : ""}
+    ${soon.length ? html`<div class="banner soon" style="margin:0 0 14px">${ic("clock", "sm")}<span>À consommer vite : ${soon.slice(0, 3).map((x) => x.name.toLowerCase().replace(/\s*\(.*\)/, "")).join(", ")}${soon.length > 3 ? ", etc." : ""}.</span></div>` : ""}
     <form class="add-row" novalidate><input class="input" name="item" placeholder="Ajouter au stock, ex. 6 œufs" autocomplete="off" enterkeyhint="enter" aria-label="Ajouter au stock"><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button></form>
     <div class="scan-row">${raw(photoBtn(`${ic("camera", "sm").s} Scanner des produits ou une date`, "btn ghost block scan-btn"))}</div>
     <div class="zone-pick" role="group" aria-label="Ajouter dans"><span class="zp-l" aria-hidden="true">Ajouter dans :</span>${ZONES.map((z) => html`<button type="button" class="chip" data-z="${z.id}" aria-pressed="${z.id === addZone}">${z.label}</button>`)}</div>

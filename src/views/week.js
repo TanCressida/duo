@@ -25,8 +25,9 @@ function whoPill(slot, day, kind) {
   const w = S.who(slot, { self: "Moi" });
   const pend = S.pendingSwapFor(day, kind);
   if (w.kind === "member" || w.kind === "helper") return pillHtml(w, pend ? html` <span class="c3 t-cap2">à confirmer</span>` : "");
-  if (w.kind === "tbd") return html`<span class="who none">À trouver</span>`;
-  return html`<span class="who none">À répartir</span>`;
+  const past = day < S.iso(new Date());
+  if (w.kind === "tbd") return html`<span class="who none ${past ? "past" : ""}">${past ? "Non trouvé" : "À trouver"}</span>`;
+  return html`<span class="who none ${past ? "past" : ""}">${past ? "Non réparti" : "À répartir"}</span>`;
 }
 
 // Comme dans Cuisine : à l'ouverture, l'écran se cale sur aujourd'hui, les jours passés restent au-dessus.
@@ -109,7 +110,7 @@ export function renderWeek({ fresh } = {}) {
         ${weMeals.map((m) => html`<button class="we-row" data-meal="${m.id}"><span class="we-ico">🍽️</span><span class="grow"><b>${m.title}</b><small>${fmt.jour(S.parseISO(m.day))}</small></span>${ic("right", "sm chev")}</button>`)}
         <button class="we-add" data-newnight>${ic("plus", "sm")}<span>${weNights.length ? "Ajouter une autre soirée" : "Prévoir une soirée à deux"}</span></button>
       </section>
-      <button class="card rit-card pressable" data-ritual><span class="rit-emo" aria-hidden="true">🎯</span><span class="grow"><b>Le point de la semaine</b><small>Dix minutes pour caler la suite</small></span>${ritualOpen() ? html`<span class="tag">${ritualOpen()} à caler</span>` : ""}${ic("right", "sm chev")}</button>
+      <button class="card rit-card pressable" data-ritual><span class="rit-emo" aria-hidden="true">🎯</span><span class="grow"><b>Le point de la semaine</b><small>Cinq minutes pour caler la suite</small></span>${ritualOpen() ? html`<span class="tag">${ritualOpen()} à caler</span>` : ""}${ic("right", "sm chev")}</button>
       ${(() => { const bl = S.balance(month.getFullYear(), month.getMonth()); const tt = bl.a + bl.b; const pa = tt ? Math.round((bl.a / tt) * 100) : 50; return html`<button class="card rec-card pressable" data-balance><span class="rec-ring" style="--pa:${pa}%" aria-hidden="true"><i></i></span><span class="grow"><b>Récap de ${fmt.mois(month)}</b><small>${tt ? "Qui a fait quoi, trajet après trajet" : "Le mois à deux, en un coup d'œil"}</small></span>${ic("right", "sm chev")}</button>`; })()}
     </div>
   </main>`);
@@ -200,7 +201,7 @@ function addMenu(mon) {
 export function openBalance() {
   const mem = S.members();
   const targetA = S.D().household?.target_a ?? 50;
-  const nameA = S.nameOf(mem[0]?.user_id, { self: "Toi" }), nameB = S.nameOf(mem[1]?.user_id, { self: "Toi" });
+  const nameA = S.nameOf(mem[0]?.user_id, { self: "Moi" }), nameB = S.nameOf(mem[1]?.user_id, { self: "Moi" });
   let ref = new Date(); ref = new Date(ref.getFullYear(), ref.getMonth(), 1);
   const body = el(html`<div></div>`);
   const sh = openSheet({ className: "u-school", title: "Récap du mois", body });
@@ -234,7 +235,7 @@ export function openBalance() {
     </div>`));
     body.querySelector("[data-prev]").onclick = () => { ref = new Date(y, m - 1, 1); draw(); };
     body.querySelector("[data-next]").onclick = () => { ref = new Date(y, m + 1, 1); draw(); };
-    body.querySelectorAll(".recap-row .who .mini").forEach((e, i) => { const id = mem[i]?.user_id; const av = id ? avatarOf(id) : null; e.style.cssText = av?.style || ""; e.innerHTML = av?.img ? `<img src="${av.img}" alt="">` : (S.nameOf(id, { self: "Toi" })[0] || ""); });
+    body.querySelectorAll(".recap-row .who .mini").forEach((e, i) => { const id = mem[i]?.user_id; const av = id ? avatarOf(id) : null; e.style.cssText = av?.style || ""; e.innerHTML = av?.img ? `<img src="${av.img}" alt="">` : (S.members().find((m) => m.user_id === id)?.display_name || "?").charAt(0); });
   };
   draw();
 }

@@ -78,7 +78,7 @@
   --b: #F5B451; --on-b: #2B1A02; --b-soft: rgba(245,180,81,.16); --b-line: rgba(255,255,255,.10);
   --t: #8C9AA0; --on-t: #0B1113; --t-soft: rgba(140,154,160,.16);
   --danger: #FF8A7A;
-  --shadow1: none; --shadow2: none; --shadow3: none;
+  --shadow1: 0 0 0 0 transparent; --shadow2: 0 0 0 0 transparent; --shadow3: 0 0 0 0 transparent;
   --scrim: rgba(0,0,0,.5);
 }
 [data-theme="graphite"] {
@@ -91,7 +91,7 @@
   --b: #FFB84D; --on-b: #2B1A02; --b-soft: rgba(255,184,77,.16); --b-line: rgba(255,255,255,.10);
   --t: #9097A3; --on-t: #000000; --t-soft: rgba(144,151,163,.16);
   --danger: #FF8A7A;
-  --shadow1: none; --shadow2: none; --shadow3: none;
+  --shadow1: 0 0 0 0 transparent; --shadow2: 0 0 0 0 transparent; --shadow3: 0 0 0 0 transparent;
   --scrim: rgba(0,0,0,.55);
 }
 
@@ -564,7 +564,7 @@ body.has-tabs::after { content: ""; position: fixed; left: 0; right: 0; bottom: 
   --b: #FFC247; --on-b: #2B1A02; --b-soft: rgba(255,194,71,.18); --b-line: rgba(255,255,255,.12);
   --t: #9AA6D6; --on-t: #070B22; --t-soft: rgba(154,166,214,.18);
   --danger: #FF9C8A;
-  --shadow1: none; --shadow2: none; --shadow3: none;
+  --shadow1: 0 0 0 0 transparent; --shadow2: 0 0 0 0 transparent; --shadow3: 0 0 0 0 transparent;
   --scrim: rgba(2,4,20,.6);
 }
 [data-theme="lagon"] {
@@ -730,7 +730,7 @@ html.intro.go .tabbar { animation: rise 640ms var(--ease-spring) 300ms both; }
   --b: #FFC247; --on-b: #2B1A02; --b-soft: rgba(255,194,71,.18); --b-line: rgba(255,255,255,.12);
   --t: #A99BD6; --on-t: #0C0616; --t-soft: rgba(169,155,214,.18);
   --danger: #FF9C8A;
-  --shadow1: none; --shadow2: none; --shadow3: none;
+  --shadow1: 0 0 0 0 transparent; --shadow2: 0 0 0 0 transparent; --shadow3: 0 0 0 0 transparent;
   --scrim: rgba(6,2,16,.64);
 }
 [data-theme="amethyste"] body::before {
@@ -1489,3 +1489,57 @@ html[data-tab="cuisine"] .tabbar .pill { background: color-mix(in oklab, var(--u
 html[data-tab="semaine"] .head h1.t-1 { gap: 8px; }
 html[data-tab="semaine"] .head h1.t-1.long { font-size: 1.05rem; }
 html[data-tab="semaine"] .head h1.t-1.long .pastille.lg { width: 34px; height: 34px; }
+
+/* ================= Cohérence : trois niveaux de hiérarchie =================
+   Héros (un par écran) : Ce soir sur Aujourd'hui, Week-end sur Semaine : seule matière chaude.
+   Standard : cartes blanches. Discret : fonds neutres, sans ombre forte. */
+
+/* Aujourd'hui : plus de cadres colorés autour des cartes blanches */
+.grp { background: none; box-shadow: none; padding: 0; border-radius: 0; margin-top: 26px; }
+.grp-h { margin: 0 2px 10px; color: var(--text); }
+.grp-ic { width: 28px; height: 28px; border-radius: 9px; }
+.card.tonight.tn-empty { padding: 10px 14px 12px; }
+.tn-empty .tn-lab { margin-bottom: 4px; }
+.tn-empty .r-dish { width: 40px; height: 40px; font-size: 22px; border-radius: 14px; }
+.card.tonight { --us: var(--us-cuisine); --on-us: #fff; }
+.tonight .btn.primary { background: var(--us); color: var(--on-us); }
+
+/* Boutons de tâche : une action pleine aux couleurs de la rubrique, une action en contour */
+.card.task .btn.primary { background: var(--us); color: var(--on-us); }
+.card.task .btn.secondary { background: transparent; color: var(--us); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--us) 38%, transparent); }
+
+/* Semaine : Point et Récap passent au niveau discret, l'emoji garde la chaleur */
+.rit-card, .rec-card { background: var(--surface); box-shadow: var(--shadow1); }
+.rit-emo { background: linear-gradient(135deg, color-mix(in oklab, var(--c-amber) calc(var(--wash-k) * 1.1), var(--surface)), color-mix(in oklab, var(--c-rose) calc(var(--wash-k) * .9), var(--surface))); }
+.we-sun { width: 118px; height: 118px; right: -30px; top: -44px; opacity: .85; }
+
+/* Créneaux non répartis : un signal plein à venir, un simple constat pour le passé */
+.who.none { border: 0; background: color-mix(in oklab, var(--c-amber) 26%, var(--surface)); color: var(--text); font-weight: 600; }
+.who.none.past { background: transparent; color: var(--text3); font-weight: 500; box-shadow: none; }
+
+/* Le bouton IA ne masque plus la fin des écrans */
+html[data-aifab="on"] .screen { padding-bottom: calc(var(--tabbar-h) + var(--sab) + 96px); }
+
+/* Barre d'onglets : le contenu qui défile derrière ne se lit plus à travers */
+.tabbar.glass { background: rgb(255 255 255 / .84); }
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .tabbar.glass { background: rgb(28 30 36 / .84); }
+
+/* Frigo : l'info qui compte ressort */
+.banner.soon { background: color-mix(in oklab, var(--c-amber) 24%, var(--surface)); color: var(--text); font-weight: 600; }
+
+/* Feuille Point de la semaine : actions lisibles, éléments faits en retrait */
+.ritual-list .kind-ic.okc { background: color-mix(in oklab, var(--us-cuisine) 16%, var(--surface)); color: var(--us-cuisine); }
+.ritual-list .li:has(.okc) .title { color: var(--text2); }
+.ritual-list .tag { background: var(--us-school); color: #fff; font-weight: 700; }
+.ritual-list .li:has(.okc) .tag { background: var(--inset); color: var(--text2); }
+
+/* Focus clavier : trait fin, jamais un cadre noir épais */
+:focus-visible { outline-width: 2px; }
+
+/* Aujourd'hui : pastille chaude, comme les autres onglets ont la leur */
+html[data-tab="today"] .head h1 .pastille { background: color-mix(in oklab, var(--c-amber) 30%, var(--surface)); color: inherit; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c-amber) 45%, transparent); }
+/* Courses : le bouton de fin laisse sa place au bouton IA */
+html[data-aifab="on"] [data-finish] { width: calc(100% - 68px); }
+
+/* Sombre : Ce soir garde un vrai dégradé chaud */
+:is([data-theme="minuit"], [data-theme="graphite"], [data-theme="cobalt"], [data-theme="amethyste"]) .card.tonight { background: linear-gradient(150deg, color-mix(in oklab, var(--c-rose) 20%, var(--surface)) 0%, color-mix(in oklab, var(--c-amber) 15%, var(--surface)) 100%) !important; }
