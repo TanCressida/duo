@@ -322,7 +322,7 @@ function buildTasks(now) {
   const wd = now.getDay();
   if (wd === 0 || wd >= 4) {
     const nx = S.weekStatus(nextMon);
-    if (nx.total && !nx.complete) out.push(task({ icon: "week", title: `Qui fait quoi la semaine du ${fmt.date(nextMon)} ?`, cls: "todo-card", badge: "À définir", text: `${nx.total - nx.filled} trajet${nx.total - nx.filled > 1 ? "s" : ""} sans personne pour l'instant.`, actions: [{ label: "Définir", run: () => openPaint(nextMon) }] }));
+    if (nx.total && !nx.complete) out.push(task({ icon: "week", title: `Qui fait quoi la semaine du ${fmt.date(nextMon).replace(/ /g, "\u00a0")} ?`, cls: "todo-card", badge: "À définir", text: `${nx.total - nx.filled} trajet${nx.total - nx.filled > 1 ? "s" : ""} sans personne pour l'instant.`, actions: [{ label: "Définir", run: () => openPaint(nextMon) }] }));
   }
   // 4. Créneaux « À trouver ».
   for (const s of D.slots.filter((x) => x.tbd && x.day >= S.iso(now) && x.day < S.iso(S.addDays(nextMon, 7)))) {

@@ -1733,7 +1733,7 @@ html[data-moment="nuit"] { --veil: #D9DDF7; }
   --shadow3: 0 -8px 32px rgba(26,11,46,.22);
   --scrim: rgba(29,10,48,.55);
   --ivory: #FFF3F8; --night: #1A0B2E; --night2: #2D1250; --cyan: #2EE6D6; --sun: #FFB347;
-  --act: #FF3D9A; --on-act: #1E0B2B; --act-t: #C4006B; --act-soft: #FFE0EE; --ink2: #5A4366;
+  --act: #FF3D9A; --on-act: #1E0B2B; --btn: #D6006F; --on-btn: #FFFFFF; --act-t: #C4006B; --act-soft: #FFE0EE; --ink2: #5A4366;
   --veil: #FFC2DD; --veil-h: 320px;
   --us-school: #C4006B; --us-couple: #C4006B; --us-cuisine: #C4006B; --us-carnet: #C4006B;
   --u-school: #C4006B; --u-couple: #C4006B; --u-cuisine: #C4006B; --u-carnet: #C4006B;
@@ -1817,3 +1817,11 @@ html[data-theme] .add-row.add-plus .btn.primary[aria-disabled="true"] { backgrou
 [data-theme="vice"] .switch span { background: #F2D4E4; }
 [data-theme="vice"] .switch input:checked + span { background: var(--act-t); }
 [data-theme="vice"] .btn.primary.block[data-finish] { width: 100%; }
+
+/* Boutons pleins : rose profond, texte blanc (5,1:1). Le rose clair reste pour le bouton Dicter, sans texte. */
+html[data-theme="vice"] .btn.primary, html[data-theme="vice"][data-tab] .btn.primary, html[data-theme="vice"] .card.task .btn.primary { background: var(--btn); color: var(--on-btn); box-shadow: 0 6px 16px -6px rgb(214 0 111 / .6); }
+[data-theme="vice"] .sect-h .n, [data-theme="vice"] .badge.pink { background: var(--btn); color: var(--on-btn); }
+[data-theme="vice"] .ideas-ic { background: var(--btn); color: var(--on-btn); }
+[data-theme="vice"] .card.task::before { background: linear-gradient(180deg, var(--btn), #FF8A3D); }
+/* Barre du bas : libellés un cran plus petits pour ne plus toucher le bord de la pastille active */
+[data-theme="vice"] .tabbar .tab { font-size: .6875rem; letter-spacing: -.02em; padding-inline: 6px; }
