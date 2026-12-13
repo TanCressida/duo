@@ -63,8 +63,8 @@ export function openPaint(monday) {
       <div class="tools">
         <p class="label tl">Remplir d'un coup les cases vides</p>
         <div class="fills" role="group" aria-label="Remplir les cases vides">
-          <button class="fillbtn a" data-fill="me" type="button">${photoDot(S.meId())}<span>Moi</span></button>
-          ${other ? html`<button class="fillbtn b" data-fill="other" type="button">${photoDot(other.user_id)}<span>${other.display_name}</span></button>` : ""}
+          <button class="fillbtn ${S.colorOf(S.meId())}" data-fill="me" type="button">${photoDot(S.meId())}<span>Moi</span></button>
+          ${other ? html`<button class="fillbtn ${S.colorOf(other.user_id)}" data-fill="other" type="button">${photoDot(other.user_id)}<span>${other.display_name}</span></button>` : ""}
           <button class="fillbtn" data-reprise type="button">${ic("history", "sm")}<span>Reprendre la semaine passée</span></button>
         </div>
       </div>
@@ -233,8 +233,8 @@ export function openPaint(monday) {
       const slot = S.slotOf(day, kind);
       const cur = snapshot(day, kind).t;
       const opts = [
-        { t: { member: S.meId() }, label: "Moi", cls: "a" },
-        ...(other ? [{ t: { member: other.user_id }, label: other.display_name, cls: "b" }] : []),
+        { t: { member: S.meId() }, label: "Moi", cls: S.colorOf(S.meId()) },
+        ...(other ? [{ t: { member: other.user_id }, label: other.display_name, cls: S.colorOf(other.user_id) }] : []),
         ...S.helpers().map((h) => ({ t: { helper: h.id }, label: h.name, cls: "t" })),
         { t: { tbd: true }, label: "À trouver", cls: "tbd" },
       ];

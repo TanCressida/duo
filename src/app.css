@@ -31,8 +31,8 @@
   --glass: rgba(255,255,255,.72); --glass-line: rgba(255,255,255,.6); --sep: #E3E5EA;
   --text: #14161B; --text2: #5A606C; --text3: #666C78;
   --accent: #17181D; --on-accent: #FFFFFF;
-  --a: #2F62E0; --on-a: #FFFFFF; --a-soft: rgba(47,98,224,.12); --a-line: #1F47AE;
-  --b: #F0A33A; --on-b: #2B1A02; --b-soft: rgba(240,163,58,.16); --b-line: #AD7529;
+  --a: #5B1D9A; --on-a: #FFFFFF; --a-soft: rgba(91,29,154,.12); --a-line: #43106F;
+  --b: #0A7C77; --on-b: #FFFFFF; --b-soft: rgba(10,124,119,.12); --b-line: #075C58;
   --t: #5E6878; --on-t: #FFFFFF; --t-soft: rgba(94,104,120,.12);
   --danger: #B42318;
   --shadow1: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
@@ -1724,9 +1724,9 @@ html[data-moment="nuit"] { --veil: #D9DDF7; }
   --glass: rgba(26,11,46,.94); --glass-line: rgba(255,255,255,.10); --sep: #F2D4E4;
   --text: #1E0B2B; --text2: #5A4366; --text3: #6A5075;
   --accent: #1A0B2E; --on-accent: #FFFFFF;
-  --a: #2F62E0; --on-a: #FFFFFF; --a-soft: rgba(47,98,224,.12); --a-line: #1F47AE;
-  --b: #F0A33A; --on-b: #2B1A02; --b-soft: rgba(240,163,58,.16); --b-line: #AD7529;
-  --t: #6A5075; --on-t: #FFFFFF; --t-soft: rgba(106,80,117,.12);
+  --a: #5B1D9A; --on-a: #FFFFFF; --a-soft: rgba(91,29,154,.12); --a-line: #43106F;
+  --b: #0A7C77; --on-b: #FFFFFF; --b-soft: rgba(10,124,119,.12); --b-line: #075C58;
+  --t: #C2410C; --on-t: #FFFFFF; --t-soft: rgba(194,65,12,.12);
   --danger: #B42318;
   --shadow1: 0 1px 2px rgba(120,20,80,.06), 0 4px 14px rgba(196,0,107,.07);
   --shadow2: 0 10px 28px rgba(120,20,80,.14);
@@ -1825,3 +1825,21 @@ html[data-theme="vice"] .btn.primary, html[data-theme="vice"][data-tab] .btn.pri
 [data-theme="vice"] .card.task::before { background: linear-gradient(180deg, var(--btn), #FF8A3D); }
 /* Barre du bas : libellés un cran plus petits pour ne plus toucher le bord de la pastille active */
 [data-theme="vice"] .tabbar .tab { font-size: .6875rem; letter-spacing: -.02em; padding-inline: 6px; }
+
+/* Palette d'ambiance : lilas, rose et menthe à la place de l'ambre et du beige. Le vert est réservé à ce qui est fait. */
+[data-theme="vice"] {
+  --c-amber: #FF9CCB; --c-rose: #FF6FB1; --c-lilac: #B07CFF; --c-mint: #2BD576; --c-sky: #8C7CFF;
+  --h1: #FFB8DA; --h2: #FF8CC0; --h3: #C9A2FF;
+  --wash-k: 22%; --wash-soft: 9%; --ico-bg: #FFE0EE;
+  --ok: #2BD576; --ok-ink: #067647; --ok-soft: #D8F8E5; --on-ok: #053D22;
+}
+[data-theme="vice"] .segbar i.ok { background: var(--ok); }
+[data-theme="vice"] .ritual-list .kind-ic.okc { background: var(--ok-soft); color: var(--ok-ink); }
+[data-theme="vice"] .ritual-list .li:has(.okc) .title { color: var(--text2); }
+html[data-theme="vice"] .tick.on i { background: var(--ok); color: var(--on-ok); box-shadow: none; }
+[data-theme="vice"] .cd-done { stroke: var(--ok); }
+[data-theme="vice"] .banner, [data-theme="vice"] .banner.soon { background: var(--act-soft); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px #F6C6DD; }
+[data-theme="vice"] .banner svg { color: var(--act-t); }
+[data-theme="vice"] .card.tonight { background: linear-gradient(150deg, #FFFFFF 0%, #FFE9F3 100%); box-shadow: var(--shadow1), inset 0 0 0 1px #F6D3E4; }
+[data-theme="vice"] .tn-empty .r-dish, [data-theme="vice"] .r-dish { background: var(--act-soft); box-shadow: inset 0 0 0 1px #F6C6DD; }
+[data-theme="vice"] .empty .art, [data-theme="vice"] .empty-ic, [data-theme="vice"] .empty .ic-wrap { background: var(--act-soft); }

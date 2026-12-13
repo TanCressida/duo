@@ -17,14 +17,14 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 // Couleurs proposées dans Réglages pour identifier chaque personne dans toute l'appli.
 export const MEMBER_COLORS = [
-  { id: "azur", name: "Azur", hex: "#2F62E0" },
-  { id: "sarcelle", name: "Sarcelle", hex: "#1F9E8F" },
-  { id: "brun", name: "Cacao", hex: "#8A4B24" },
-  { id: "ambre", name: "Ambre", hex: "#E39A2B" },
-  { id: "emeraude", name: "Émeraude", hex: "#12875A" },
-  { id: "violet", name: "Violet", hex: "#6D4BE0" },
-  { id: "rose", name: "Rose", hex: "#D6457A" },
-  { id: "ardoise", name: "Ardoise", hex: "#3B4252" },
+  { id: "framboise", name: "Framboise", hex: "#C4006B" },
+  { id: "prune", name: "Prune", hex: "#7A1768" },
+  { id: "nuit", name: "Violet nuit", hex: "#5B1D9A" },
+  { id: "indigo", name: "Indigo", hex: "#3A2FA3" },
+  { id: "turquoise", name: "Turquoise", hex: "#0A7C77" },
+  { id: "soleil", name: "Soleil", hex: "#C2410C" },
+  { id: "corail", name: "Corail", hex: "#D8334A" },
+  { id: "ardoise", name: "Nuit profonde", hex: "#2D1250" },
 ];
 const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 export function colorSpec(v) {
@@ -129,7 +129,8 @@ export function applyMemberColors() {
   const mem = S.members().slice(0, 2);
   // Teinte de chacun : celle de la photo quand elle en a une, sinon (photo grise ou très sombre) une teinte écartée de l'autre.
   const chosen = mem.map((m) => HEX.test(m.member_color || ""));
-  const base = mem.map((m, i) => (chosen[i] ? hexToHsl(m.member_color) : HEX.test(m.avatar_color || "") && m.avatar_img ? hexToHsl(m.avatar_color) : null));
+  // Sans choix explicite, la teinte vient du thème (violet nuit et turquoise), pas de la photo.
+  const base = mem.map((m, i) => (chosen[i] ? hexToHsl(m.member_color) : null));
   const hue = base.map((c, i) => (chosen[i] ? c[0] : c && c[1] >= 0.12 ? c[0] : null));
   const gap = (x, y) => { const d = Math.abs(x - y) % 360; return Math.min(d, 360 - d); };
   if (hue[0] == null && hue[1] == null) { if (base[0]) hue[0] = 25; if (base[1]) hue[1] = 175; }
