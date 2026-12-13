@@ -83,9 +83,7 @@ export function openPaint(monday) {
     onClose: () => { open = null; off(); },
   });
   sheet.body.style.padding = "0";
-  sheet.body.style.overflow = "hidden";
-  sheet.body.style.display = "flex";
-  sheet.body.style.flexDirection = "column";
+  sheet.body.style.overflowY = "auto";
   open = sheet;
 
   /* ---------- Rendu ---------- */
