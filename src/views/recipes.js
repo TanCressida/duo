@@ -7,6 +7,7 @@ import { foodEmoji, dishEmoji, imageSearchUrl } from "../food.js";
 import { aiLoading } from "./aiLoading.js";
 import * as K from "../kitchen.js";
 import { cookChoice } from "./cook.js";
+import { ideasCard } from "./frigo.js";
 
 const FILTERS = [["all", "Tout"], ["fav", "Favoris"], ["quick", "Rapide"], ["doable", "Tout au frigo"], ["new", "À tester"]];
 const SORTS = [["recent", "Récentes"], ["rated", "Mieux notées"], ["cooked", "Plus cuisinées"]];
@@ -98,7 +99,7 @@ function suggestions() {
   if (!first.length) return el(html`<span hidden></span>`);
   const rowOf = (m) => html`<div class="li rs-row" data-mid="${m.id}"><span class="r-dish sm" aria-hidden="true">${dishEmoji(m.title)}</span><span class="grow"><b class="title ellipsis" style="display:block">${m.title}</b><span class="t-note c2">${m.day ? `${K.SLOT_LABEL[K.slotOfMeal(m)]} ${fmt.date(S.parseISO(m.day))}` : "Pas encore placé"}${m.source === "hellofresh" ? " · HelloFresh" : ""}</span></span>
       <button type="button" class="ms-act ms-fav" data-keep aria-pressed="false" aria-label="Garder ${m.title} dans nos recettes préférées">${ic("heart")}</button></div>`;
-  const box = el(html`<section class="rb-sugg" aria-labelledby="rbs"><h2 class="section-title t-cap c2 upper" id="rbs">Nos repas, à garder ?</h2>
+  const box = el(html`<section class="rb-sugg" aria-labelledby="rbs"><h2 class="section-title t-cap c2 upper" id="rbs">Nos repas, à garder ?</h2>
     <p class="c2 t-note" style="margin:-2px 4px 8px">Touche le cœur pour garder un repas dans nos recettes.</p>
     <div class="list" data-list>${first.map(rowOf)}</div>${rest.length ? html`<button type="button" class="btn ghost block" data-more>Voir les ${rest.length} autres</button>` : ""}</section>`);
   box.querySelector("[data-more]")?.addEventListener("click", (ev) => { box.querySelector("[data-list]").append(...rest.map((m) => el(rowOf(m)))); ev.currentTarget.remove(); });
@@ -116,6 +117,7 @@ function suggestions() {
 export function renderRecipes() {
   const all = K.recipes();
   const view = el(html`<div class="rbook">
+    <div data-ideas-host></div>
     <div class="rb-top"><label class="search-field">${ic("search")}<input class="input" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Rechercher" aria-label="Chercher une recette" value="${query}"></label>
       <button class="btn primary" data-add aria-label="Ajouter une recette">${ic("plus", "sm")}<span>Ajouter</span></button></div>
     ${all.length ? html`<div class="chips rb-filters" role="group" aria-label="Filtrer">${FILTERS.map(([id, l]) => html`<button type="button" class="chip" data-f="${id}" aria-pressed="${filter === id}">${l}</button>`)}</div>
@@ -123,6 +125,7 @@ export function renderRecipes() {
     <p class="sr" role="status" aria-live="polite" data-count></p>
     <div data-list></div>
   </div>`);
+  view.querySelector("[data-ideas-host]").replaceWith(ideasCard());
   const list = view.querySelector("[data-list]"), count = view.querySelector("[data-count]");
   const draw = () => {
     const rows = visible();
@@ -192,7 +195,7 @@ export function openRecipe(id) {
   foot.querySelector("[data-shop]")?.addEventListener("click", async (ev) => { ev.currentTarget.disabled = true; const n = (await K.addToShopping(st.buy.map((i) => K.ingredientLabel(i)))).length; toast(n ? "Ajouté aux courses" : "Déjà sur la liste"); });
   foot.querySelector("[data-edit]").onclick = () => { s.close(); setTimeout(() => openRecipeForm({ recipe: K.recipeById(id) || r }), 330); };
   foot.querySelector("[data-del]").onclick = async () => {
-    if (!(await confirmSheet({ title: "Supprimer la recette ?", text: `« ${r.title} » sera retirée du répertoire. Les repas déjà planifiés restent en place.`, ok: "Supprimer", danger: true }))) return;
+    if (!(await confirmSheet({ title: "Supprimer la recette ?", text: `« ${r.title} » sera retirée du répertoire. Les repas déjà planifiés restent en place.`, ok: "Supprimer", danger: true }))) return;
     s.close();
     await K.deleteRecipe(id);
     toast("Recette supprimée");
@@ -372,11 +375,11 @@ export function openKeepRecipe(mealId) {
   let rating = saved ? K.myRating(saved) : 0;
   const body = el(html`<div style="text-align:center">
     <p class="t-head" style="margin:0 0 4px">${meal.title}</p>
-    <p class="c2 t-sub" style="margin:0 0 14px">${saved ? "Quelle note pour cette recette ?" : "Un plat à refaire ? Garde-le dans notre répertoire avec une note."}</p>
+    <p class="c2 t-sub" style="margin:0 0 14px">${saved ? "Quelle note pour cette recette ?" : "Un plat à refaire ? Garde-le dans notre répertoire avec une note."}</p>
     <div class="rate-big" data-rate></div></div>`);
   body.querySelector("[data-rate]").append(ratingControl(rating, (v) => { rating = v; }));
   const foot = el(html`<div class="stack"><button class="btn primary block" data-ok>${saved ? "Enregistrer la note" : "Garder dans mes recettes"}</button><button class="btn ghost block" data-no>Plus tard</button></div>`);
-  const s = openSheet({ className: "u-cuisine", title: saved ? "Tu as aimé ?" : "Garder cette recette ?", body, foot });
+  const s = openSheet({ className: "u-cuisine", title: saved ? "Tu as aimé ?" : "Garder cette recette ?", body, foot });
   foot.querySelector("[data-no]").onclick = () => s.close();
   foot.querySelector("[data-ok]").onclick = async () => {
     s.close();
@@ -399,7 +402,7 @@ export function openCookedSheet(r, onDone) {
     <div class="field" style="margin-top:12px"><label for="cd">Ou une autre date</label><input class="input" id="cd" type="date" max="${S.iso(today)}" value="${day}"></div>
   </div>`);
   const foot = el(html`<div><button class="btn primary block" data-ok>${ic("check", "sm")} On l'a cuisinée</button></div>`);
-  const s = openSheet({ className: "u-cuisine", title: "Cuisinée quand ?", body, foot });
+  const s = openSheet({ className: "u-cuisine", title: "Cuisinée quand ?", body, foot });
   const paint = () => { body.querySelectorAll("[data-d]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.d === day)); body.querySelector("#cd").value = day; };
   body.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { day = b.dataset.d; paint(); });
   body.querySelector("#cd").onchange = (e) => { day = e.target.value || day; paint(); };

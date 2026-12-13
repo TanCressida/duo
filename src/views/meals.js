@@ -28,7 +28,7 @@ export function boxCardVisible(now = new Date()) {
 export function cookLabel(m) {
   if (m.together) return "Ensemble";
   if (m.cook_id) return S.nameOf(m.cook_id);
-  return "Qui cuisine ?";
+  return "Qui cuisine ?";
 }
 const nextDays = (n = 7) => Array.from({ length: n }, (_, i) => S.addDays(new Date(), i));
 
@@ -246,7 +246,7 @@ function slotRow(day, slot, meal) {
   const eaten = !!meal.consumed_at;
   const none = cookKind(meal) === "none";
   const rec = K.recipeOfMeal(meal), fav = !!rec?.favorite;
-  const sub = [meal.special_label, meal.source === "hellofresh" ? "HelloFresh" : "", eaten ? "Cuisiné" : "", none && !eaten ? "Qui cuisine ?" : ""].filter(Boolean).join(" · ");
+  const sub = [meal.special_label, meal.source === "hellofresh" ? "HelloFresh" : "", eaten ? "Cuisiné" : "", none && !eaten ? "Qui cuisine ?" : ""].filter(Boolean).join(" · ");
   const row = el(html`<div class="mslot row ${eaten ? "eaten" : ""}" data-meal="${meal.id}">
     <button type="button" class="ms-main" data-open aria-label="${meal.title}, ${dl}${meal.special_label ? `, ${meal.special_label}` : ""}${eaten ? ", mangé" : ""}">
       <span class="ms-l">${K.SLOT_LABEL[slot]}</span>

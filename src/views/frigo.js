@@ -1,6 +1,7 @@
 // Frigo et placard : ce qu'il y a en stock, et des idées de recettes en un geste.
 import { api } from "../api.js";
 import * as S from "../store.js";
+import { bindAddField } from "../addField.js";
 import { el, html, ic, raw, openSheet, toast, swipeable, esc, fmt } from "../ui.js";
 import { artFridge } from "../art.js";
 import { foodEmoji, dishEmoji, imageSearchUrl } from "../food.js";
@@ -252,6 +253,22 @@ const addMissing = (list) => K.addToShopping(list);
 const asIngredients = (r) => (r.ingredients || []).length ? K.normIngredients(r.ingredients) : K.normIngredients([...(r.uses || []), ...(r.missing || [])]);
 const STAPLE = /^(sel|poivre|huile|eau)\b/i;
 const toBuy = (r) => (r.ingredients || []).length ? r.ingredients.filter((i) => i.in_stock === false && !STAPLE.test(i.name || "")) : (r.missing || []);
+// Point d'entrée commun des idées de recettes avec le stock : lance l'IA, ou renvoie vers le frigo s'il manque de quoi cuisiner.
+export function recipeIdeas() {
+  if (pantry().length >= 3) return openRecipes();
+  location.hash = "#/cuisine";
+  try { localStorage.setItem("tandem-cuisine", "frigo"); } catch { /* privé */ }
+  toast("Ajoute au moins 3 produits à ton stock pour lancer les recettes");
+}
+export function ideasCard() {
+  const n = pantry().length;
+  const c = el(html`<button type="button" class="ideas-card" data-ideas>
+    <span class="ideas-ic" aria-hidden="true">${ic("sparkle")}</span>
+    <span class="ideas-tx"><b>Des idées avec ton frigo</b><span>${n >= 3 ? `On cuisine avec tes ${n} produits en stock.` : "Note 3 produits en stock pour lancer les idées."}</span></span>
+    <span class="ideas-go" aria-hidden="true">${ic("right")}</span></button>`);
+  c.onclick = recipeIdeas;
+  return c;
+}
 export function openRecipes() {
   const body = el(html`<div>
     <p class="sr" role="status" aria-live="polite" data-live></p>
@@ -356,7 +373,7 @@ export function renderFrigo() {
   const block = el(html`<div>
     ${todo.length ? html`<button class="li tidy-card" data-tidy>${ic("basket", "sm")}<span class="grow"><span class="title">${todo.length} produit${todo.length > 1 ? "s" : ""} à ranger</span><span class="t-note c2" style="display:block">Quantité, rangement et date limite à compléter</span></span><span class="dlc todo">Compléter</span></button>` : ""}
     ${soon.length ? html`<div class="banner soon" style="margin:0 0 14px">${ic("clock", "sm")}<span>À consommer vite : ${soon.slice(0, 3).map((x) => x.name.toLowerCase().replace(/\s*\(.*\)/, "")).join(", ")}${soon.length > 3 ? ", etc." : ""}.</span></div>` : ""}
-    <form class="add-row" novalidate><input class="input" name="item" placeholder="Ajouter au stock, ex. 6 œufs" autocomplete="off" enterkeyhint="enter" aria-label="Ajouter au stock"><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button></form>
+    <form class="add-row" novalidate><input class="input" name="item" placeholder="Ajouter au stock, ex. 6 œufs" autocomplete="off" enterkeyhint="send" aria-label="Ajouter au stock"><button class="btn primary" aria-label="Ajouter au stock">${ic("plus")}</button><span class="sr" role="status" aria-live="polite" data-added></span></form>
     <div class="scan-row">${raw(photoBtn(`${ic("camera", "sm").s} Scanner des produits ou une date`, "btn ghost block scan-btn"))}</div>
     <div class="zone-pick" role="group" aria-label="Ajouter dans"><span class="zp-l" aria-hidden="true">Ajouter dans :</span>${ZONES.map((z) => html`<button type="button" class="chip" data-z="${z.id}" aria-pressed="${z.id === addZone}">${z.label}</button>`)}</div>
     <div class="suggest" data-sug></div>
@@ -378,8 +395,10 @@ export function renderFrigo() {
   drawZones();
   const form = block.querySelector("form");
   const input = form.item;
+  const syncAdd = bindAddField(form, { label: "Ajouter au stock" });
   block.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { addZone = b.dataset.z; block.querySelectorAll("[data-z]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
   const drawSug = () => {
+    syncAdd();
     const have = new Set(all.map((x) => x.name.toLowerCase()));
     const p = input.value.trim().toLowerCase();
     const sug = QUICK.filter((n) => !have.has(n.toLowerCase()) && (!p || n.toLowerCase().startsWith(p))).slice(0, 7);

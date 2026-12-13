@@ -4,7 +4,7 @@
 export const CATEGORIES = [
   { key: "fruits_legumes", label: "Fruits et légumes", emoji: "🥦", tint: "#2E8B57", zone: "frigo" },
   { key: "boucherie_poisson", label: "Viandes et poissons", emoji: "🥩", tint: "#B5483A", zone: "frigo" },
-  { key: "cremerie", label: "Crèmerie et oeufs", emoji: "🧀", tint: "#C28A1E", zone: "frigo" },
+  { key: "cremerie", label: "Crémerie et œufs", emoji: "🧀", tint: "#C28A1E", zone: "frigo" },
   { key: "boulangerie", label: "Pain et pâtisserie", emoji: "🥖", tint: "#B7791F", zone: "placard" },
   { key: "epicerie_salee", label: "Épicerie salée", emoji: "🍝", tint: "#9A6212", zone: "placard" },
   { key: "epicerie_sucree", label: "Épicerie sucrée", emoji: "🍯", tint: "#C0651E", zone: "placard" },

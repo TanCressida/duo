@@ -10,8 +10,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#F4F5F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B1113" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFF3F8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://zjzvkrfncjdnbywuwhdh.supabase.co wss://zjzvkrfncjdnbywuwhdh.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Golday</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -27,22 +26,25 @@
 <link rel="apple-touch-startup-image" href="icons/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="icons/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="icons/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
-<link rel="stylesheet" href="app.css?v=202612121114">
-<script src="theme.js?v=202612121114"></script>
+<link rel="stylesheet" href="app.css?v=202612131700">
+<script src="theme.js?v=202612131700"></script>
 </head>
 <body>
 <div id="launch" aria-hidden="true">
-  <svg class="mark" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-    <defs><linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F222A"/><stop offset="1" stop-color="#0B0C10"/></linearGradient></defs>
-    <rect width="1024" height="1024" fill="url(#lbg)"/>
-    <line class="c1" x1="258" y1="690" x2="560" y2="388" stroke="#3D6BF0" stroke-width="176" stroke-linecap="round"/>
-    <line class="c2" x1="464" y1="636" x2="766" y2="334" stroke="#F2A93B" stroke-width="176" stroke-linecap="round"/>
-  </svg>
+  <svg class="mark" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="lsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A0B2E"/><stop offset=".55" stop-color="#4A1673"/><stop offset="1" stop-color="#B0145F"/></linearGradient>
+<linearGradient id="lsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE07A"/><stop offset=".55" stop-color="#FF9A4D"/><stop offset="1" stop-color="#FF4F9C"/></linearGradient>
+<linearGradient id="lhot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF6CB4"/><stop offset="1" stop-color="#FF2E86"/></linearGradient>
+<filter id="lglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="lsunclip"><circle cx="512" cy="610" r="320"/></clipPath>
+</defs><g transform="translate(0 -22)"><g clip-path="url(#lsunclip)" class="sun"><circle cx="512" cy="610" r="320" fill="url(#lsun)"/>
+<g fill="#2A0F47"><rect x="150" y="668" width="724" height="12"/><rect x="150" y="714" width="724" height="20"/><rect x="150" y="768" width="724" height="30"/><rect x="150" y="832" width="724" height="44"/></g></g><g class="h2w"><g transform="translate(768 286) rotate(14) scale(.36) translate(-512 -540)"><path d="M512 806 C246 640 178 430 316 330 C410 264 486 312 512 384 C538 312 614 264 708 330 C846 430 778 640 512 806 Z" fill="#2EE6D6" stroke="#E8FFFC" stroke-width="30" stroke-linejoin="round"/></g></g>
+<g class="h1" filter="url(#lglow)"><path d="M512 806 C246 640 178 430 316 330 C410 264 486 312 512 384 C538 312 614 264 708 330 C846 430 778 640 512 806 Z" fill="url(#lhot)" stroke="#FFE3F1" stroke-width="26" stroke-linejoin="round"/></g><path class="bolt" d="M566 318 L420 548 L506 548 L452 742 L630 486 L540 486 Z" fill="#FFD23F" stroke="#1A0B2E" stroke-width="16" stroke-linejoin="round"/></g></svg>
 </div>
 <div id="app" aria-live="off"></div>
 <div id="sheets"></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <noscript>Golday a besoin de JavaScript.</noscript>
-<script type="module" src="app.js?v=202612121114"></script>
+<script type="module" src="app.js?v=202612131700"></script>
 </body>
 </html>

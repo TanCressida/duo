@@ -95,9 +95,9 @@ export function renderWeek({ fresh } = {}) {
       </div>
     </header>
     <div class="stack stagger" data-list style="touch-action:pan-y">
-      ${(() => { const h = S.holidayInWeek(mon); return h ? html`<div class="banner">${ic("suitcase", "sm")}<span><b>${h.name}</b>, du ${fmt.date(S.parseISO(h.from))} au ${fmt.date(S.parseISO(h.to))} : aucun trajet à répartir ces jours-là.</span></div>` : ""; })()}
+      ${(() => { const h = S.holidayInWeek(mon); return h ? html`<div class="banner">${ic("suitcase", "sm")}<span><b>${h.name}</b>, du ${fmt.date(S.parseISO(h.from))} au ${fmt.date(S.parseISO(h.to))} : aucun trajet à définir ces jours-là.</span></div>` : ""; })()}
       ${st.total ? html`<section class="card completion">
-        <div class="row"><div style="flex:1"><p class="t-head" style="margin:0">${st.complete ? "Semaine bouclée" : `${st.total - st.filled} créneau${st.total - st.filled > 1 ? "x" : ""} à répartir`}</p>
+        <div class="row"><div style="flex:1"><p class="t-head" style="margin:0">${st.complete ? "Semaine bouclée" : `${st.total - st.filled} créneau${st.total - st.filled > 1 ? "x" : ""} à définir`}</p>
           <p class="t-note c2" style="margin:2px 0 0">${st.complete ? "Chaque trajet a quelqu'un." : "Deux minutes à deux, au pinceau."}</p></div>
           <button class="btn ${st.complete ? "secondary" : "primary"} small" data-paint>${st.complete ? "Modifier" : "Définir"}</button></div>
         <div class="segbar ${st.complete ? "done" : ""}" aria-hidden="true">${st.segs.map((c) => html`<i class="${c}"></i>`)}<span class="cont" style="background:${segGradient(st)}"></span></div>

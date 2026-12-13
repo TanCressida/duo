@@ -2,7 +2,7 @@
 import { api, DEMO } from "./api.js";
 import { state, onChange, sync, loadCache, clearCache, startRealtime, stopRealtime, me, D, liveSwap } from "./store.js";
 import { el, html, ic, closeAllSheets, sheetsOpen, clearToasts, toast } from "./ui.js";
-import { applyTheme, THEMES } from "./themes.js";
+import { applyTheme } from "./themes.js";
 import { ensureAvatarColor, applyMemberColors } from "./avatar.js";
 import { renderLogin, renderActivation } from "./views/auth.js";
 import { renderToday } from "./views/today.js";
@@ -13,9 +13,8 @@ import { initAiEntry, refreshAiEntry } from "./aiEntry.js";
 import { AI_COPY } from "./aiCopy.js";
 import { renderCarnet } from "./views/carnet.js";
 import { renderCuisine } from "./views/cuisine.js";
-import { openRecipes, pantry } from "./views/frigo.js";
+import { openDictate } from "./views/dictate.js";
 import { openSettings } from "./views/settings.js";
-import { maybeOpenSundayPaint } from "./views/paint.js";
 import { updateBadge, refreshPush } from "./push.js";
 
 const app = document.getElementById("app");
@@ -190,18 +189,7 @@ function ensureFab() {
   aiReady = true;
   initAiEntry({
     today: { cap: "Dicter", tease: AI_COPY.today.tease, aria: AI_COPY.today.aria, icon: "mic", onTap: () => openCarnetVoice() },
-    cuisine: {
-      cap: AI_COPY.cuisine.cap,
-      tease: AI_COPY.cuisine.tease, aria: AI_COPY.cuisine.aria,
-      visible: () => true,
-      soft: () => pantry().length < 3,
-      onTap: () => {
-        if (pantry().length >= 3) return openRecipes();
-        location.hash = "#/cuisine";
-        localStorage.setItem("tandem-cuisine", "frigo");
-        toast("Ajoute au moins 3 produits à ton stock pour lancer les recettes");
-      },
-    },
+    cuisine: { cap: "Dicter", tease: AI_COPY.cuisine.tease, aria: AI_COPY.cuisine.aria, icon: "mic", visible: () => true, soft: () => false, onTap: () => openDictate({ auto: true }) },
     semaine: { cap: "Dicter", tease: AI_COPY.semaine.tease, aria: AI_COPY.semaine.aria, icon: "mic", onTap: () => openWeekVoice() },
     carnet: { cap: "Dicter", tease: AI_COPY.carnet.tease, aria: AI_COPY.carnet.aria, icon: "mic", onTap: () => openCarnetVoice() },
   });
@@ -221,21 +209,8 @@ onChange((why) => {
   }
 });
 
-// Thème : le choix local (cet appareil) fait foi et est renvoyé vers la base ; sans choix local, la base s'applique.
-let pushingTheme = null;
-function syncTheme() {
-  const m = me();
-  if (!m) return;
-  let local = null;
-  try { local = localStorage.getItem("tandem-theme"); } catch { /* privé */ }
-  if (local && THEMES.some((t) => t.id === local)) {
-    applyTheme(local);
-    if (m.theme !== local && pushingTheme !== local) {
-      pushingTheme = local;
-      api.update("members", { user_id: m.user_id }, { theme: local }).then(() => { m.theme = local; }, () => { pushingTheme = null; });
-    }
-  } else applyTheme(m.theme);
-}
+// Thème unique : Vice City. Rien à synchroniser.
+function syncTheme() { applyTheme("vice"); }
 
 // Ouverture : le voile se lève une fois le 1er écran posé, après au moins 700 ms de relais.
 function reveal() {
@@ -243,7 +218,7 @@ function reveal() {
   const root = document.documentElement;
   if (!L) { root.classList.remove("intro"); return; }
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const wait = calm ? 0 : Math.max(0, 500 - performance.now());
+  const wait = calm ? 0 : Math.max(0, 1300 - performance.now());
   setTimeout(() => {
     root.classList.add("go");
     L.classList.add("go");
@@ -276,7 +251,6 @@ async function boot() {
     startRealtime();
     try { await sync(); } catch { if (!state.data) app.innerHTML = '<div class="auth"><p class="c2">Connexion impossible. Vérifie le réseau puis rouvre Golday.</p></div>'; }
     ensureAvatarColor();
-    maybeOpenSundayPaint();
     refreshPush();
     try { navigator.storage?.persist?.(); } catch { /* non supporté */ }
   } else { show(true); reveal(); }

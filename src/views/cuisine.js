@@ -8,6 +8,7 @@ import { renderFrigo, openRecipes, pantry, pending, boughtRow, openTidy } from "
 import { renderMeals, boxCardVisible, openBoxSheet, openMealSheet, resetMealsScroll } from "./meals.js";
 import { renderRecipes } from "./recipes.js";
 import { openDictate } from "./dictate.js";
+import { bindAddField } from "../addField.js";
 import { CATEGORIES, categoryOf, isStock } from "../categories.js";
 import { withCategory, setCategory, effectiveCategory, scheduleAI, runAI, ai, onAIState, classifiable, hasAIMarks } from "../shopcat.js";
 
@@ -161,7 +162,7 @@ function cuisineSub() {
   if (segment === "courses") return toBuy ? `${toBuy} article${toBuy > 1 ? "s" : ""} à acheter` : "Liste vide";
   if (segment === "frigo") { const n = pantry().length; return n ? `${n} produit${n > 1 ? "s" : ""} en stock` : "Stock vide"; }
   if (segment === "repas") return "Ce qu'on mange cette semaine";
-  return "Nos plats, à portée de main";
+  return "Ce que tu cuisines, à portée de main";
 }
 export function renderCuisine(opts = {}) {
   const D = S.D();
@@ -191,7 +192,7 @@ export function renderCuisine(opts = {}) {
     const todo = live.filter((x) => !x.checked);
     const cart = live.filter((x) => x.checked);
     const block = el(html`<div>
-      <form class="add-row" novalidate><span class="add-field"><input class="input" name="item" placeholder="Ajouter un article, ex. 2 lait" autocomplete="off" enterkeyhint="enter" aria-label="Ajouter un article"><button type="button" class="mic-mini" data-mic aria-label="Dicter ou coller une liste">${ic("mic")}</button></span><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button></form>
+      <form class="add-row" novalidate><span class="add-field"><input class="input" name="item" placeholder="Ajouter un article, ex. 2 lait" autocomplete="off" enterkeyhint="send" aria-label="Ajouter un article"><button type="button" class="mic-mini" data-mic aria-label="Dicter ou coller une liste">${ic("mic")}</button></span><button class="btn primary" aria-label="Ajouter">${ic("plus")}</button><span class="sr" role="status" aria-live="polite" data-added></span></form>
       <div class="suggest" data-sug></div>
       ${todo.length ? html`<h2 class="section-title t-cap c2 upper">À acheter <span>${todo.length}</span></h2>
       <div class="shop-tools">
@@ -203,7 +204,7 @@ export function renderCuisine(opts = {}) {
       </div>` : html`<section class="card empty-state" style="margin-top:16px"><div class="es-disc" aria-hidden="true">🧺</div><p class="es-t">La liste est vide</p><p class="es-s">Tape un article, il apparaît chez vous deux.</p><button type="button" class="btn secondary" data-mic2>${ic("mic", "sm")} Dicter une liste</button></section>`}
       <div data-todo ${todo.length ? "" : "hidden"}></div>
       ${cart.length ? html`<h2 class="section-title t-cap c2 upper">Dans le panier <span>${cart.length}</span></h2><div class="list" data-cart></div>
-        <button class="btn secondary block" data-finish style="margin-top:14px">${ic("basket", "sm")} Terminer les courses</button>` : ""}
+        <button class="btn primary block" data-finish style="margin-top:14px">${ic("basket", "sm")} Terminer les courses</button>` : ""}
     </div>`);
     drawTodo(block.querySelector("[data-todo]"), todo);
     cart.forEach((it) => block.querySelector("[data-cart]").append(itemRow(it)));
@@ -232,7 +233,9 @@ export function renderCuisine(opts = {}) {
     form.querySelector("[data-mic]").onclick = () => openDictate({ auto: true });
     block.querySelector("[data-mic2]")?.addEventListener("click", () => openDictate({ auto: true }));
     const input = form.item;
+    const syncAdd = bindAddField(form, { label: "Ajouter" });
     const drawSug = () => {
+      syncAdd();
       const sug = suggestions(input.value.trim(), S.D().shopping.filter((x) => !x.archived_at));
       block.querySelector("[data-sug]").innerHTML = sug.map((n) => `<button type="button" class="chip" data-s="${esc(n)}">${esc(n)}</button>`).join("");
       block.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { addItem(b.dataset.s); input.value = ""; input.focus(); drawSug(); });

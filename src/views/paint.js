@@ -119,7 +119,7 @@ export function openPaint(monday) {
       const head = html`<div class="rowh ${sd.school || sd.on ? "" : "off"}"><b>${fmt.jourCap(d)}${complete ? ic("check", "ok") : ""}</b><span>${d.getDate()}</span></div>`;
       if (sd.wednesday) {
         const chip = (m) => html`<button type="button" class="wm ${sd.mode === m ? "on" : ""}" data-wm="${m}" data-wday="${day}" aria-pressed="${sd.mode === m}">${S.WED_MODES[m]}${m === "other" && sd.mode === "other" && sd.place ? html`<small>${sd.place}</small>` : ""}</button>`;
-        rows.push(html`${head}<div class="wedmode" role="group" aria-label="Où est-il mercredi ?"><p class="wq">${sd.mode ? "Mercredi" : "Mercredi : où est-il ?"}</p>${["home", "centre", "other"].map(chip)}</div>`);
+        rows.push(html`${head}<div class="wedmode" role="group" aria-label="Où est-il mercredi ?"><p class="wq">${sd.mode ? "Mercredi" : "Mercredi : où est-il ?"}</p>${["home", "centre", "other"].map(chip)}</div>`);
         if (sd.mode === "home") rows.push(html`<div></div>${cellHtml(day, "matin", S.kindLabel(day, "matin"), true)}`);
         else rows.push(html`<div></div>${cellHtml(day, "matin", S.kindLabel(day, "matin"))}${cellHtml(day, "soir", S.kindLabel(day, "soir"))}`);
       } else if (!sd.school) {
@@ -145,7 +145,7 @@ export function openPaint(monday) {
     if (mode !== "other") { saveWedMode(day, mode, ""); return; }
     const sd = S.schoolDay(day);
     const sh = openSheet({ className: "u-school", title: "Mercredi, chez quelqu'un ou ailleurs", body: el(html`<form novalidate>
-      <div class="field"><label for="wp">Où ou chez qui ?</label><input class="input" id="wp" maxlength="40" value="${sd.place || ""}" placeholder="ex. chez Mamie, activité sportive" autocomplete="off"></div>
+      <div class="field"><label for="wp">Où ou chez qui ?</label><input class="input" id="wp" maxlength="40" value="${sd.place || ""}" placeholder="ex. chez Mamie, activité sportive" autocomplete="off"></div>
       <p class="t-note c2" style="margin:0 0 16px">Il faudra désigner qui l'emmène et qui va le chercher.</p>
       <button class="btn primary block" type="submit">Enregistrer</button></form>`) });
     const f = sh.body.querySelector("form");
@@ -159,7 +159,7 @@ export function openPaint(monday) {
     fg.style.strokeDashoffset = String(94.25 * (1 - pct));
     ring.querySelector("b").innerHTML = st.complete ? ic("check").s : `${st.filled}/${st.total}`;
     const tbd = days.flatMap((d) => ["matin", "soir"].map((k) => S.slotOf(S.iso(d), k))).filter((s) => s?.tbd).length;
-    root.querySelector("[data-st]").textContent = !st.total ? "Pas d'école cette semaine" : st.complete ? "Semaine bouclée" : `${st.total - st.filled} créneau${st.total - st.filled > 1 ? "x" : ""} à répartir`;
+    root.querySelector("[data-st]").textContent = !st.total ? "Pas d'école cette semaine" : st.complete ? "Semaine bouclée" : `${st.total - st.filled} créneau${st.total - st.filled > 1 ? "x" : ""} à définir`;
     root.querySelector("[data-sub]").textContent = st.complete ? "Rien à faire jusqu'à lundi." : tbd ? `${tbd} à trouver, pense aux tiers.` : "Touche un créneau pour choisir qui et quelle heure.";
     const bar = root.querySelector(".segbar");
     bar.innerHTML = segHtml(st).s;
@@ -327,7 +327,7 @@ export function openPaint(monday) {
     }
     undo.push(Object.assign(st, { desc: "Reprise de la semaine passée" })); drawDock();
     const uniq = [...new Set(skipped)];
-    root.querySelector(".info").textContent = uniq.length ? `${uniq.map((j) => j.charAt(0).toUpperCase() + j.slice(1)).join(", ")} : pas d'école la semaine passée, il reste à répartir.` : "";
+    root.querySelector(".info").textContent = uniq.length ? `${uniq.map((j) => j.charAt(0).toUpperCase() + j.slice(1)).join(", ")} : pas d'école la semaine passée, il reste à définir.` : "";
     reprise = { cells, timer: setTimeout(() => { reprise = null; drawStatus(); }, 6000) };
     setTimeout(drawStatus, 500);
   };

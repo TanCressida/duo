@@ -3,7 +3,6 @@ import { shareIcs } from "../ics.js";
 import { api, DEMO } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, openSheet, toast, confirmSheet } from "../ui.js";
-import { THEMES, applyTheme } from "../themes.js";
 import { notifState, openNotifSheet } from "./notifs.js";
 import { enablePush, dropPush } from "../push.js";
 import { openHelperSheet } from "./helpers.js";
@@ -48,12 +47,6 @@ export function openSettings() {
         </div>
       </section>
       <section>
-        <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Thème</h3>
-        <div class="themes" role="radiogroup" aria-label="Thème">${THEMES.map((t) => html`<button class="theme-tile" role="radio" aria-checked="${(me.theme || "auto") === t.id}" data-theme-id="${t.id}">
-          <span class="sw" style="${t.id === "auto" ? "background:linear-gradient(135deg,#F4F5F7 50%,#0B1113 50%)" : `background:${t.bg};box-shadow:inset 0 0 0 1px rgba(127,127,127,.25)`}">${t.id === "auto" ? "" : html`<i style="background:${t.s}"></i><i style="background:${t.s}"></i><i style="background:${t.acc}"></i>`}</span>
-          <b>${t.name}</b></button>`)}</div>
-      </section>
-      <section>
         <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Notifications</h3>
         <div class="list">
           <button class="li plain" data-notif>${ic("bell")}<span class="grow">${ns === "granted" ? "Activées sur cet iPhone" : ns === "denied" ? "Bloquées sur cet iPhone" : ns === "browser" ? "À activer depuis l'appli installée" : "Pas encore activées"}</span>${ic("right", "sm chev")}</button>
@@ -94,7 +87,7 @@ export function openSettings() {
       <section>
         <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Calendrier scolaire</h3>
         <div class="seg" role="group" aria-label="Zone de vacances" data-zone>${["A", "B", "C"].map((z) => html`<button type="button" data-z="${z}" aria-pressed="${(hh.school_zone || "C") === z}">Zone ${z}</button>`)}</div>
-        <p class="t-note c2" style="margin:8px 4px 0">Vacances 2026-2028 et jours fériés intégrés. Un jour sans école ne génère aucun trajet à répartir ; tu peux le modifier jour par jour dans la semaine.</p>
+        <p class="t-note c2" style="margin:8px 4px 0">Vacances 2026-2028 et jours fériés intégrés. Un jour sans école ne génère aucun trajet à définir ; tu peux le modifier jour par jour dans la semaine.</p>
       </section>
       <section>
         <h3 class="t-cap c2 upper" style="margin:0 4px 8px">Sécurité</h3>
@@ -139,12 +132,6 @@ export function openSettings() {
       toast("Couleur enregistrée");
     });
     body.querySelector("[data-photo-rm]")?.addEventListener("click", () => saveAvatar({ avatar_img: null, avatar_color: null }));
-    body.querySelectorAll("[data-theme-id]").forEach((b) => b.onclick = async () => {
-      const id = b.dataset.themeId;
-      applyTheme(id, true);
-      body.querySelectorAll("[data-theme-id]").forEach((x) => x.setAttribute("aria-checked", x === b));
-      await S.write(() => api.update("members", { user_id: S.meId() }, { theme: id }), (D) => { D.members.find((m) => m.user_id === S.meId()).theme = id; });
-    });
     body.querySelectorAll("[data-ics]").forEach((b) => b.onclick = async () => {
       const r = await shareIcs(b.dataset.ics);
       if (!r.count) toast("Rien à exporter pour l'instant");
@@ -170,7 +157,7 @@ export function openSettings() {
       const h = S.helperById(id);
       const future = S.D().slots.some((x) => x.helper_id === id && x.day >= S.iso(new Date()));
       if (future) { toast(`${h.name} a encore des trajets à venir`); return; }
-      if (!(await confirmSheet({ title: `Retirer ${h.name} ?`, text: "Ce tiers ne sera plus proposé. L'historique reste intact.", ok: "Retirer", danger: true }))) return;
+      if (!(await confirmSheet({ title: `Retirer ${h.name} ?`, text: "Ce tiers ne sera plus proposé. L'historique reste intact.", ok: "Retirer", danger: true }))) return;
       await S.write(() => api.update("helpers", { id }, { archived: true }), (D) => { D.helpers.find((x) => x.id === id).archived = true; });
       draw();
     });
@@ -193,9 +180,9 @@ export function openSettings() {
       try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch { /* ignoré */ }
       location.reload();
     };
-    body.querySelector("[data-out]").onclick = async () => { if (await confirmSheet({ title: "Se déconnecter ?", text: "Ton trousseau iCloud te permettra de te reconnecter en un geste.", ok: "Se déconnecter" })) { s.close(); await dropPush(); api.signOut(); } };
+    body.querySelector("[data-out]").onclick = async () => { if (await confirmSheet({ title: "Se déconnecter ?", text: "Ton trousseau iCloud te permettra de te reconnecter en un geste.", ok: "Se déconnecter" })) { s.close(); await dropPush(); api.signOut(); } };
     body.querySelector("[data-del]").onclick = async () => {
-      if (!(await confirmSheet({ title: "Supprimer ton compte ?", text: "Ton accès et tes réglages sont supprimés. Le planning commun reste visible pour l'autre membre. Action définitive.", ok: "Supprimer définitivement", danger: true }))) return;
+      if (!(await confirmSheet({ title: "Supprimer ton compte ?", text: "Ton accès et tes réglages sont supprimés. Le planning commun reste visible pour l'autre membre. Action définitive.", ok: "Supprimer définitivement", danger: true }))) return;
       try {
         await dropPush();
         await api.deleteMe();

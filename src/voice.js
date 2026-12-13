@@ -13,8 +13,10 @@ export function createListener({ onText, onState, onError }) {
     rec.lang = "fr-FR"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
     rec.onstart = () => { startedAt = Date.now(); onState("listening"); };
     rec.onresult = (e) => {
-      let t = "";
-      for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      // Chaque segment est séparé par une espace : Safari iPhone ne la fournit pas.
+      const parts = [];
+      for (let i = 0; i < e.results.length; i++) { const w = e.results[i][0].transcript.trim(); if (w) parts.push(w); }
+      const t = parts.join(" ");
       latest = join(base, t);
       onText(latest);
     };

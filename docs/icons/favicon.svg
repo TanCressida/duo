@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="148 148 728 728" width="32" height="32"><style>path{fill:#0F5A44}@media (prefers-color-scheme:dark){path{fill:#FFF5E1}}</style><path d="M773.59 276.47A352 352 0 1 0 864 512L736 512A224 224 0 1 1 678.46 362.11Z"/><path d="M352 512h448v96h-448Z"/><path d="M424 480A120 120 0 0 1 664 480Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="32" height="32"><defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A0B2E"/><stop offset=".55" stop-color="#4A1673"/><stop offset="1" stop-color="#B0145F"/></linearGradient>
+<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE07A"/><stop offset=".55" stop-color="#FF9A4D"/><stop offset="1" stop-color="#FF4F9C"/></linearGradient>
+<linearGradient id="hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF6CB4"/><stop offset="1" stop-color="#FF2E86"/></linearGradient>
+<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="sunclip"><circle cx="512" cy="610" r="320"/></clipPath>
+</defs><rect width="1024" height="1024" rx="230" fill="#1A0B2E"/><g transform="translate(512 540) scale(1.12) translate(-512 -540)"><path d="M512 806 C246 640 178 430 316 330 C410 264 486 312 512 384 C538 312 614 264 708 330 C846 430 778 640 512 806 Z" fill="url(#hot)" stroke="#FFE3F1" stroke-width="30" stroke-linejoin="round"/><path class="bolt" d="M566 318 L420 548 L506 548 L452 742 L630 486 L540 486 Z" fill="#FFD23F" stroke="#1A0B2E" stroke-width="16" stroke-linejoin="round"/></g></svg>

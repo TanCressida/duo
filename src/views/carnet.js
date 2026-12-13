@@ -178,6 +178,6 @@ export function openEntry(e, isNew = false) {
   foot.querySelector("[data-save]").onclick = save;
   foot.querySelector("[data-del]")?.addEventListener("click", async () => {
     s.close();
-    if (await confirmSheet({ title: "Supprimer cette entrée ?", text: e.title, ok: "Supprimer", danger: true })) removeEntry(e);
+    if (await confirmSheet({ title: "Supprimer cette entrée ?", text: e.title, ok: "Supprimer", danger: true })) removeEntry(e);
   });
 }

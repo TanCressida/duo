@@ -38,7 +38,7 @@ export function openEaten(mealId) {
     <div data-freelist class="chips" style="margin-top:8px"></div>
   </div>`);
   const foot = el(html`<div class="stack"><button class="btn primary block" data-ok>${ic("check", "sm")} Mettre à jour le frigo</button><button class="btn ghost block" data-skip>Juste marquer comme mangé</button></div>`);
-  const s = openSheet({ className: "u-cuisine", title: "Qu'a-t-on utilisé ?", body, foot, full: true });
+  const s = openSheet({ className: "u-cuisine", title: "Qu'a-t-on utilisé ?", body, foot, full: true });
   const live = body.querySelector("[data-live]");
 
   const rowEl = (r) => {
@@ -81,7 +81,7 @@ export function openEaten(mealId) {
     const used = new Set(rows.map((r) => r.item.id));
     const dl = (iso) => { if (!iso) return null; const t = new Date(); t.setHours(12, 0, 0, 0); return Math.round((S.parseISO(iso) - t) / 864e5); };
     const free = K.pantryItems().filter((p) => !used.has(p.id)).sort((a, b) => (a.expires_on || "9999").localeCompare(b.expires_on || "9999"));
-    body.querySelector("[data-other-lab]").textContent = hasIngs || rows.length ? "Autre chose utilisé ?" : "Dans le frigo";
+    body.querySelector("[data-other-lab]").textContent = hasIngs || rows.length ? "Autre chose utilisé ?" : "Dans le frigo";
     body.querySelector("[data-chips]").replaceChildren(...free.slice(0, 40).map((p) => {
       const d = dl(p.expires_on), soon = d != null && d <= 2;
       const b = el(html`<button type="button" class="chip ${soon ? "soon" : ""}">${ic("plus", "xs")} ${p.name}${soon ? html`<span class="t-note"> ${d < 0 ? "périmé" : d === 0 ? "aujourd'hui" : d === 1 ? "demain" : "2 j"}</span>` : ""}</button>`);

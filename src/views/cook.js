@@ -24,7 +24,7 @@ export function cookBadge(m, cls = "") {
 }
 export function cookName(m) {
   const k = cookKind(m);
-  return k === "together" ? "Ensemble" : k === "one" ? S.nameOf(m.cook_id, { self: "Moi" }) : "Qui cuisine ?";
+  return k === "together" ? "Ensemble" : k === "one" ? S.nameOf(m.cook_id, { self: "Moi" }) : "Qui cuisine ?";
 }
 // Phrase pour les lecteurs d'écran et les infobulles.
 export const cookSpoken = (m) => {
@@ -64,7 +64,7 @@ export async function setCook(meal, v) {
 }
 export function openCookQuick(meal) {
   const body = el(html`<div><p class="c2 t-sub" style="margin:0 0 14px">${meal.title}</p><div data-pick></div></div>`);
-  const s = openSheet({ className: "u-cuisine", title: "Qui cuisine ?", body });
+  const s = openSheet({ className: "u-cuisine", title: "Qui cuisine ?", body });
   body.querySelector("[data-pick]").replaceWith(cookChoice(meal, async (v) => {
     s.close();
     if (await setCook(meal, v)) toast(v.together ? "Vous cuisinez ensemble" : v.cook_id ? `${S.nameOf(v.cook_id, { self: "Tu cuisines" })}${v.cook_id === S.meId() ? "" : " cuisine"}` : "À décider plus tard");

@@ -318,11 +318,11 @@ function buildTasks(now) {
   const cur = S.weekStatus(thisMon);
   const remainingThisWeek = cur.school.filter((d) => d >= S.iso(now));
   const curMissing = remainingThisWeek.reduce((n, d) => n + ["matin", "soir"].filter((k) => { const w = S.who(S.slotOf(d, k)); return !(w.kind === "member" || w.kind === "helper"); }).length, 0);
-  if (curMissing) out.push(task({ icon: "brush", title: "Qui fait quoi cette semaine ?", cls: "todo-card", badge: "À définir", text: `${curMissing} trajet${curMissing > 1 ? "s" : ""} attend${curMissing > 1 ? "ent" : ""} quelqu'un.`, actions: [{ label: "Définir", run: () => openPaint(thisMon) }] }));
+  if (curMissing) out.push(task({ icon: "brush", title: "Qui fait quoi cette semaine ?", cls: "todo-card", badge: "À définir", text: `${curMissing} trajet${curMissing > 1 ? "s" : ""} attend${curMissing > 1 ? "ent" : ""} quelqu'un.`, actions: [{ label: "Définir", run: () => openPaint(thisMon) }] }));
   const wd = now.getDay();
   if (wd === 0 || wd >= 4) {
     const nx = S.weekStatus(nextMon);
-    if (nx.total && !nx.complete) out.push(task({ icon: "week", title: `Qui fait quoi la semaine du ${fmt.date(nextMon)} ?`, cls: "todo-card", badge: "À définir", text: `${nx.total - nx.filled} trajet${nx.total - nx.filled > 1 ? "s" : ""} sans personne pour l'instant.`, actions: [{ label: "Définir", run: () => openPaint(nextMon) }] }));
+    if (nx.total && !nx.complete) out.push(task({ icon: "week", title: `Qui fait quoi la semaine du ${fmt.date(nextMon)} ?`, cls: "todo-card", badge: "À définir", text: `${nx.total - nx.filled} trajet${nx.total - nx.filled > 1 ? "s" : ""} sans personne pour l'instant.`, actions: [{ label: "Définir", run: () => openPaint(nextMon) }] }));
   }
   // 4. Créneaux « À trouver ».
   for (const s of D.slots.filter((x) => x.tbd && x.day >= S.iso(now) && x.day < S.iso(S.addDays(nextMon, 7)))) {
@@ -347,12 +347,12 @@ function buildTasks(now) {
     out.push(task({ icon: "heart", title: nightTitle(n, now), text: n.time ? `${when}, il reste à trouver qui garde ${S.kidName()}.` : `Heure à caler et garde de ${S.kidName()} à trouver.`, actions: [{ label: n.time ? `Choisir qui garde ${S.kidName()}` : "Compléter la soirée", run: () => openDateNight(n) }] }));
   }
   // 7. Box HelloFresh.
-  if (boxCardVisible(now)) out.push(task({ icon: "box", title: "La box du mois est arrivée ?", text: "Ajoute les 2 plats, en deux mots.", actions: [{ label: "Ajouter", run: () => openBoxSheet() }] }));
+  if (boxCardVisible(now)) out.push(task({ icon: "box", title: "La box du mois est arrivée ?", text: "Ajoute les 2 plats, en deux mots.", actions: [{ label: "Ajouter", run: () => openBoxSheet() }] }));
   // 7b. Repas passé : proposer de mettre le frigo à jour (écartable).
   const gone = dismissedEat();
   for (const meal of K.mealsOn(S.iso(now)).filter((m) => !m.consumed_at && !gone.has(m.id) && K.mealPassed(m, now)).slice(0, 1)) {
     const midi = K.slotOfMeal(meal) === "midi";
-    out.push(task({ icon: "plate", key: "eaten", title: `Qu'a-t-on mangé ${midi ? "ce midi" : "ce soir"} ?`, text: `${meal.title}. Le frigo se met à jour en quelques taps.`, actions: [{ label: "Mettre à jour", run: () => openEaten(meal.id) }, { label: "Pas maintenant", run: (card) => { dismissEat(meal.id); card.remove(); } }] }));
+    out.push(task({ icon: "plate", key: "eaten", title: `Qu'a-t-on mangé ${midi ? "ce midi" : "ce soir"} ?`, text: `${meal.title}. Le frigo se met à jour en quelques taps.`, actions: [{ label: "Mettre à jour", run: () => openEaten(meal.id) }, { label: "Pas maintenant", run: (card) => { dismissEat(meal.id); card.remove(); } }] }));
   }
   // 8. Notifications.
   if (notifState() === "default") out.push(task({ icon: "bell", title: "Active les notifications", text: "Pour le rappel du dimanche et les trajets qu'on te confie.", actions: [{ label: "Activer", run: () => openNotifSheet() }] }));

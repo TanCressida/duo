@@ -58,7 +58,7 @@ export async function renderActivation(root, token) {
         <button class="btn primary block" data-next type="button">Commencer</button>`,
     () => html`<h1 class="t-2" style="margin-bottom:18px">Ce que Golday garde</h1>
         <ul class="steps" style="padding:0;margin:0 0 24px">
-          <li><span class="n">${ic("lock", "sm")}</span><span>Votre planning, le carnet, les repas et les courses. Rien d'autre : ni position, ni contacts, ni photos.</span></li>
+          <li><span class="n">${ic("lock", "sm")}</span><span>Ton planning, le carnet, les repas et les courses. Rien d'autre : ni position, ni contacts, ni photos.</span></li>
           <li><span class="n">${ic("people", "sm")}</span><span>Seuls vos deux comptes y ont accès. Ton mot de passe n'est connu que de toi.</span></li>
           <li><span class="n">${ic("target", "sm")}</span><span>Données hébergées à Paris (Supabase, région eu-west-3). Aucune publicité, aucune mesure d'audience.</span></li>
           <li><span class="n">${ic("trash", "sm")}</span><span>Tu peux supprimer ton compte depuis les réglages à tout moment.</span></li>
