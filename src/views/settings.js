@@ -6,6 +6,7 @@ import { el, html, ic, openSheet, toast, confirmSheet } from "../ui.js";
 import { notifState, openNotifSheet } from "./notifs.js";
 import { enablePush, dropPush } from "../push.js";
 import { openHelperSheet } from "./helpers.js";
+import { formatPhone, phoneDigits, bindPhoneInput } from "../phone.js";
 import { avatarOf, photoToAvatar, MEMBER_COLORS, applyMemberColors } from "../avatar.js";
 
 export function openSettings() {
@@ -43,7 +44,7 @@ export function openSettings() {
         <div class="list" style="margin-top:12px">
           <label class="li plain"><span class="grow">Prénom</span><input class="input" data-f="display_name" value="${me.display_name}" maxlength="14" style="max-width:55%;min-height:44px;text-align:right;border:0;background:transparent;padding:0"></label>
           <label class="li plain"><span class="grow">${hh.child_name} t'appelle</span><input class="input" data-f="kid_label" value="${me.kid_label || ""}" placeholder="Papa, Maman" maxlength="20" style="max-width:55%;min-height:44px;text-align:right;border:0;background:transparent;padding:0"></label>
-          <label class="li plain"><span class="grow">Téléphone</span><input class="input" data-f="phone" type="tel" value="${me.phone || ""}" placeholder="Pour le bouton Appeler" maxlength="20" style="max-width:55%;min-height:44px;text-align:right;border:0;background:transparent;padding:0"></label>
+          <label class="li plain"><span class="grow">Téléphone</span><input class="input" data-f="phone" type="tel" inputmode="tel" autocomplete="tel" value="${formatPhone(me.phone, " ")}" placeholder="Pour le bouton Appeler" maxlength="24" style="max-width:62%;font-variant-numeric:tabular-nums;min-height:44px;text-align:right;border:0;background:transparent;padding:0"></label>
         </div>
       </section>
       <section>
@@ -110,10 +111,12 @@ export function openSettings() {
       try { localStorage.setItem("golday-ui", "classic"); } catch {}
       location.replace("./classic/" + (location.hash || ""));
     };
+    bindPhoneInput(body.querySelector('[data-f="phone"]'));
     // Profil : enregistrement à la sortie du champ.
     body.querySelectorAll("[data-f]").forEach((inp) => inp.addEventListener("change", async () => {
       const f = inp.dataset.f;
-      let v = inp.value.trim() || null;
+      let v = f === "phone" ? (phoneDigits(inp.value) || null) : (inp.value.trim() || null);
+      if (f === "phone") inp.value = formatPhone(v, " ");
       if (f === "display_name" && !v) { inp.value = me.display_name; return; }
       await S.write(() => api.update("members", { user_id: S.meId() }, { [f]: v }), (D) => { D.members.find((m) => m.user_id === S.meId())[f] = v; });
       toast("Enregistré");

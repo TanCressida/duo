@@ -1,5 +1,6 @@
 // Feuille d'un créneau : personne, heure, accusé de lecture, historique.
 import { api } from "../api.js";
+import { phoneDigits } from "../phone.js";
 import * as S from "../store.js";
 import { el, html, ic, openSheet, fmt, toast } from "../ui.js";
 
@@ -56,7 +57,7 @@ export function openSlot(day, kind) {
         <div class="seg" role="group" aria-label="Heure de récupération">${EVENING.map((t) => html`<button aria-pressed="${t === time}" data-time="${t}" ${readonly ? "disabled" : ""}>${fmt.heure(t)}<br><span class="t-cap2 c2">${EVENING_NOTE[t]}</span></button>`)}</div>
       </div>` : html`<div class="field"><label for="tm">Heure</label><input class="input" id="tm" type="time" value="${time}" ${readonly ? "readonly" : ""} step="300"></div>`}
       <div class="field" ${w.kind === "member" && w.id !== S.meId() ? "" : "hidden"} data-msgwrap><label for="msg">Un mot pour ${o?.display_name || ""} (facultatif)</label><input class="input" id="msg" maxlength="80" placeholder="Réunion tardive"></div>
-      ${o?.phone && w.kind !== "none" ? html`<a class="btn secondary block" href="tel:${o.phone.replace(/[^0-9+]/g, "")}">${ic("people", "sm")} Appeler ${o.display_name}</a>` : ""}
+      ${o?.phone && w.kind !== "none" ? html`<a class="btn secondary block" href="tel:${phoneDigits(o.phone)}">${ic("people", "sm")} Appeler ${o.display_name}</a>` : ""}
       ${slot?.updated_by ? html`<p class="t-note c3" style="margin-top:20px">Modifié par ${S.nameOf(slot.updated_by, { self: "toi" })}, ${fmt.dateLong(new Date(slot.updated_at))} à ${new Date(slot.updated_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h")}</p>` : ""}
     </div>`);
     s.body.replaceChildren(body);
