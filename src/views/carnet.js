@@ -4,7 +4,7 @@ import * as S from "../store.js";
 import { el, html, ic, ico, raw, fmt, openSheet, toast, swipeable, confirmSheet } from "../ui.js";
 import { artNotes } from "../art.js";
 import { avatarOf } from "../avatar.js";
-import { pillHtml } from "../pill.js";
+import { pillHtml, duoPillHtml } from "../pill.js";
 
 import { KINDS, kindInfo, customTypes, openTypesSheet } from "../carnetTypes.js";
 export { KINDS, kindInfo };
@@ -32,7 +32,7 @@ export async function markDone(e, done) {
 
 function entryRow(e) {
   const k = kindInfo(e);
-  const ownerPill = e.owner_id ? pillHtml(S.who({ member_id: e.owner_id }), "", ";width:16px;height:16px;font-size:9px") : html`<span class="c3">Les deux</span>`;
+  const ownerPill = e.owner_id ? pillHtml(S.who({ member_id: e.owner_id }), "", ";width:16px;height:16px;font-size:9px") : (S.other() ? duoPillHtml(S.who({ member_id: S.meId() }), S.who({ member_id: S.other().user_id }), ";width:16px;height:16px;font-size:9px") : html`<span class="c3">Les deux</span>`);
   const row = el(html`<div class="entry ${e.done ? "done" : ""}" data-id="${e.id}">
     <button class="tick ${e.done ? "on" : ""}" aria-label="${e.done ? "Marquer à faire" : "Marquer fait"}" aria-pressed="${e.done}"><i>${ic("check", "xs")}</i></button>
     <button class="grow" style="text-align:left" data-open><span class="title" style="display:block">${e.title}</span>
