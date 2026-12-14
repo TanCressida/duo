@@ -1,4 +1,5 @@
 // Nos envies : sorties, restos, films et escapades à tester à deux, et un tirage au sort.
+import { bindAddField } from "../addField.js";
 import { api } from "../api.js";
 import * as S from "../store.js";
 import { el, html, ic, ico, raw, openSheet, toast, swipeable } from "../ui.js";
@@ -44,6 +45,7 @@ export function openWishes({ onPick } = {}) {
     const ld = body.querySelector("[data-done]");
     done.forEach((w) => ld?.append(el(html`<div class="li"><span class="kind-ic">${ico(KINDS[w.kind]?.icon || "heart", "sm")}</span><span class="grow c2">${w.title}</span></div>`)));
     body.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { kind = b.dataset.k; body.querySelectorAll("[data-k]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+    bindAddField(body.querySelector("form"), { label: "Ajouter" });
     body.querySelector("form").onsubmit = (e) => { e.preventDefault(); const i = e.target.w; if (!i.value.trim()) return; addWish(i.value, kind); draw(); body.querySelector("input")?.focus(); };
     body.querySelector("[data-draw]")?.addEventListener("click", () => {
       const w = pick(); if (!w) return;

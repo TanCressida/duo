@@ -1,5 +1,5 @@
 // Service worker de Golday : cache de l'application et notifications push.
-const VERSION = "202612140701";
+const VERSION = "202612141948";
 const CACHE = `tandem-${VERSION}`;
 const SHELL = ["./", "./index.html", `./app.js?v=${VERSION}`, `./app.css?v=${VERSION}`, `./theme.js?v=${VERSION}`, "./manifest.webmanifest", "./icons/icon-192.png", "./icons/apple-touch-icon.png"];
 

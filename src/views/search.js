@@ -1,7 +1,7 @@
 // Recherche globale : une seule entrée (loupe en haut d'Aujourd'hui), résultats groupés par univers.
 import * as S from "../store.js";
 import { el, html, ic, ico, openSheet, fmt } from "../ui.js";
-import { openEntry, KINDS as CARNET } from "./carnet.js";
+import { openEntry, kindInfo } from "./carnet.js";
 import { openMealSheet } from "./cuisine.js";
 import { openRecipe } from "./recipes.js";
 import { openWishes } from "./envies.js";
@@ -17,8 +17,8 @@ export function searchAll(q) {
   const hit = (...f) => f.some((x) => norm(x).includes(n));
   const go = (seg) => () => { localStorage.setItem("tandem-cuisine", seg); location.hash = "#/cuisine"; };
   const groups = [
-    ["carnet", (D.liaison || []).filter((e) => hit(e.title, e.note, CARNET[e.kind]?.label)).map((e) => ({
-      icon: CARNET[e.kind]?.icon || "carnet", title: e.title, sub: [CARNET[e.kind]?.label, e.due_date ? fmt.dateLong(S.parseISO(e.due_date)) : ""].filter(Boolean).join(", "), open: () => openEntry(e) }))],
+    ["carnet", (D.liaison || []).filter((e) => hit(e.title, e.note, kindInfo(e).label)).map((e) => ({
+      icon: kindInfo(e).icon, title: e.title, sub: [kindInfo(e).label, e.due_date ? fmt.dateLong(S.parseISO(e.due_date)) : ""].filter(Boolean).join(", "), open: () => openEntry(e) }))],
     ["couple", [
       ...(D.wishes || []).filter((w) => hit(w.title)).map((w) => ({ icon: "sparkle", title: w.title, sub: w.done_on ? "Déjà fait" : "Nos envies", open: () => openWishes() })),
       ...(D.dateNights || []).filter((x) => hit(x.title, x.note)).map((x) => ({ icon: "heart", title: x.title || "Soirée à deux", sub: fmt.dateLong(S.parseISO(x.day)), open: () => openDateNight(x) })),

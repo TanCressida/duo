@@ -113,10 +113,12 @@ export function schoolDay(day) {
   if (info.type === "mercredi") return { school: false, wednesday: true, on: true, label: "Mercredi", mode: o?.wed_mode || null, place: o?.wed_place || "" };
   return { school: false, label: info.label, type: info.type };
 }
-// Créneaux d'un jour : un mercredi à la maison n'a qu'une seule personne désignée, sinon aller + retour.
+// Créneaux d'un jour : le mercredi, seul le centre de loisirs a un aller et un retour à désigner.
+// À la maison ou chez un tiers, il n'y a aucun trajet à assigner.
 export function kindsOf(day) {
   const sd = schoolDay(day);
-  return sd.wednesday && sd.mode === "home" ? ["matin"] : ["matin", "soir"];
+  if (sd.wednesday) return sd.mode === "centre" ? ["matin", "soir"] : [];
+  return ["matin", "soir"];
 }
 export const WED_MODES = { home: "À la maison", centre: "Centre de loisirs", other: "Chez quelqu'un ou autre" };
 // Libellé d'un créneau : « Dépôt », « Garde à la maison », « Aller au centre », etc.
@@ -124,8 +126,8 @@ export function kindLabel(day, kind) {
   const sd = schoolDay(day);
   if (!sd.wednesday) return kind === "matin" ? "Dépôt" : "Récupération";
   if (sd.mode === "home") return "Garde à la maison";
-  const where = sd.mode === "centre" ? "centre de loisirs" : sd.place || "";
-  return kind === "matin" ? (where ? `Aller, ${where}` : "Aller") : (where ? `Retour, ${where}` : "Retour");
+  if (sd.mode === "other") return sd.place || "Chez quelqu'un";
+  return kind === "matin" ? "Aller, centre de loisirs" : "Retour, centre de loisirs";
 }
 // Qui assure le créneau : { kind: 'member'|'helper'|'tbd'|'none', id, color, name }
 export function who(slot, opts) {

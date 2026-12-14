@@ -1,6 +1,6 @@
 // Export iCalendar : trajets, soirées à deux et échéances du carnet, pour Apple Calendar.
 import * as S from "./store.js";
-import { KINDS } from "./views/carnet.js";
+import { kindInfo } from "./carnetTypes.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const ymd = (iso) => iso.replace(/-/g, "");
@@ -48,7 +48,7 @@ export function buildIcs(scope = "me") {
   for (const e of D.liaison) {
     if (e.done || !e.due_date || e.due_date < today) continue;
     if (scope === "me" && e.owner_id && e.owner_id !== me) continue;
-    const label = `${KINDS[e.kind]?.label || "Carnet"} : ${e.title}`;
+    const label = `${kindInfo(e).label} : ${e.title}`;
     if (e.due_time) add(`liaison-${e.id}`, [`DTSTART:${ymd(e.due_date)}T${hm(e.due_time)}`, `DTEND:${plus(e.due_date, e.due_time, 60)}`, `SUMMARY:${esc(label)}`]);
     else {
       const next = S.iso(S.addDays(S.parseISO(e.due_date), 1));

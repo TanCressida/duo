@@ -6,12 +6,8 @@ import { artNotes } from "../art.js";
 import { avatarOf } from "../avatar.js";
 import { pillHtml } from "../pill.js";
 
-export const KINDS = {
-  mot: { label: "Mot à signer", icon: "pen" },
-  sortie: { label: "Sortie scolaire", icon: "bus" },
-  argent: { label: "Argent à donner", icon: "euro" },
-  rdv: { label: "Rendez-vous médical", icon: "stetho" },
-};
+import { KINDS, kindInfo, customTypes, openTypesSheet } from "../carnetTypes.js";
+export { KINDS, kindInfo };
 
 function nextSchoolDayIso() {
   for (let i = 1; i < 30; i++) { const d = S.iso(S.addDays(new Date(), i)); if (S.schoolDay(d).school) return d; }
@@ -35,7 +31,7 @@ export async function markDone(e, done) {
 }
 
 function entryRow(e) {
-  const k = KINDS[e.kind];
+  const k = kindInfo(e);
   const ownerPill = e.owner_id ? pillHtml(S.who({ member_id: e.owner_id }), "", ";width:16px;height:16px;font-size:9px") : html`<span class="c3">Les deux</span>`;
   const row = el(html`<div class="entry ${e.done ? "done" : ""}" data-id="${e.id}">
     <button class="tick ${e.done ? "on" : ""}" aria-label="${e.done ? "Marquer à faire" : "Marquer fait"}" aria-pressed="${e.done}"><i>${ic("check", "xs")}</i></button>
@@ -106,13 +102,14 @@ export function openNewEntry(prefill) { return openEntry({ kind: "mot", owner_id
 
 export function openEntry(e, isNew = false) {
   let kind = e.kind || "mot";
+  let kindLabel = e.kind === "perso" ? e.kind_label || null : null;
   let due = e.due_date || null;
   let owner = e.owner_id === undefined ? S.meId() : e.owner_id;
   const nextSchool = nextSchoolDayIso();
   const tomorrow = S.iso(S.addDays(new Date(), 1));
   const o = S.other();
   const body = el(html`<form novalidate>
-    <div class="chips types" role="group" aria-label="Type">${Object.entries(KINDS).map(([k, v]) => html`<button type="button" class="chip" data-kind="${k}" aria-pressed="${k === kind}">${ic(v.icon, "xs")} ${v.label}</button>`)}</div>
+    <div class="chips types" role="group" aria-label="Type" data-types></div>
     <div class="field" style="margin-top:16px"><label for="et">Intitulé</label><input class="input" id="et" maxlength="120" value="${e.title || ""}" placeholder="Autorisation de sortie" enterkeyhint="done" autocomplete="off"></div>
     <div><p class="label">Échéance</p>
       <div class="chips" data-due>
@@ -135,10 +132,21 @@ export function openEntry(e, isNew = false) {
     <div class="field" style="margin-top:16px"><label for="en">Note</label><textarea class="input" id="en" maxlength="500" placeholder="Pique-nique, tenue de sport">${e.notes || ""}</textarea></div>
   </form>`);
   const foot = el(html`<div class="stack"><button class="btn primary block" data-save>${isNew ? "Ajouter" : "Enregistrer"}</button>${!isNew ? html`<button class="btn ghost danger block" data-del>Supprimer</button>` : ""}</div>`);
-  const s = openSheet({ className: "u-carnet", title: isNew ? "Nouvelle entrée" : KINDS[kind].label, body, foot });
+  const s = openSheet({ className: "u-carnet", title: isNew ? "Nouvelle entrée" : kindInfo({ kind, kind_label: kindLabel }).label, body, foot });
 
+  const drawTypes = () => {
+    const customs = customTypes().map((t) => t.label);
+    if (kind === "perso" && kindLabel && !customs.includes(kindLabel)) customs.push(kindLabel); // type retiré de la liste mais encore porté par cette entrée
+    body.querySelector("[data-types]").innerHTML = [
+      ...Object.entries(KINDS).map(([k, v]) => html`<button type="button" class="chip" data-kind="${k}">${ic(v.icon, "xs")} ${v.label}</button>`),
+      ...customs.map((l) => html`<button type="button" class="chip" data-kind="perso" data-label="${l}">${ic("dots", "xs")} ${l}</button>`),
+      html`<button type="button" class="chip" data-typesheet aria-label="Personnaliser les types">${ic("plus", "xs")} Type</button>`,
+    ].map((r) => r.s).join("");
+    body.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { kind = b.dataset.kind; kindLabel = kind === "perso" ? b.dataset.label : null; refresh(); });
+    body.querySelector("[data-typesheet]").onclick = () => openTypesSheet((added) => { if (added) { kind = "perso"; kindLabel = added; } drawTypes(); refresh(); });
+  };
   const refresh = () => {
-    body.querySelectorAll("[data-kind]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === kind));
+    body.querySelectorAll("[data-kind]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === kind && (kind !== "perso" || b.dataset.label === kindLabel)));
     body.querySelector("[data-amount]").hidden = !(kind === "argent" || kind === "sortie");
     body.querySelector("[data-time]").hidden = !(kind === "rdv" || kind === "sortie");
     let matched = false;
@@ -150,11 +158,11 @@ export function openEntry(e, isNew = false) {
     const hint = body.querySelector("[data-ownerhint]");
     if (hint) hint.textContent = o && owner === o.user_id ? `Une notification sera envoyée à ${o.display_name}.` : "";
   };
-  body.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { kind = b.dataset.kind; refresh(); });
   body.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { due = b.dataset.d || null; refresh(); });
   body.querySelector("[data-pick]").onchange = (ev) => { due = ev.target.value || null; refresh(); };
   body.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => { owner = b.dataset.o || null; refresh(); });
   body.onsubmit = (ev) => { ev.preventDefault(); save(); };
+  drawTypes();
   refresh();
 
   async function save() {
@@ -162,7 +170,7 @@ export function openEntry(e, isNew = false) {
     if (!title) { body.querySelector("#et").focus(); return; }
     const amt = body.querySelector("#ea").value.replace(",", ".").replace(/[^0-9.]/g, "");
     const row = {
-      kind, title, due_date: due, owner_id: owner,
+      kind, kind_label: kind === "perso" ? kindLabel : null, title, due_date: due, owner_id: owner,
       due_time: (kind === "rdv" || kind === "sortie") ? body.querySelector("#eh").value || null : null,
       amount_cents: (kind === "argent" || kind === "sortie") && amt ? Math.round(parseFloat(amt) * 100) : null,
       notes: body.querySelector("#en").value.trim() || null,

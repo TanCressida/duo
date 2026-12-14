@@ -8,7 +8,7 @@ import { openSlot, answerSwap, slotTitle } from "./slot.js";
 import { openPaint, segGradient } from "./paint.js";
 import { openSettings } from "./settings.js";
 import { openSearch } from "./search.js";
-import { KINDS, openEntry } from "./carnet.js";
+import { kindInfo, openEntry } from "./carnet.js";
 import { openBoxSheet, boxCardVisible } from "./cuisine.js";
 import { upcomingSpecials, goToWeek, openMealSheet } from "./meals.js";
 import { cookBadge, cookKind, cookSpoken, cookName, openCookQuick } from "./cook.js";
@@ -335,7 +335,7 @@ function buildTasks(now) {
   for (const e of D.liaison.filter((x) => !x.done && x.due_date && x.due_date >= S.iso(S.addDays(now, -7))).sort((a, b) => (a.due_date < b.due_date ? -1 : a.due_date > b.due_date ? 1 : 0))) {
     const window = e.kind === "sortie" ? 3 : 2;
     if (!soon(e.due_date, window)) continue;
-    const k = KINDS[e.kind];
+    const k = kindInfo(e);
     const d = S.parseISO(e.due_date);
     const late = e.due_date < S.iso(now);
     out.push(task({ icon: k.icon, title: e.title, text: `${k.label}, ${late ? "en retard depuis " : ""}${e.due_date === S.iso(now) ? "aujourd'hui" : e.due_date === S.iso(S.addDays(now, 1)) ? "demain" : `${fmt.dateLong(d)}, ${inDays(d)}`}${e.amount_cents ? `, ${fmt.euros(e.amount_cents)}` : ""}${e.owner_id ? `, pour ${S.nameOf(e.owner_id, { self: "toi" })}` : ""}.`, cls: e.due_date <= S.iso(S.addDays(now, 1)) ? "due-soon-card" : "", actions: [{ label: "Fait", run: async () => { const { markDone } = await import("./carnet.js"); markDone(e, true); } }, { label: "Ouvrir", run: () => openEntry(e) }] }));

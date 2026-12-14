@@ -4,7 +4,7 @@ import * as S from "../store.js";
 import { el, html, ic, ico, toast } from "../ui.js";
 import { AI_COPY } from "../aiCopy.js";
 import { parseCarnetLocal } from "../voiceParse.js";
-import { KINDS } from "./carnet.js";
+import { KINDS, kindInfo, customTypes } from "../carnetTypes.js";
 import { openVoiceFlow } from "./voiceFlow.js";
 
 const C = AI_COPY.carnet;
@@ -37,9 +37,9 @@ export function openCarnetVoice() {
       host.replaceChildren(el(html`<div>
         <div class="ai-line" role="status"><span class="ai-spark" aria-hidden="true">${ic("sparkle", "xs")}</span><span>${ctx.note}</span></div>
         ${items.map((it, i) => html`<section class="card cv-card" data-i="${i}">
-          <div class="cv-head"><span class="cv-ic" aria-hidden="true">${ico(KINDS[it.kind].icon, "sm")}</span><input class="input cv-title" data-f="title" maxlength="120" value="${it.title}" aria-label="Intitulé"><button type="button" class="ms-act" data-rm aria-label="Retirer">${ic("close", "sm")}</button></div>
+          <div class="cv-head"><span class="cv-ic" aria-hidden="true">${ico(kindInfo(it).icon, "sm")}</span><input class="input cv-title" data-f="title" maxlength="120" value="${it.title}" aria-label="Intitulé"><button type="button" class="ms-act" data-rm aria-label="Retirer">${ic("close", "sm")}</button></div>
           <div class="cv-grid">
-            <label class="cv-f"><span>Type</span><select class="input" data-f="kind">${OK_KIND.map((k) => html`<option value="${k}" ${k === it.kind ? "selected" : ""}>${KINDS[k].label}</option>`)}</select></label>
+            <label class="cv-f"><span>Type</span><select class="input" data-f="kind">${OK_KIND.map((k) => html`<option value="${k}" ${k === it.kind ? "selected" : ""}>${KINDS[k].label}</option>`)}${customTypes().map((t) => html`<option value="perso:${t.label}" ${it.kind === "perso" && it.kind_label === t.label ? "selected" : ""}>${t.label}</option>`)}</select></label>
             <label class="cv-f ${it.due_date ? "" : "todo"}"><span>Échéance${it.due_date ? "" : html` <em class="vw-flag">${C.missing}</em>`}</span><input class="input" type="date" data-f="due_date" value="${it.due_date || ""}"></label>
             ${it.kind === "rdv" || it.kind === "sortie" ? html`<label class="cv-f ${it.due_time ? "" : "todo"}"><span>Heure${it.due_time ? "" : html` <em class="vw-flag">${C.missing}</em>`}</span><input class="input" type="time" step="300" data-f="due_time" value="${it.due_time || ""}"></label>` : ""}
             ${it.kind === "argent" || it.kind === "sortie" ? html`<label class="cv-f"><span>Montant</span><div class="input-suffix"><input class="input" inputmode="decimal" data-f="amount" placeholder="15" value="${it.amount_cents != null ? String(it.amount_cents / 100).replace(".", ",") : ""}" style="padding-right:32px"><span>€</span></div></label>` : ""}
@@ -52,7 +52,7 @@ export function openCarnetVoice() {
         card.querySelectorAll("[data-f]").forEach((f) => f.addEventListener("change", () => {
           const k = f.dataset.f, v = f.value;
           if (k === "title") it.title = v.trim().slice(0, 120) || it.title;
-          else if (k === "kind") { it.kind = v; draw(); }
+          else if (k === "kind") { if (v.startsWith("perso:")) { it.kind = "perso"; it.kind_label = v.slice(6); } else { it.kind = v; it.kind_label = null; } draw(); }
           else if (k === "due_date") { it.due_date = v || null; draw(); }
           else if (k === "due_time") { it.due_time = v || null; draw(); }
           else if (k === "amount") { const a = v.replace(",", ".").replace(/[^0-9.]/g, ""); it.amount_cents = a ? Math.round(parseFloat(a) * 100) : null; }
@@ -66,7 +66,7 @@ export function openCarnetVoice() {
 
   async function commit(items) {
     const rows = items.map((it) => ({
-      kind: it.kind, title: it.title, due_date: it.due_date, owner_id: it.owner_id,
+      kind: it.kind, kind_label: it.kind === "perso" ? it.kind_label : null, title: it.title, due_date: it.due_date, owner_id: it.owner_id,
       due_time: it.kind === "rdv" || it.kind === "sortie" ? it.due_time : null,
       amount_cents: it.kind === "argent" || it.kind === "sortie" ? it.amount_cents : null, notes: it.notes,
     }));

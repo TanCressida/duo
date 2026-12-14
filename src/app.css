@@ -1888,3 +1888,9 @@ html[data-theme="vice"][data-tab] .tabbar .pill, [data-theme="vice"] .tabbar .pi
   -webkit-mask: radial-gradient(circle 35px at 50% 4px, transparent 34px, #000 35.5px);
           mask: radial-gradient(circle 35px at 50% 4px, transparent 34px, #000 35.5px);
 }
+
+/* Carnet : alertes « À préciser » dans le thème, mercredi sans trajet */
+html[data-theme="vice"] .vw-flag { background: var(--act-soft); color: var(--act-t); }
+html[data-theme="vice"] .vw-time.todo .input, html[data-theme="vice"] .cv-f.todo .input { border-color: color-mix(in oklab, var(--act) 55%, var(--sep)); }
+html[data-theme="vice"] .pgrid .wed-note { gap: 8px; font-size: .8125rem; color: var(--text); }
+html[data-theme="vice"] .chips.types { flex-wrap: wrap; }

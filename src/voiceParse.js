@@ -54,6 +54,7 @@ export function parseDate(t, today) {
 
 /* ---------- Carnet ---------- */
 const KIND_RULES = [
+  ["achat", /(acheter|achat|courses? pour l.ecole|racheter|prendre un cadeau|commander|fournitures?)/],
   ["rdv", /(medecin|pediatre|dentiste|vaccin|orthophon|ophtalm|kine|psy|docteur|infirmi|rendez[- ]?vous|rdv|visite medicale|analyse)/],
   ["sortie", /(sortie|piscine|musee|spectacle|classe verte|voyage scolaire|pique-?nique|kermesse|fete de l'ecole|randonnee|cinema)/],
   ["argent", /(euro|€|cotisation|cooperative|cantine|photos? de classe|participation|chequ|a payer|regler|sous\b|argent|fournitures)/],

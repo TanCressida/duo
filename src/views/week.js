@@ -7,7 +7,7 @@ import { el, html, ic, ico, fmt, openSheet, toast, raw } from "../ui.js";
 import { artSchool } from "../art.js";
 import { openSlot } from "./slot.js";
 import { openPaint, segGradient } from "./paint.js";
-import { KINDS, openEntry, openNewEntry } from "./carnet.js";
+import { kindInfo, openEntry, openNewEntry } from "./carnet.js";
 import { openDateNight } from "./datenight.js";
 import { openRituel, ritualOpen } from "./rituel.js";
 import { openMealSheet } from "./cuisine.js";
@@ -76,7 +76,7 @@ export function renderWeek({ fresh } = {}) {
       }) : !sd.wednesday ? html`<div class="day-extra" style="border:0">${ic(sd.type === "vacances" ? "suitcase" : "flag", "sm")}<span>${sd.label}</span></div>` : ""}
       ${meals.map((meal) => html`<button class="day-extra" data-meal="${meal.id}" style="width:100%;text-align:left">${ic("plate", "sm")}<span style="flex:1">${meals.length > 1 || K.slotOfMeal(meal) === "midi" ? html`<span class="c3">${K.SLOT_LABEL[K.slotOfMeal(meal)]} · </span>` : ""}${meal.special_label ? html`<span aria-hidden="true">${ic("star", "xs")} </span>` : ""}${meal.title}</span>${meal.together ? html`<span class="c3">Ensemble</span>` : meal.cook_id ? html`<span class="c3">${S.nameOf(meal.cook_id)}</span>` : ""}</button>`)}
       ${night ? html`<button class="day-extra" data-night="${night.id}" style="width:100%;text-align:left">${ic("heart", "sm")}<span style="flex:1">Soirée à deux${night.time ? " à " + fmt.heure(night.time) : ""}</span>${night.helper_id ? html`<span class="c3">${S.helperById(night.helper_id)?.name || ""}</span>` : ""}</button>` : ""}
-      ${entries.map((e) => html`<button class="day-extra" data-entry="${e.id}" style="width:100%;text-align:left">${ico(KINDS[e.kind].icon, "sm")}<span style="flex:1">${e.title}</span></button>`)}
+      ${entries.map((e) => html`<button class="day-extra" data-entry="${e.id}" style="width:100%;text-align:left">${ico(kindInfo(e).icon, "sm")}<span style="flex:1">${e.title}</span></button>`)}
     </section>`;
   };
 
