@@ -1850,3 +1850,19 @@ html[data-theme="vice"] .tick.on i { background: var(--ok); color: var(--on-ok);
 .paint .dock { position: sticky; bottom: 0; z-index: 3; padding: 14px 0 calc(8px + var(--sab)); background: linear-gradient(to top, var(--surface) 62%, transparent); }
 .paint .dock:has([data-undo]:disabled) { display: none; }
 .paint .undo-big { min-height: 54px; }
+
+/* Barre du bas : flottante, plus fine, encoche nette autour de Dicter, onglet actif en capsule claire. */
+[data-theme="vice"] .tabbar { left: calc(18px + var(--sal)); right: calc(18px + var(--sar)); border-radius: 30px; padding: 5px 6px; }
+[data-theme="vice"] .tabbar.glass {
+  background: rgb(29 10 48 / .90);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: 0 14px 30px -10px rgb(29 10 48 / .45), inset 0 0 0 1px rgb(255 255 255 / .08);
+  -webkit-mask: radial-gradient(circle 35px at 50% 9px, transparent 34px, #000 35.5px);
+          mask: radial-gradient(circle 35px at 50% 9px, transparent 34px, #000 35.5px);
+}
+[data-theme="vice"] .tabbar .tab { color: rgb(255 255 255 / .74); font-weight: 600; }
+html[data-theme="vice"][data-tab] .tabbar .pill, [data-theme="vice"] .tabbar .pill { background: #FFD9EC !important; box-shadow: none; top: 5px; bottom: 5px; border-radius: 22px; }
+[data-theme="vice"] .tabbar .tab[data-tab][aria-current="page"], [data-theme="vice"] .tabbar .tab[aria-current="page"] { color: var(--night) !important; font-weight: 600; }
+[data-theme="vice"] .ai-fab-ic { box-shadow: 0 0 0 2px rgb(255 255 255 / .55), 0 0 14px rgb(255 61 154 / .45), 0 6px 14px -2px rgb(255 61 154 / .4); margin-top: -30px; }
+[data-theme="vice"] .ai-fab-lab, [data-theme="vice"] .ai-fab.tease .ai-fab-lab { color: rgb(255 255 255 / .74); font-size: .6875rem; font-weight: 600; letter-spacing: -.02em; }
+[data-theme="vice"] .ai-fab-lab { transform: translateY(-4px); }
