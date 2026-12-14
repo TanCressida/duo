@@ -19,7 +19,7 @@ import { updateBadge, refreshPush } from "./push.js";
 
 const app = document.getElementById("app");
 const TABS = [
-  { id: "", label: "Aujourd'hui", icon: "today", render: renderToday },
+  { id: "", label: "Jour", icon: "today", render: renderToday },
   { id: "semaine", label: "Semaine", icon: "week", render: renderWeek },
   { id: "carnet", label: "Carnet", icon: "carnet", render: renderCarnet },
   { id: "cuisine", label: "Cuisine", icon: "cuisine", render: renderCuisine },

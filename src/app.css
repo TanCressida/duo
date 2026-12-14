@@ -1881,3 +1881,4 @@ html[data-theme="vice"][data-tab] .tabbar .pill, [data-theme="vice"] .tabbar .pi
   -webkit-mask: radial-gradient(circle 34px at 50% 6px, transparent 33px, #000 34.5px);
           mask: radial-gradient(circle 34px at 50% 6px, transparent 33px, #000 34.5px);
 }
+[data-theme="vice"] .tabbar .tab, [data-theme="vice"] .ai-fab-lab, [data-theme="vice"] .ai-fab.tease .ai-fab-lab { font-size: .6875rem; }
